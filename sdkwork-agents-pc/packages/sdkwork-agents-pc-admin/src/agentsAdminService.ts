@@ -137,3 +137,16 @@ export async function upsertAgentCategory(
 ): Promise<AgentCategoryRecord> {
   return getAgentsAdminBackendSdkClient().ai.agentCategories.update(categoryCode, body);
 }
+
+/** Soft-deletes one category; the server refuses a subtree or referenced code. */
+export async function deleteAgentCategory(categoryCode: string): Promise<void> {
+  await getAgentsAdminBackendSdkClient().ai.agentCategories.delete(categoryCode);
+}
+
+/** Moves one category one position up or down among its siblings. */
+export async function moveAgentCategory(
+  categoryCode: string,
+  direction: 'up' | 'down',
+): Promise<void> {
+  await getAgentsAdminBackendSdkClient().ai.agentCategories.move(categoryCode, { direction });
+}

@@ -16,6 +16,7 @@ import {
 import {
   AGENTS_AGENT_PACKAGE_UPLOAD,
   AGENTS_AVATAR_UPLOAD,
+  AGENTS_CATEGORY_ICON_UPLOAD,
   AGENTS_CREATIVE_AUDIO_UPLOAD,
   AGENTS_CREATIVE_IMAGE_UPLOAD,
   AGENTS_CREATIVE_VIDEO_UPLOAD,
@@ -300,6 +301,18 @@ export function createAgentAvatarUploadImageService(
   return createDriveUploadImageService({
     uploader: client.uploader,
     declaration: AGENTS_AVATAR_UPLOAD,
+    previewReader: createDriveNodesImagePreviewReader(client.drive.nodes),
+  });
+}
+
+/** Builds the category-logo upload service around the declared agent icon slot. */
+export function createAgentCategoryIconUploadImageService(
+  getClient: () => SdkworkAgentsDriveAppClient = getDriveAppSdkClientWithSession,
+): DriveUploadImageService {
+  const client = getClient();
+  return createDriveUploadImageService({
+    uploader: client.uploader,
+    declaration: AGENTS_CATEGORY_ICON_UPLOAD,
     previewReader: createDriveNodesImagePreviewReader(client.drive.nodes),
   });
 }

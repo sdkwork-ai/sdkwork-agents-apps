@@ -14,6 +14,8 @@ import {
   type AgentCategoryEditableStatus,
 } from './agentCategoryUi.tsx';
 import { useAgentCategoryCopy, type AgentCategoryCopy } from './agentCategoryCopy.ts';
+import { DriveUploadImage } from 'sdkwork-drive-pc-upload-image';
+import { createAgentCategoryIconUploadImageService } from '@sdkwork/agents-pc-core/sdk/driveUploadService';
 
 const CATEGORY_CODE_PATTERN = /^[a-z0-9][a-z0-9_-]{1,127}$/;
 const MAX_NAME_LENGTH = 255;
@@ -25,6 +27,8 @@ export type AgentCategoryEditorState =
   | { mode: 'create' }
   | { mode: 'edit'; record: AgentCategoryRecord };
 
+type AttributeRow = { id: number; key: string; value: string };
+
 type FormValues = {
   categoryCode: string;
   name: string;
@@ -33,6 +37,8 @@ type FormValues = {
   sortOrder: string;
   iconRef: string;
   status: AgentCategoryEditableStatus;
+  tags: string[];
+  attributes: AttributeRow[];
 };
 
 type FormErrors = Partial<
@@ -53,6 +59,12 @@ function initialValues(state: AgentCategoryEditorState): FormValues {
       sortOrder: String(state.record.sortOrder),
       iconRef: state.record.iconRef ?? '',
       status: state.record.lifecycleStatus === 'deleted' ? 'archived' : state.record.lifecycleStatus,
+      tags: [...(state.record.tags ?? [])],
+      attributes: Object.entries(state.record.attributes ?? {}).map(([key, value], index) => ({
+        id: index + 1,
+        key,
+        value,
+      })),
     };
   }
   return {
@@ -63,6 +75,8 @@ function initialValues(state: AgentCategoryEditorState): FormValues {
     sortOrder: '0',
     iconRef: '',
     status: 'active',
+    tags: [],
+    attributes: [],
   };
 }
 
@@ -109,14 +123,38 @@ function validate(
       state.mode === 'edit'
         ? state.record
         : categories.find((category) => category.categoryCode === values.categoryCode.trim());
+    const depthOf = (id: string): number => {
+      let depth = 0;
+      let cursor: string | null = id;
+      const seen = new Set<string>();
+      while (cursor && !seen.has(cursor)) {
+        seen.add(cursor);
+        const node = categories.find((category) => category.id === cursor);
+        if (!node) break;
+        depth += 1;
+        cursor = node.parentId;
+      }
+      return depth;
+    };
+    const isDescendant = (candidateId: string): boolean => {
+      if (!currentRecord) return false;
+      let cursor: string | null = candidateId;
+      const seen = new Set<string>();
+      while (cursor && !seen.has(cursor)) {
+        if (cursor === currentRecord.id) return true;
+        seen.add(cursor);
+        cursor = categories.find((category) => category.id === cursor)?.parentId ?? null;
+      }
+      return false;
+    };
     if (!parent) {
       errors.parentId = copy.drawer.errors.parentMissing;
     } else if (parent.lifecycleStatus !== 'active' && parent.id !== currentRecord?.parentId) {
       errors.parentId = copy.drawer.errors.parentInactive;
-    } else if (parent.parentId !== null) {
-      errors.parentId = copy.drawer.errors.parentNested;
-    } else if (currentRecord && parent.id === currentRecord.id) {
+    } else if (currentRecord && (parent.id === currentRecord.id || isDescendant(parent.id))) {
       errors.parentId = copy.drawer.errors.parentSelf;
+    } else if (depthOf(parent.id) >= 4) {
+      errors.parentId = copy.drawer.errors.parentDepth;
     }
   }
 
@@ -144,11 +182,8 @@ export function AgentCategoryDrawer({
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-
-  const hasChildren = useMemo(
-    () => (editing ? categories.some((category) => category.parentId === editing.id) : false),
-    [categories, editing],
-  );
+  const [tagDraft, setTagDraft] = useState('');
+  const logoService = useMemo(() => createAgentCategoryIconUploadImageService(), []);
 
   const existingWithCode = useMemo(() => {
     if (editing) return null;
@@ -157,16 +192,42 @@ export function AgentCategoryDrawer({
     return categories.find((category) => category.categoryCode === code) ?? null;
   }, [categories, editing, values.categoryCode]);
 
-  const parentOptions = useMemo(
-    () =>
-      categories.filter(
-        (category) =>
-          category.id !== editing?.id &&
-          category.parentId === null &&
-          category.lifecycleStatus === 'active',
-      ),
-    [categories, editing],
-  );
+  const parentOptions = useMemo(() => {
+    const excluded = new Set<string>();
+    if (editing) {
+      excluded.add(editing.id);
+      const frontier = [editing.id];
+      while (frontier.length > 0) {
+        const current = frontier.pop();
+        if (!current) continue;
+        for (const category of categories) {
+          if (category.parentId === current && !excluded.has(category.id)) {
+            excluded.add(category.id);
+            frontier.push(category.id);
+          }
+        }
+      }
+    }
+    const depthOf = (id: string | null): number => {
+      let depth = 0;
+      let cursor = id;
+      const seen = new Set<string>();
+      while (cursor && !seen.has(cursor)) {
+        seen.add(cursor);
+        const node = categories.find((category) => category.id === cursor);
+        if (!node) break;
+        depth += 1;
+        cursor = node.parentId;
+      }
+      return depth;
+    };
+    return categories.filter(
+      (category) =>
+        !excluded.has(category.id) &&
+        depthOf(category.id) < 4 &&
+        (category.lifecycleStatus === 'active' || category.id === editing?.parentId),
+    );
+  }, [categories, editing]);
 
   /**
    * A category may keep an existing parent that has since been disabled; the
@@ -239,6 +300,20 @@ export function AgentCategoryDrawer({
     });
   };
 
+  const addTag = () => {
+    const value = tagDraft.trim();
+    if (!value) return;
+    if (!values.tags.some((tag) => tag.toLowerCase() === value.toLowerCase())) {
+      update('tags', [...values.tags, value]);
+    }
+    setTagDraft('');
+  };
+
+  const addAttribute = () => {
+    const id = values.attributes.reduce((max, row) => Math.max(max, row.id), 0) + 1;
+    update('attributes', [...values.attributes, { id, key: '', value: '' }]);
+  };
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (saving) return;
@@ -253,12 +328,19 @@ export function AgentCategoryDrawer({
     const description = values.description.trim();
     const iconRef = values.iconRef.trim();
     const parentId = values.parentId.trim();
+    const attributes: Record<string, string> = {};
+    for (const row of values.attributes) {
+      const key = row.key.trim();
+      if (key) attributes[key] = row.value.trim();
+    }
     const body: AgentCategoryUpsertRequest = {
       name: values.name.trim(),
       ...(description ? { description } : {}),
       parentId: parentId ? parentId : null,
       sortOrder,
       ...(iconRef ? { iconRef } : {}),
+      tags: values.tags,
+      attributes,
       status: values.status,
       ...(editing
         ? { expectedVersion: editing.version }
@@ -395,11 +477,7 @@ export function AgentCategoryDrawer({
             >
               <Field
                 error={errors.parentId}
-                hint={
-                  hasChildren
-                    ? copy.drawer.hints.parentHasChildren
-                    : copy.drawer.hints.parent
-                }
+                hint={copy.drawer.hints.parent}
                 id="agent-category-parent"
                 label={copy.drawer.fields.parent}
               >
@@ -408,7 +486,6 @@ export function AgentCategoryDrawer({
                     aria-describedby="agent-category-parent-hint"
                     aria-invalid={errors.parentId ? true : undefined}
                     className={`${inputClassName(Boolean(errors.parentId))} appearance-none pr-9`}
-                    disabled={hasChildren}
                     id="agent-category-parent"
                     onChange={(event) => update('parentId', event.target.value)}
                     value={values.parentId}
@@ -478,21 +555,154 @@ export function AgentCategoryDrawer({
 
               <Field
                 error={errors.iconRef}
-                hint={copy.drawer.hints.iconRef}
+                hint={editing ? copy.drawer.hints.iconRef : copy.drawer.logoHint}
                 id="agent-category-icon-ref"
-                label={copy.drawer.fields.iconRef}
+                label={copy.drawer.fields.logo}
               >
-                <input
-                  aria-describedby="agent-category-icon-ref-hint"
-                  aria-invalid={errors.iconRef ? true : undefined}
-                  className={inputClassName(Boolean(errors.iconRef), 'font-mono')}
-                  id="agent-category-icon-ref"
-                  maxLength={MAX_ICON_REF_LENGTH}
-                  onChange={(event) => update('iconRef', event.target.value)}
-                  placeholder={copy.drawer.placeholders.icon}
-                  value={values.iconRef}
-                />
+                {editing ? (
+                  <DriveUploadImage
+                    accept={['image/']}
+                    appResourceId={editing.id}
+                    label={copy.drawer.fields.logo}
+                    onChange={(value) => update('iconRef', value?.uri ?? '')}
+                    service={logoService}
+                    shape="rounded"
+                    sizePx={56}
+                    value={
+                      values.iconRef
+                        ? { source: 'drive', uri: values.iconRef, metadata: {} }
+                        : null
+                    }
+                  />
+                ) : (
+                  <input
+                    aria-describedby="agent-category-icon-ref-hint"
+                    className={inputClassName(Boolean(errors.iconRef), 'font-mono')}
+                    id="agent-category-icon-ref"
+                    maxLength={MAX_ICON_REF_LENGTH}
+                    onChange={(event) => update('iconRef', event.target.value)}
+                    placeholder={copy.drawer.placeholders.icon}
+                    value={values.iconRef}
+                  />
+                )}
               </Field>
+
+              <div className="grid gap-2">
+                <span className="text-sm font-medium text-slate-700 dark:text-zinc-300">
+                  {copy.drawer.fields.tags}
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {values.tags.map((tag) => (
+                    <span
+                      className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700 dark:bg-white/5 dark:text-zinc-300"
+                      key={tag}
+                    >
+                      {tag}
+                      <button
+                        aria-label={`${copy.drawer.removeTag}: ${tag}`}
+                        className="text-slate-400 hover:text-slate-700 dark:hover:text-zinc-100"
+                        onClick={() =>
+                          update(
+                            'tags',
+                            values.tags.filter((item) => item !== tag),
+                          )
+                        }
+                        type="button"
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    className={inputClassName(false)}
+                    onChange={(event) => setTagDraft(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault();
+                        addTag();
+                      }
+                    }}
+                    placeholder={copy.drawer.tagPlaceholder}
+                    value={tagDraft}
+                  />
+                  <button
+                    className="rounded border border-slate-300 px-3 py-1.5 text-sm dark:border-white/10"
+                    onClick={addTag}
+                    type="button"
+                  >
+                    {copy.drawer.addTag}
+                  </button>
+                </div>
+                <small className="text-xs text-slate-500 dark:text-zinc-500">
+                  {copy.drawer.hints.tags}
+                </small>
+              </div>
+
+              <div className="grid gap-2">
+                <span className="text-sm font-medium text-slate-700 dark:text-zinc-300">
+                  {copy.drawer.fields.attributes}
+                </span>
+                {values.attributes.length === 0 ? (
+                  <small className="text-xs text-slate-500 dark:text-zinc-500">
+                    {copy.drawer.emptyAttributes}
+                  </small>
+                ) : null}
+                {values.attributes.map((row) => (
+                  <div className="flex items-center gap-2" key={row.id}>
+                    <input
+                      className={inputClassName(false)}
+                      onChange={(event) =>
+                        update(
+                          'attributes',
+                          values.attributes.map((item) =>
+                            item.id === row.id ? { ...item, key: event.target.value } : item,
+                          ),
+                        )
+                      }
+                      placeholder={copy.drawer.attributeKey}
+                      value={row.key}
+                    />
+                    <input
+                      className={inputClassName(false)}
+                      onChange={(event) =>
+                        update(
+                          'attributes',
+                          values.attributes.map((item) =>
+                            item.id === row.id ? { ...item, value: event.target.value } : item,
+                          ),
+                        )
+                      }
+                      placeholder={copy.drawer.attributeValue}
+                      value={row.value}
+                    />
+                    <button
+                      aria-label={copy.drawer.removeAttribute}
+                      className="rounded px-2 py-1 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-100"
+                      onClick={() =>
+                        update(
+                          'attributes',
+                          values.attributes.filter((item) => item.id !== row.id),
+                        )
+                      }
+                      type="button"
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+                <button
+                  className="justify-self-start rounded border border-slate-300 px-3 py-1.5 text-sm dark:border-white/10"
+                  onClick={addAttribute}
+                  type="button"
+                >
+                  {copy.drawer.addAttribute}
+                </button>
+                <small className="text-xs text-slate-500 dark:text-zinc-500">
+                  {copy.drawer.hints.attributes}
+                </small>
+              </div>
             </FormSection>
 
             <FormSection

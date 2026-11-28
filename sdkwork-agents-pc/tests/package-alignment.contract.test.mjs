@@ -37,6 +37,13 @@ const EXPECTED_ADMIN_PACKAGES = [
   'sdkwork-agents-pc-admin',
 ];
 
+// Surface-neutral shared modules are consumed by both the app and the admin
+// surface. They declare `sdkwork.surface: shared` plus a component spec, and
+// must not be classified as an app or admin page package.
+const EXPECTED_SHARED_PACKAGES = [
+  'sdkwork-agents-pc-agent-authoring',
+];
+
 function activeFiles(root) {
   return readdirSync(root, { withFileTypes: true }).flatMap((entry) => {
     if (entry.isDirectory() && EXCLUDED_DIRECTORIES.has(entry.name)) {
@@ -58,7 +65,7 @@ test('all PC packages use the canonical agents package family', () => {
 
   assert.deepEqual(
     packageDirectories,
-    [...EXPECTED_PACKAGES, ...EXPECTED_ADMIN_PACKAGES].sort(),
+    [...EXPECTED_PACKAGES, ...EXPECTED_ADMIN_PACKAGES, ...EXPECTED_SHARED_PACKAGES].sort(),
   );
 
   for (const directory of EXPECTED_PACKAGES) {
@@ -79,6 +86,19 @@ test('all PC packages use the canonical agents package family', () => {
     assert.equal(manifest.sdkwork.workspace, 'sdkwork-agents', `${directory} workspace`);
     assert.equal(manifest.sdkwork.surface, 'admin', `${directory} surface`);
     assert.match(manifest.sdkwork.architecture, /^pc-(?:react|admin-react)$/, `${directory} architecture`);
+  }
+
+  for (const directory of EXPECTED_SHARED_PACKAGES) {
+    const manifest = JSON.parse(readFileSync(path.join(packagesRoot, directory, 'package.json'), 'utf8'));
+    const componentSpec = JSON.parse(readFileSync(path.join(packagesRoot, directory, 'specs', 'component.spec.json'), 'utf8'));
+    assert.equal(manifest.name, `@sdkwork/${directory.slice('sdkwork-'.length)}`, `${directory} npm name`);
+    assert.equal(manifest.sdkwork.workspace, 'sdkwork-agents', `${directory} workspace`);
+    assert.equal(manifest.sdkwork.surface, 'shared', `${directory} surface`);
+    assert.equal(manifest.sdkwork.architecture, 'pc-react', `${directory} architecture`);
+    assert.equal(componentSpec.component.name, manifest.name, `${directory} component name`);
+    assert.equal(componentSpec.component.surface, 'shared', `${directory} component surface`);
+    assert.equal(componentSpec.component.root, `apps/sdkwork-agents-pc/packages/${directory}`, `${directory} component root`);
+    assert.equal(componentSpec.contracts.layerRole, 'frontend-feature', `${directory} layer role`);
   }
 });
 

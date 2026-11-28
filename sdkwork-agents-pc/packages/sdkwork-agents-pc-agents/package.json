@@ -42,9 +42,15 @@
       "types": "./src/editor/index.ts",
       "import": "./src/editor/index.ts",
       "default": "./src/editor/index.ts"
+    },
+    "./editor/creation": {
+      "types": "./src/editor/creation.ts",
+      "import": "./src/editor/creation.ts",
+      "default": "./src/editor/creation.ts"
     }
   },
   "dependencies": {
+    "@sdkwork/agents-pc-agent-authoring": "workspace:*",
     "@sdkwork/agents-pc-chat": "workspace:*",
     "@sdkwork/agents-pc-commons": "workspace:*",
     "@sdkwork/agents-pc-core": "workspace:*",

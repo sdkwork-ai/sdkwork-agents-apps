@@ -3,7 +3,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { AgentCategoryRecord } from '@sdkwork/agents-pc-core/sdk/agentsBackendSdkClient';
 
 import {
+  deleteAgentCategory,
   listAgentCategories,
+  moveAgentCategory,
   upsertAgentCategory,
 } from './agentsAdminService.ts';
 import {
@@ -89,7 +91,9 @@ export function AgentCategoriesPage() {
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [editor, setEditor] = useState<AgentCategoryEditorState | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<AgentCategoryRecord | null>(null);
   const [busyCode, setBusyCode] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_ADMIN_LIST_PAGE_SIZE);
@@ -356,6 +360,40 @@ export function AgentCategoriesPage() {
     [copy, load],
   );
 
+  const moveCategory = useCallback(
+    async (record: AgentCategoryRecord, direction: 'up' | 'down') => {
+      setBusyCode(record.categoryCode);
+      setError(null);
+      setNotice(null);
+      try {
+        await moveAgentCategory(record.categoryCode, direction);
+        setNotice(copy.notices.moved(record.name));
+        void load(true);
+      } catch (cause) {
+        setError(errorMessage(cause));
+      } finally {
+        setBusyCode(null);
+      }
+    },
+    [copy, load],
+  );
+
+  const confirmDelete = useCallback(async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setError(null);
+    try {
+      await deleteAgentCategory(deleteTarget.categoryCode);
+      setNotice(copy.notices.deleted(deleteTarget.name));
+      setDeleteTarget(null);
+      void load(true);
+    } catch (cause) {
+      setError(errorMessage(cause));
+    } finally {
+      setDeleting(false);
+    }
+  }, [copy, deleteTarget, load]);
+
   return (
     <section className="embedded-fill-page">
       <header className="mb-5 flex flex-wrap items-start justify-between gap-4">
@@ -534,6 +572,12 @@ export function AgentCategoriesPage() {
                 {pagedRows.map(({ record, depth }) => {
                   const parent = record.parentId ? byId.get(record.parentId) : undefined;
                   const isBusy = busyCode === record.categoryCode;
+                  const siblings = categories
+                    .filter((candidate) => candidate.parentId === record.parentId)
+                    .sort(compareCategories);
+                  const siblingIndex = siblings.findIndex(
+                    (candidate) => candidate.id === record.id,
+                  );
                   return (
                     <tr key={record.id}>
                       <td className="align-top">
@@ -649,6 +693,36 @@ export function AgentCategoriesPage() {
                               ? copy.table.disable
                               : copy.table.activate}
                           </button>
+                          <button
+                            aria-label={copy.table.moveUp}
+                            className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:text-zinc-300 dark:hover:bg-white/5"
+                            disabled={isBusy || siblingIndex <= 0}
+                            onClick={() => void moveCategory(record, 'up')}
+                            title={copy.table.moveUp}
+                            type="button"
+                          >
+                            ↑
+                          </button>
+                          <button
+                            aria-label={copy.table.moveDown}
+                            className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:text-zinc-300 dark:hover:bg-white/5"
+                            disabled={
+                              isBusy || siblingIndex < 0 || siblingIndex >= siblings.length - 1
+                            }
+                            onClick={() => void moveCategory(record, 'down')}
+                            title={copy.table.moveDown}
+                            type="button"
+                          >
+                            ↓
+                          </button>
+                          <button
+                            className="inline-flex items-center gap-1 rounded border border-red-300 px-2 py-1 text-xs font-medium text-red-700 transition-colors hover:bg-red-50 disabled:cursor-wait disabled:opacity-60 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/40"
+                            disabled={isBusy}
+                            onClick={() => setDeleteTarget(record)}
+                            type="button"
+                          >
+                            {copy.table.delete}
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -684,6 +758,45 @@ export function AgentCategoriesPage() {
           onSave={saveCategory}
           state={editor}
         />
+      ) : null}
+
+      {deleteTarget ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div
+            aria-labelledby="agent-category-delete-title"
+            aria-modal="true"
+            className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-5 shadow-xl dark:border-zinc-800 dark:bg-zinc-900"
+            role="alertdialog"
+          >
+            <h2
+              className="text-base font-semibold text-slate-900 dark:text-zinc-100"
+              id="agent-category-delete-title"
+            >
+              {copy.table.deleteTitle}
+            </h2>
+            <p className="mt-2 text-sm text-slate-500 dark:text-zinc-400">
+              {copy.notices.confirmDelete(deleteTarget.name)}
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                className="admin-button admin-button--secondary"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+                type="button"
+              >
+                {copy.drawer.cancel}
+              </button>
+              <button
+                className="admin-button admin-button--danger"
+                disabled={deleting}
+                onClick={() => void confirmDelete()}
+                type="button"
+              >
+                {copy.table.delete}
+              </button>
+            </div>
+          </div>
+        </div>
       ) : null}
     </section>
   );

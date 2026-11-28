@@ -126,8 +126,20 @@ export const AGENTS_AGENT_PACKAGE_UPLOAD = {
   uploadProfileCode: "archive",
 } as const satisfies AgentsUploadDeclarationEntry;
 
+export const AGENTS_CATEGORY_ICON_UPLOAD = {
+  appResourceIdKind: AGENTS_APP_RESOURCE_ID_KIND,
+  appResourceType: "agent.category_icon",
+  purpose:
+    "Agent category logo shown in the admin taxonomy and the agent catalog filters.",
+  retention: AGENTS_RETENTION,
+  scene: "agent-category-icon",
+  source: AGENTS_UPLOAD_SOURCE,
+  uploadProfileCode: "image",
+} as const satisfies AgentsUploadDeclarationEntry;
+
 /** Every declared upload purpose for this application. */export const AGENTS_UPLOAD_DECLARATIONS: readonly AgentsUploadDeclarationEntry[] = [
   AGENTS_AVATAR_UPLOAD,
+  AGENTS_CATEGORY_ICON_UPLOAD,
   AGENTS_SESSION_ATTACHMENT_UPLOAD,
   AGENTS_SESSION_IMAGE_UPLOAD,
   AGENTS_SESSION_VIDEO_UPLOAD,

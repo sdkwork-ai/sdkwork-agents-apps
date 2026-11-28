@@ -182,12 +182,31 @@ describe('creation surface ownership', () => {
   it('publishes the creation flow from the reusable editor entry', () => {
     const packageJson = JSON.parse(readFileSync(resolve(PACKAGE_ROOT, 'package.json'), 'utf8')) as {
       exports: Record<string, unknown>;
+      dependencies: Record<string, string>;
     };
     assert.ok(packageJson.exports['./editor'], 'missing ./editor export');
+    assert.ok(
+      packageJson.dependencies['@sdkwork/agents-pc-agent-authoring'],
+      'the app package must consume the shared authoring module instead of owning the flow',
+    );
+
+    // The editor entry re-exports the creation entry; the canonical
+    // implementation now lives in the surface-neutral authoring package so the
+    // admin surface can mount the same flow without importing an app package.
     const editorIndex = readFileSync(resolve(PACKAGE_ROOT, 'src/editor/index.ts'), 'utf8');
-    assert.match(editorIndex, /AgentCreationFlow/);
-    assert.match(editorIndex, /AgentBasicInfoDialog/);
-    assert.match(editorIndex, /AgentPackageUpload/);
+    assert.match(editorIndex, /export \* from '\.\/creation'/);
+    const creationEntry = readFileSync(resolve(PACKAGE_ROOT, 'src/editor/creation.ts'), 'utf8');
+    assert.match(creationEntry, /@sdkwork\/agents-pc-agent-authoring\/creation/);
+    const authoringCreationEntry = readFileSync(
+      resolve(
+        APP_ROOT,
+        'packages/sdkwork-agents-pc-agent-authoring/src/creation.ts',
+      ),
+      'utf8',
+    );
+    for (const name of ['AgentCreationFlow', 'AgentBasicInfoDialog', 'AgentPackageUpload']) {
+      assert.match(authoringCreationEntry, new RegExp(name), `authoring entry must export ${name}`);
+    }
   });
 
   it('persists the manifest-derived kind, category, and runtime binding', () => {

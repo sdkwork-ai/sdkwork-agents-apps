@@ -17,9 +17,12 @@
     "./agentsAdminService": "./src/agentsAdminService.ts"
   },
   "dependencies": {
+    "@sdkwork/agents-pc-agent-authoring": "workspace:*",
+    "@sdkwork/agents-pc-commons": "workspace:*",
     "@sdkwork/agents-pc-core": "workspace:*",
     "@sdkwork/utils": "workspace:*",
-    "react": "^19.1.0"
+    "react": "^19.1.0",
+    "sdkwork-drive-pc-upload-image": "workspace:*"
   },
   "sdkwork": {
     "workspace": "sdkwork-agents",

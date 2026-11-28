@@ -125,17 +125,6 @@ const en = {
   },
   create: {
     title: 'Create agent',
-    fields: {
-      agentId: 'Agent ID',
-      code: 'Code',
-      displayName: 'Display name',
-      description: 'Description',
-      visibility: 'Visibility',
-      implementation: 'Implementation',
-      manifest: 'Manifest (JSON object)',
-    },
-    cancel: 'Cancel',
-    submit: 'Create',
   },
   edit: {
     title: (name: string) => `Edit agent ${name}`,
@@ -143,7 +132,6 @@ const en = {
     fields: {
       displayName: 'Display name',
       description: 'Description',
-      visibility: 'Visibility',
       category: 'Category',
       tags: 'Tags (comma separated)',
       manifest: 'Manifest (JSON object)',
@@ -158,6 +146,31 @@ const en = {
     categoryLeafHint: 'Domains are grouping labels; assign a specialty.',
     cancel: 'Cancel',
     submit: 'Save',
+  },
+  /**
+   * Copy of the Agent visibility surface.
+   *
+   * Kept in this bundle instead of the list copy because the surface governs
+   * reachability only: scope, visible roles, and the optimistic save.
+   */
+  visibilityPage: {
+    title: 'Agent visibility',
+    description:
+      'Set who can reach a managed agent. Creating an agent never decides its scope; grant it here.',
+    searchLabel: 'Search agents',
+    searchPlaceholder: 'name, code, category',
+    rolesColumn: 'Visible roles',
+    edit: 'Edit visibility',
+    allRoles: 'All roles',
+    roleCount: (count: number) => (count === 1 ? '1 role' : `${count} roles`),
+    drawerTitle: (name: string) => `Visibility of ${name}`,
+    scopeHint:
+      'Private: only its owner. Organization: the owning organization. Tenant: the whole tenant. Public: anyone who can reach the platform.',
+    rolesHint:
+      'The agent is reachable by every selected role. Leave every role unselected to keep it reachable by all roles.',
+    empty: 'No managed agents yet',
+    loading: 'Loading agents…',
+    saved: (name: string) => `Visibility of ${name} updated.`,
   },
 };
 
@@ -287,17 +300,6 @@ const zh: AgentAdminCopy = {
   },
   create: {
     title: '创建 Agent',
-    fields: {
-      agentId: 'Agent ID',
-      code: '编码',
-      displayName: '显示名称',
-      description: '描述',
-      visibility: '可见范围',
-      implementation: '实现方式',
-      manifest: 'Manifest（JSON 对象）',
-    },
-    cancel: '取消',
-    submit: '创建',
   },
   edit: {
     title: (name) => `编辑 Agent ${name}`,
@@ -305,7 +307,6 @@ const zh: AgentAdminCopy = {
     fields: {
       displayName: '显示名称',
       description: '描述',
-      visibility: '可见范围',
       category: '分类',
       tags: '标签（逗号分隔）',
       manifest: 'Manifest（JSON 对象）',
@@ -319,6 +320,23 @@ const zh: AgentAdminCopy = {
     categoryLeafHint: '领域仅用于分组，请选择具体专业分类。',
     cancel: '取消',
     submit: '保存',
+  },
+  visibilityPage: {
+    title: 'Agent 可见性',
+    description: '设置谁能访问受管 Agent。创建流程不决定可见范围，授权统一在这里完成。',
+    searchLabel: '搜索 Agent',
+    searchPlaceholder: '名称、编码、分类',
+    rolesColumn: '可见角色',
+    edit: '设置可见性',
+    allRoles: '全部角色',
+    roleCount: (count) => `${count} 个角色`,
+    drawerTitle: (name) => `「${name}」的可见性`,
+    scopeHint:
+      '私有：仅创建者可见。组织：所属组织可见。租户：整个租户可见。公开：所有能访问平台的人可见。',
+    rolesHint: 'Agent 对所选角色可见；不选择任何角色时，默认对全部角色可见。',
+    empty: '还没有受管 Agent',
+    loading: '正在加载 Agent…',
+    saved: (name) => `「${name}」的可见性已更新。`,
   },
 };
 

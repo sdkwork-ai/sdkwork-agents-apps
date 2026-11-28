@@ -12,6 +12,15 @@
       "purpose": "Agent profile avatar image uploaded from the agent settings surface so the agent can be rendered with a stable portrait."
     },
     {
+      "appResourceType": "agent.category_icon",
+      "appResourceIdKind": "entity",
+      "scene": "agent-category-icon",
+      "source": "sdkwork-agents-pc",
+      "uploadProfileCode": "image",
+      "retention": "long_term",
+      "purpose": "Agent category logo shown in the admin taxonomy and the agent catalog filters."
+    },
+    {
       "appResourceType": "agent.session_attachment",
       "appResourceIdKind": "entity",
       "scene": "agent-chat",

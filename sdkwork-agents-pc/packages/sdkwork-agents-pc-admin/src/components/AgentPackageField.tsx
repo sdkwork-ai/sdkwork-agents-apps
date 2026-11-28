@@ -6,37 +6,19 @@ import {
   type AgentArchiveDistribution,
   type AgentKind,
 } from '@sdkwork/agents-pc-core/domain/agentRuntimeCatalog';
-import { agentsDriveUploadService } from '@sdkwork/agents-pc-core/sdk/driveUploadService';
+import {
+  AGENT_ARCHIVE_ACCEPT,
+  formatAgentArchiveSize,
+  isAgentArchiveFile,
+  uploadAgentArchive,
+} from '@sdkwork/agents-pc-agent-authoring/archive';
 
 import { useAgentAdminCopy } from '../agentAdminCopy';
 
-const MEBIBYTE = 1024 * 1024;
-const MAX_ARCHIVE_BYTES = 512 * MEBIBYTE;
 const SECONDARY_BUTTON_CLASS =
   'rounded-md border border-zinc-700 bg-zinc-800/60 px-3 py-1.5 text-sm text-zinc-200 hover:bg-zinc-700/60 disabled:opacity-60';
 const FIELD_CLASS =
   'w-full rounded-md border border-zinc-700 bg-zinc-800/60 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-60';
-
-function formatBytes(value: string | undefined): string | null {
-  if (!value) return null;
-  const bytes = Number(value);
-  if (!Number.isFinite(bytes) || bytes <= 0) return null;
-  return bytes >= MEBIBYTE
-    ? `${(bytes / MEBIBYTE).toFixed(1)} MiB`
-    : `${Math.max(1, Math.round(bytes / 1024))} KiB`;
-}
-
-async function sha256Hex(file: File): Promise<string | null> {
-  try {
-    if (!globalThis.crypto?.subtle) return null;
-    const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
-    return [...new Uint8Array(digest)]
-      .map((byte) => byte.toString(16).padStart(2, '0'))
-      .join('');
-  } catch {
-    return null;
-  }
-}
 
 export interface AgentPackageFieldProps {
   agentKind: AgentKind;
@@ -74,7 +56,7 @@ export function AgentPackageField({
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isLocal = agentKind === 'local-execution';
-  const sizeLabel = formatBytes(distribution?.sizeBytes);
+  const sizeLabel = formatAgentArchiveSize(distribution?.sizeBytes);
   const packageLabel = distribution?.fileName ?? distribution?.archiveRef ?? copy.package.noPackage;
 
   function changeKind(next: AgentKind) {
@@ -102,12 +84,7 @@ export function AgentPackageField({
 
   function pick(next: File | undefined) {
     if (!next) return;
-    if (!/\.zip$/iu.test(next.name)) {
-      setError(copy.package.missing);
-      setFile(null);
-      return;
-    }
-    if (next.size <= 0 || next.size > MAX_ARCHIVE_BYTES) {
+    if (!isAgentArchiveFile(next)) {
       setError(copy.package.missing);
       setFile(null);
       return;
@@ -128,20 +105,14 @@ export function AgentPackageField({
     setUploading(true);
     setError(null);
     try {
-      const media = await agentsDriveUploadService.upload({
-        file,
-        purpose: 'agent-package',
-        resourceId: agentId.trim(),
-      });
-      const checksum = await sha256Hex(file);
-      const base = buildLocalArchiveDistribution(engineId);
-      onDistributionChange({
-        ...base,
-        driveUri: media.uri,
-        fileName: media.fileName,
-        sizeBytes: media.sizeBytes,
-        checksum,
-      });
+      // Shared upload: Drive locator, engine archive identity, integrity hash.
+      onDistributionChange(
+        await uploadAgentArchive({
+          file,
+          agentId: agentId.trim(),
+          engineId,
+        }),
+      );
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
     } finally {
@@ -213,7 +184,7 @@ export function AgentPackageField({
             <input
               ref={inputRef}
               type="file"
-              accept=".zip,application/zip,application/x-zip-compressed"
+              accept={AGENT_ARCHIVE_ACCEPT}
               className="block w-full text-sm text-zinc-300 file:mr-3 file:rounded-md file:border-0 file:bg-zinc-700 file:px-3 file:py-1.5 file:text-sm file:text-zinc-200 hover:file:bg-zinc-600"
               disabled={busy}
               onChange={(event) => pick(event.target.files?.[0])}

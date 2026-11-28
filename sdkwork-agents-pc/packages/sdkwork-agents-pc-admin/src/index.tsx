@@ -15,25 +15,30 @@ import type {
   AgentCategoryRecord,
   AgentRecord,
 } from '@sdkwork/agents-pc-core/sdk/agentsBackendSdkClient';
-
 import {
-  createManagedAgent,
+  AGENT_CATEGORY_TAXONOMY,
+  AgentCreationFlow,
+} from '@sdkwork/agents-pc-agent-authoring/creation';
+
+import { agentStatusLabel, agentVisibilityLabel } from './agentAdminLabels.ts';
+import {
+  managedAgentCategoryTaxonomy,
+  managedAgentCreationServices,
+} from './agentManagedCreation.ts';
+import {
   listAgentCategories,
-  listManagedAgents,
   restoreManagedAgent,
   updateManagedAgent,
   updateManagedAgentStatus,
-  type AgentListFilters,
 } from './agentsAdminService.ts';
-import { useAgentAdminCopy, type AgentAdminCopy } from './agentAdminCopy.ts';
-import { AdminListPagination, DEFAULT_ADMIN_LIST_PAGE_SIZE } from './components/AdminListPagination.tsx';
+import { useAgentAdminCopy } from './agentAdminCopy.ts';
+import { AdminListPagination } from './components/AdminListPagination.tsx';
 import { AgentCategorySelect } from './components/AgentCategorySelect.tsx';
 import { AgentPackageField } from './components/AgentPackageField.tsx';
-import { RoleMultiSelect } from './components/RoleMultiSelect.tsx';
 import { SurfaceDrawer } from './components/SurfaceOverlay.tsx';
+import { useManagedAgentList } from './useManagedAgentList.ts';
 
 const STATUS_OPTIONS = ['draft', 'active', 'disabled', 'archived'] as const;
-const VISIBILITY_OPTIONS = ['private', 'organization', 'tenant', 'public'] as const;
 
 const INPUT_CLASS =
   'w-full rounded-md border border-zinc-700 bg-zinc-800/60 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-60';
@@ -83,18 +88,6 @@ const STATUS_TRANSITIONS: Record<string, readonly StatusTransition[]> = {
   deleted: [{ label: 'restore', restore: true, targetStatus: 'active' }],
 };
 
-/** Localized label for a status wire value, falling back to the wire value. */
-function agentStatusLabel(copy: AgentAdminCopy, status: AgentRecord['status']): string {
-  const labels: Record<string, string> = copy.status;
-  return labels[status] ?? status;
-}
-
-/** Localized label for a visibility wire value, falling back to the wire value. */
-function agentVisibilityLabel(copy: AgentAdminCopy, visibility: AgentRecord['visibility']): string {
-  const labels: Record<string, string> = copy.visibility;
-  return labels[visibility] ?? visibility;
-}
-
 /** Data-scope selector of the catalog list; `mine` = the operator's roles. */
 type RoleScope = 'all' | 'mine';
 
@@ -131,6 +124,14 @@ export interface AgentsAdminPageProps {
    * scope the host cannot name would silently empty the table.
    */
   roleCodes?: readonly string[];
+  /**
+   * Opens the independent Agent visibility surface for one agent.
+   *
+   * The block is router-agnostic: the host owns where visibility is mounted
+   * and passes the action. Omitting it hides the per-row governance control
+   * instead of rendering a button that cannot go anywhere.
+   */
+  onOpenVisibility?(record: AgentRecord): void;
 }
 
 /**
@@ -138,80 +139,56 @@ export interface AgentsAdminPageProps {
  * sdkwork-agents and consumed cross-repo through the backend-api surface
  * (`/backend/v3/api/ai/agents`).
  *
+ * Creation is *not* implemented here. The page mounts the shared authoring flow
+ * (`@sdkwork/agents-pc-agent-authoring/creation`) that the user console also
+ * mounts, with the management API behind it (see `agentManagedCreation.ts`), so
+ * the two surfaces cannot drift into two creation forms. What stays admin-only
+ * is governance: visible scope and visible roles live on the separate Agent
+ * visibility page, and the edit drawer below never carries them.
+ *
  * The host must bind `configureAgentsAdminRuntime({ getBackendSdkClient })`
  * before this page renders; the block never constructs transport itself.
  */
-export function AgentsAdminPage({ roleCodes = [] }: AgentsAdminPageProps = {}) {
+export function AgentsAdminPage({
+  roleCodes = [],
+  onOpenVisibility,
+}: AgentsAdminPageProps = {}) {
   const copy = useAgentAdminCopy();
-  const [records, setRecords] = useState<AgentRecord[]>([]);
   const [categories, setCategories] = useState<AgentCategoryRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  /** Failure of a write action; the list's own error is rendered from `list`. */
+  const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<AgentRecord | null>(null);
-  const [reloadToken, setReloadToken] = useState(0);
+  const [categoriesRevision, setCategoriesRevision] = useState(0);
   const [keyword, setKeyword] = useState('');
   const [categoryCode, setCategoryCode] = useState('');
   const [roleScope, setRoleScope] = useState<RoleScope>('all');
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(DEFAULT_ADMIN_LIST_PAGE_SIZE);
-  const [totalItems, setTotalItems] = useState(0);
 
   const usableRoleCodes = useMemo(
     () => roleCodes.map((code) => trim(code)).filter((code) => !isBlank(code)),
     [roleCodes],
   );
   const roleScopeCodes = roleScope === 'mine' ? [...usableRoleCodes].sort().join(',') : '';
-  const listFilters = useMemo<AgentListFilters>(
-    () => ({
-      // The table renders one page and the footer navigates between pages, so
-      // the request carries the active page and the selected page size.
-      page,
-      pageSize,
-      ...(isBlank(trim(keyword)) ? {} : { q: trim(keyword) }),
-      ...(isBlank(trim(categoryCode)) ? {} : { categoryCode: trim(categoryCode) }),
-      ...(isBlank(roleScopeCodes) ? {} : { roleCodes: roleScopeCodes }),
-    }),
-    [page, pageSize, keyword, categoryCode, roleScopeCodes],
+
+  const list = useManagedAgentList({
+    keyword,
+    categoryCode,
+    roleCodes: roleScopeCodes,
+  });
+  const error = actionError ?? list.error;
+
+  /** Transport of the shared creation flow, bound once per mounted page. */
+  const creationServices = useMemo(() => managedAgentCreationServices(), []);
+  /** Category tree the shared creation dialog renders. */
+  const creationCategories = useMemo(
+    () => managedAgentCategoryTaxonomy(categories, AGENT_CATEGORY_TAXONOMY),
+    [categories],
   );
-  const totalPages = Math.max(1, Math.ceil(totalItems / Math.max(1, pageSize)));
 
-  const reload = useCallback(() => {
-    setReloadToken((token) => token + 1);
+  const reloadCategories = useCallback(() => {
+    setCategoriesRevision((revision) => revision + 1);
   }, []);
-
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    listManagedAgents(listFilters)
-      .then((result) => {
-        if (!active) return;
-        setRecords(result.items);
-        setTotalItems(Number(result.pageInfo.totalItems ?? result.items.length));
-        setError(null);
-      })
-      .catch((cause: unknown) => {
-        if (!active) return;
-        setError(cause instanceof Error ? cause.message : String(cause));
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [reloadToken, listFilters]);
-
-  // A filter change or a page-size change can leave the active page past the
-  // last page the backend still serves (for example after rows are archived).
-  // Clamping here keeps the footer and the request in agreement; the assignment
-  // converges, because `totalPages` is always at least 1.
-  useEffect(() => {
-    if (page > totalPages) {
-      setPage(totalPages);
-    }
-  }, [page, totalPages]);
 
   useEffect(() => {
     let active = true;
@@ -226,7 +203,7 @@ export function AgentsAdminPage({ roleCodes = [] }: AgentsAdminPageProps = {}) {
     return () => {
       active = false;
     };
-  }, [reloadToken]);
+  }, [categoriesRevision]);
 
   const categoryNameByCode = useMemo(() => {
     const map = new Map<string, string>();
@@ -238,19 +215,20 @@ export function AgentsAdminPage({ roleCodes = [] }: AgentsAdminPageProps = {}) {
 
   const runAction = useCallback(
     async (action: () => Promise<unknown>, successNotice: string): Promise<boolean> => {
-      setError(null);
+      setActionError(null);
       setNotice(null);
       try {
         await action();
         setNotice(successNotice);
-        reload();
+        list.reload();
+        reloadCategories();
         return true;
       } catch (cause: unknown) {
-        setError(cause instanceof Error ? cause.message : String(cause));
+        setActionError(cause instanceof Error ? cause.message : String(cause));
         return false;
       }
     },
-    [reload],
+    [list, reloadCategories],
   );
 
   return (
@@ -296,7 +274,7 @@ export function AgentsAdminPage({ roleCodes = [] }: AgentsAdminPageProps = {}) {
                 value={keyword}
                 onChange={(event) => {
                   setKeyword(event.target.value);
-                  setPage(1);
+                  list.setPage(1);
                 }}
                 placeholder={copy.filters.keywordPlaceholder}
               />
@@ -308,7 +286,7 @@ export function AgentsAdminPage({ roleCodes = [] }: AgentsAdminPageProps = {}) {
                 value={categoryCode}
                 onChange={(event) => {
                   setCategoryCode(event.target.value);
-                  setPage(1);
+                  list.setPage(1);
                 }}
               >
                 <option value="">{copy.filters.allCategories}</option>
@@ -338,7 +316,7 @@ export function AgentsAdminPage({ roleCodes = [] }: AgentsAdminPageProps = {}) {
                       title={disabled ? copy.filters.roleScopeUnavailable : undefined}
                       onClick={() => {
                         setRoleScope(scope);
-                        setPage(1);
+                        list.setPage(1);
                       }}
                     >
                       {scope === 'all'
@@ -353,9 +331,9 @@ export function AgentsAdminPage({ roleCodes = [] }: AgentsAdminPageProps = {}) {
         </div>
 
         <div className="table-frame">
-          {loading ? (
+          {list.loading ? (
             <p className="admin-list-state">{copy.table.loading}</p>
-          ) : records.length === 0 ? (
+          ) : list.records.length === 0 ? (
             <p className="admin-list-state">{copy.table.empty}</p>
           ) : (
             <table className="admin-list-table">
@@ -373,7 +351,7 @@ export function AgentsAdminPage({ roleCodes = [] }: AgentsAdminPageProps = {}) {
                 </tr>
               </thead>
               <tbody>
-                {records.map((record) => (
+                {list.records.map((record) => (
                   <tr key={record.id}>
                     <td>
                       <div className="font-medium text-slate-900 dark:text-zinc-100">{record.displayName}</div>
@@ -415,6 +393,15 @@ export function AgentsAdminPage({ roleCodes = [] }: AgentsAdminPageProps = {}) {
                         >
                           {copy.table.edit}
                         </button>
+                        {onOpenVisibility ? (
+                          <button
+                            type="button"
+                            className="admin-button admin-button--secondary"
+                            onClick={() => onOpenVisibility(record)}
+                          >
+                            {copy.visibilityPage.edit}
+                          </button>
+                        ) : null}
                         {(STATUS_TRANSITIONS[record.status] ?? []).map((transition) => (
                           <button
                             key={transition.label}
@@ -451,43 +438,50 @@ export function AgentsAdminPage({ roleCodes = [] }: AgentsAdminPageProps = {}) {
             </table>
           )}
         </div>
-        {records.length > 0 ? (
+        {list.records.length > 0 ? (
           <AdminListPagination
             copy={copy.pagination}
-            disabled={loading}
-            hasNextPage={page < totalPages}
-            itemCount={records.length}
-            onPageChange={setPage}
-            onPageSizeChange={(size) => {
-              setPageSize(size);
-              setPage(1);
-            }}
-            page={page}
-            pageSize={pageSize}
-            totalItems={totalItems}
+            disabled={list.loading}
+            hasNextPage={list.page < list.totalPages}
+            itemCount={list.records.length}
+            onPageChange={list.setPage}
+            onPageSizeChange={list.changePageSize}
+            page={list.page}
+            pageSize={list.pageSize}
+            totalItems={list.totalItems}
           />
         ) : null}
       </div>
 
+      {/*
+        Creation is the shared authoring flow. Mounting it here instead of a
+        bespoke drawer is what keeps the two surfaces one implementation:
+        basics, avatar, delivery shape and the local package step all come from
+        `@sdkwork/agents-pc-agent-authoring/creation`, and only the transport
+        differs.
+      */}
       {createOpen ? (
-        <AgentEditorDrawer
-          mode="create"
-          categories={categories}
-          onClose={() => setCreateOpen(false)}
-          onSubmit={async (body) => {
-            const succeeded = await runAction(
-              () => createManagedAgent(body),
-              copy.notices.created,
-            );
-            if (succeeded) {
-              setCreateOpen(false);
-            }
+        <AgentCreationFlow
+          categories={creationCategories}
+          onClose={() => {
+            // The flow can create the record and still close without
+            // completing (a local agent kept as a draft), so the list reloads on
+            // both exits.
+            setCreateOpen(false);
+            list.reload();
           }}
+          onCompleted={() => {
+            setCreateOpen(false);
+            setNotice(copy.notices.created);
+            list.reload();
+          }}
+          open
+          services={creationServices}
+          title={copy.create.title}
         />
       ) : null}
       {editTarget ? (
-        <AgentEditorDrawer
-          mode="edit"
+        <AgentEditDrawer
           categories={categories}
           record={editTarget}
           onClose={() => setEditTarget(null)}
@@ -506,35 +500,26 @@ export function AgentsAdminPage({ roleCodes = [] }: AgentsAdminPageProps = {}) {
   );
 }
 
-type AgentEditorDrawerProps =
-  | {
-      mode: 'create';
-      categories: AgentCategoryRecord[];
-      onClose: () => void;
-      onSubmit: (body: Parameters<typeof createManagedAgent>[0]) => Promise<unknown>;
-    }
-  | {
-      mode: 'edit';
-      categories: AgentCategoryRecord[];
-      record: AgentRecord;
-      onClose: () => void;
-      onSubmit: (body: Parameters<typeof updateManagedAgent>[1]) => Promise<unknown>;
-    };
+type AgentEditDrawerProps = {
+  categories: AgentCategoryRecord[];
+  record: AgentRecord;
+  onClose: () => void;
+  onSubmit: (body: Parameters<typeof updateManagedAgent>[1]) => Promise<unknown>;
+};
 
 /**
- * Create/edit drawer for managed agents.
+ * Content editor of one managed agent.
  *
- * Category and role editing use the same single-row modal pickers as the
- * Skills/Plugins admin surfaces. The package section follows the existing
- * Agents distribution model: hosted conversation agents have no package, while
- * local-execution agents carry a zip archive in `manifest.distribution`.
+ * It owns what creation no longer offers — category, tags, delivery shape,
+ * package and the raw manifest — and deliberately not governance: visible scope
+ * and visible roles belong to the Agent visibility page, so this drawer cannot
+ * change who can reach the agent even by accident.
  */
-function AgentEditorDrawer(props: AgentEditorDrawerProps) {
+function AgentEditDrawer(props: AgentEditDrawerProps) {
   const copy = useAgentAdminCopy();
-  const isEdit = props.mode === 'edit';
-  const record = isEdit ? props.record : null;
+  const { record } = props;
   const formId = useId();
-  const initialManifest = (record?.manifest ?? {}) as Record<string, unknown>;
+  const initialManifest = (record.manifest ?? {}) as Record<string, unknown>;
   const initialKind: AgentKind = isAgentKind(initialManifest.agent_kind)
     ? initialManifest.agent_kind
     : 'conversation';
@@ -550,27 +535,16 @@ function AgentEditorDrawer(props: AgentEditorDrawerProps) {
       ? buildLocalArchiveDistribution(initialEngineId)
       : null;
   const initialCategory =
-    record?.managementProfile?.categoryId
+    record.managementProfile?.categoryId
     ?? (typeof initialManifest.category_code === 'string' ? initialManifest.category_code : '');
 
-  const [agentId, setAgentId] = useState(record?.agentId ?? '');
-  const [code, setCode] = useState(record?.code ?? '');
-  const [displayName, setDisplayName] = useState(record?.displayName ?? '');
-  const [description, setDescription] = useState(record?.description ?? '');
-  const [visibility, setVisibility] = useState<(typeof VISIBILITY_OPTIONS)[number]>(
-    (VISIBILITY_OPTIONS as readonly string[]).includes(record?.visibility ?? '')
-      ? (record?.visibility as (typeof VISIBILITY_OPTIONS)[number])
-      : 'organization',
-  );
-  const [implementationType, setImplementationType] = useState('sdkwork-native');
+  const [displayName, setDisplayName] = useState(record.displayName);
+  const [description, setDescription] = useState(record.description ?? '');
   const [manifestText, setManifestText] = useState(
-    JSON.stringify(record?.manifest ?? {}, null, 2),
+    JSON.stringify(record.manifest ?? {}, null, 2),
   );
-  const [tags, setTags] = useState(record?.tags.join(', ') ?? '');
+  const [tags, setTags] = useState(record.tags.join(', '));
   const [categoryCode, setCategoryCode] = useState(initialCategory);
-  const [allowedRoleCodes, setAllowedRoleCodes] = useState<string[]>(
-    record?.allowedRoleCodes ?? [],
-  );
   const [agentKind, setAgentKind] = useState<AgentKind>(initialKind);
   const [engineId, setEngineId] = useState(initialEngineId);
   const [distribution, setDistribution] = useState<AgentArchiveDistribution | null>(
@@ -613,7 +587,7 @@ function AgentEditorDrawer(props: AgentEditorDrawerProps) {
     // "the operator cleared the category". Keeping the stored profile (or
     // omitting the profile entirely) would read as "leave the category alone",
     // so a cleared selector would silently snap back to the previous value.
-    const baseProfile = record?.managementProfile;
+    const baseProfile = record.managementProfile;
     const managementProfile = categoryCode
       ? { ...(baseProfile ?? {}), categoryId: categoryCode }
       : (() => {
@@ -621,11 +595,8 @@ function AgentEditorDrawer(props: AgentEditorDrawerProps) {
           return rest;
         })();
     const implementationKind = runtime.implementation_kind as
-      | Parameters<typeof createManagedAgent>[0]['implementationKind']
+      | NonNullable<Parameters<typeof updateManagedAgent>[1]['implementationKind']>
       | undefined;
-    const createImplementationType = agentKind === 'local-execution'
-      ? 'custom'
-      : implementationType;
     const delivery = agentKind === 'local-execution'
       ? {
           implementationKind,
@@ -633,30 +604,14 @@ function AgentEditorDrawer(props: AgentEditorDrawerProps) {
         }
       : {};
 
-    const action = props.mode === 'create'
-      ? props.onSubmit({
-          agentId: trim(agentId),
-          code: trim(code),
-          displayName: trim(displayName),
-          description: isBlank(description) ? null : description,
-          manifest: mergedManifest,
-          ...(managementProfile ? { managementProfile } : {}),
-          implementationType: createImplementationType as Parameters<typeof createManagedAgent>[0]['implementationType'],
-          visibility,
-          tags: parseTags(tags),
-          allowedRoleCodes,
-          ...delivery,
-        })
-      : props.onSubmit({
-          displayName: trim(displayName),
-          description: isBlank(description) ? null : description,
-          manifest: mergedManifest,
-          ...(managementProfile ? { managementProfile } : {}),
-          visibility,
-          tags: parseTags(tags),
-          allowedRoleCodes,
-          ...delivery,
-        });
+    const action = props.onSubmit({
+      displayName: trim(displayName),
+      description: isBlank(description) ? null : description,
+      manifest: mergedManifest,
+      ...(managementProfile ? { managementProfile } : {}),
+      tags: parseTags(tags),
+      ...delivery,
+    });
 
     void action
       .catch((cause: unknown) => {
@@ -672,14 +627,8 @@ function AgentEditorDrawer(props: AgentEditorDrawerProps) {
   return (
     <SurfaceDrawer
       open
-      title={
-        isEdit && record ? copy.edit.title(record.displayName) : copy.create.title
-      }
-      description={
-        isEdit && record
-          ? copy.edit.meta(record.agentId, String(record.version))
-          : copy.description
-      }
+      title={copy.edit.title(record.displayName)}
+      description={copy.edit.meta(record.agentId, String(record.version))}
       onClose={() => {
         if (!submitting) props.onClose();
       }}
@@ -691,7 +640,7 @@ function AgentEditorDrawer(props: AgentEditorDrawerProps) {
             onClick={props.onClose}
             disabled={submitting}
           >
-            {isEdit ? copy.edit.cancel : copy.create.cancel}
+            {copy.edit.cancel}
           </button>
           <button
             type="submit"
@@ -699,7 +648,7 @@ function AgentEditorDrawer(props: AgentEditorDrawerProps) {
             className={PRIMARY_BUTTON_CLASS}
             disabled={submitting}
           >
-            {isEdit ? copy.edit.submit : copy.create.submit}
+            {copy.edit.submit}
           </button>
         </div>
       }
@@ -710,28 +659,7 @@ function AgentEditorDrawer(props: AgentEditorDrawerProps) {
             {formError}
           </p>
         ) : null}
-        {!isEdit ? (
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label={copy.create.fields.agentId}>
-              <input
-                className={INPUT_CLASS}
-                value={agentId}
-                onChange={(event) => setAgentId(event.target.value)}
-                placeholder="agent.example.assistant"
-                required
-              />
-            </Field>
-            <Field label={copy.create.fields.code}>
-              <input
-                className={INPUT_CLASS}
-                value={code}
-                onChange={(event) => setCode(event.target.value)}
-                required
-              />
-            </Field>
-          </div>
-        ) : null}
-        <Field label={copy.create.fields.displayName}>
+        <Field label={copy.edit.fields.displayName}>
           <input
             className={INPUT_CLASS}
             value={displayName}
@@ -739,7 +667,7 @@ function AgentEditorDrawer(props: AgentEditorDrawerProps) {
             required
           />
         </Field>
-        <Field label={copy.create.fields.description}>
+        <Field label={copy.edit.fields.description}>
           <textarea
             className={`${INPUT_CLASS} min-h-20`}
             value={description}
@@ -753,40 +681,6 @@ function AgentEditorDrawer(props: AgentEditorDrawerProps) {
           onChange={setCategoryCode}
           disabled={submitting}
         />
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label={copy.create.fields.visibility}>
-            <select
-              className={INPUT_CLASS}
-              value={visibility}
-              onChange={(event) => {
-                const next = event.target.value;
-                if ((VISIBILITY_OPTIONS as readonly string[]).includes(next)) {
-                  setVisibility(next as (typeof VISIBILITY_OPTIONS)[number]);
-                }
-              }}
-            >
-              {VISIBILITY_OPTIONS.map((option) => (
-                <option key={option} value={option}>
-                  {copy.visibility[option]}
-                </option>
-              ))}
-            </select>
-          </Field>
-          {!isEdit ? (
-            <Field label={copy.create.fields.implementation}>
-              <select
-                className={INPUT_CLASS}
-                value={implementationType}
-                onChange={(event) => setImplementationType(event.target.value)}
-              >
-                <option value="sdkwork-native">sdkwork-native</option>
-                <option value="rig-rust">rig-rust</option>
-                <option value="openai-agents">openai-agents</option>
-                <option value="custom">custom</option>
-              </select>
-            </Field>
-          ) : null}
-        </div>
         <Field label={copy.edit.fields.tags}>
           <input
             className={INPUT_CLASS}
@@ -794,22 +688,17 @@ function AgentEditorDrawer(props: AgentEditorDrawerProps) {
             onChange={(event) => setTags(event.target.value)}
           />
         </Field>
-        <RoleMultiSelect
-          value={allowedRoleCodes}
-          onChange={setAllowedRoleCodes}
-          disabled={submitting}
-        />
         <AgentPackageField
           agentKind={agentKind}
           engineId={engineId}
           distribution={distribution}
-          agentId={agentId}
+          agentId={record.agentId}
           disabled={submitting}
           onAgentKindChange={setAgentKind}
           onEngineChange={setEngineId}
           onDistributionChange={setDistribution}
         />
-        <Field label={copy.create.fields.manifest}>
+        <Field label={copy.edit.fields.manifest}>
           <textarea
             className={`${INPUT_CLASS} min-h-40 font-mono text-xs`}
             value={manifestText}
@@ -852,6 +741,7 @@ function parseJsonRecord(value: string): ManifestParseResult {
 }
 
 export { AgentCategoriesPage } from './agentCategoriesPage.tsx';
+export { AgentVisibilityPage } from './agentVisibilityPage.tsx';
 export {
   AGENT_ADMIN_COPY,
   useAgentAdminCopy,

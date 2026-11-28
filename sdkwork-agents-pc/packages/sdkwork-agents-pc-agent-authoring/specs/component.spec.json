@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.component.spec",
+  "component": {
+    "name": "@sdkwork/agents-pc-agent-authoring",
+    "displayName": "SDKWork Agents PC Agent Authoring",
+    "version": "0.1.0",
+    "type": "react-package",
+    "root": "apps/sdkwork-agents-pc/packages/sdkwork-agents-pc-agent-authoring",
+    "domain": "agents",
+    "capability": "agent-authoring",
+    "surface": "shared",
+    "languages": ["typescript", "tsx"],
+    "generated": false,
+    "manifests": ["package.json", "specs/component.spec.json"]
+  },
+  "canonicalSpecs": [
+    {
+      "file": "MODULE_SPEC.md",
+      "path": "../../../../../sdkwork-specs/MODULE_SPEC.md",
+      "purpose": "Reusable module contract, public exports, and dependency direction."
+    },
+    {
+      "file": "APP_PC_ARCHITECTURE_SPEC.md",
+      "path": "../../../../../sdkwork-specs/APP_PC_ARCHITECTURE_SPEC.md",
+      "purpose": "PC package taxonomy and surface dependency rules."
+    },
+    {
+      "file": "APP_PC_REACT_UI_SPEC.md",
+      "path": "../../../../../sdkwork-specs/APP_PC_REACT_UI_SPEC.md",
+      "purpose": "PC React feature boundaries for shared authoring UI."
+    },
+    {
+      "file": "FRONTEND_SPEC.md",
+      "path": "../../../../../sdkwork-specs/FRONTEND_SPEC.md",
+      "purpose": "UI-to-service layering and SDK port injection."
+    },
+    {
+      "file": "UI_ARCHITECTURE_SPEC.md",
+      "path": "../../../../../sdkwork-specs/UI_ARCHITECTURE_SPEC.md",
+      "purpose": "Shared module UI architecture rules."
+    },
+    {
+      "file": "CODE_STYLE_SPEC.md",
+      "path": "../../../../../sdkwork-specs/CODE_STYLE_SPEC.md",
+      "purpose": "Authored source structure and generated code boundaries."
+    },
+    {
+      "file": "NAMING_SPEC.md",
+      "path": "../../../../../sdkwork-specs/NAMING_SPEC.md",
+      "purpose": "Canonical package and export naming."
+    },
+    {
+      "file": "TYPESCRIPT_CODE_SPEC.md",
+      "path": "../../../../../sdkwork-specs/TYPESCRIPT_CODE_SPEC.md",
+      "purpose": "TypeScript package contract rules."
+    },
+    {
+      "file": "FRONTEND_CODE_SPEC.md",
+      "path": "../../../../../sdkwork-specs/FRONTEND_CODE_SPEC.md",
+      "purpose": "Frontend component and hook rules."
+    }
+  ],
+  "contracts": {
+    "layerRole": "frontend-feature",
+    "publicExports": [".", "./archive", "./creation"],
+    "providedPorts": [
+      { "name": "agents.agentAuthoringContracts", "export": "." },
+      { "name": "agents.agentArchivePackage", "export": "./archive" },
+      { "name": "agents.agentCreationFlow", "export": "./creation" }
+    ],
+    "requiredPorts": [],
+    "runtimeEntrypoints": ["package.json#scripts.typecheck"],
+    "routeManifest": null,
+    "sdkClients": [],
+    "sdkDependencies": [],
+    "permissionComposition": {},
+    "dependencyApiExports": [],
+    "dependencyApiSurfaces": [],
+    "events": [],
+    "configKeys": []
+  },
+  "integration": {
+    "authority": "Root SDKWork specs remain authoritative. This component is a surface-neutral shared module intentionally consumed by the app and admin surfaces.",
+    "dependencyPolicy": "Consumers integrate only through the declared public exports. Creation transports are injected by the composing surface; the module constructs no SDK client.",
+    "sdkPolicy": "No generated SDK client is constructed here. The Drive upload and agent persistence calls arrive through host-provided ports.",
+    "languagePolicy": "TypeScript and TSX follow the root TypeScript and frontend standards."
+  },
+  "verification": {
+    "commands": [
+      "pnpm --filter @sdkwork/agents-pc typecheck",
+      "pnpm --filter @sdkwork/agents-pc test"
+    ]
+  },
+  "metadata": {
+    "managedBy": "apps/sdkwork-agents-pc",
+    "standardVersion": "2026-11-28"
+  }
+}

@@ -9,6 +9,10 @@ import type {
   DriveUploadImageService,
   DriveUploadImageValue,
 } from '@sdkwork/drive-upload-image-core';
+import {
+  AGENT_ASSIGNABLE_ROLE_CODES,
+  normalizeAllowedRoleCodes,
+} from '@sdkwork/agents-pc-agent-authoring';
 
 import { toast } from './Toast';
 
@@ -21,22 +25,31 @@ const AVATAR_UPLOAD_COPY = {
   uploadFailed: '上传失败',
 } as const;
 
-const ASSIGNABLE_ROLES = [
-  { code: 'app_user', label: '应用用户' },
-  { code: 'org_admin', label: '组织管理员' },
-  { code: 'org_assistant', label: '组织助理' },
-  { code: 'org_auditor', label: '组织审计员' },
-  { code: 'org_finance', label: '组织财务' },
-  { code: 'org_operations', label: '组织运营' },
-  { code: 'platform_system_admin', label: '平台系统管理员' },
-  { code: 'platform_super_admin', label: '平台超级管理员' },
-] as const;
+/**
+ * Chinese labels of the assignable roles.
+ *
+ * The role *codes* are shared business knowledge
+ * (`AGENT_ASSIGNABLE_ROLE_CODES`); labels stay here because this editor renders
+ * Chinese copy. A code added to the shared catalog without a label still
+ * renders, falling back to the code itself.
+ */
+const ASSIGNABLE_ROLE_LABELS: Record<string, string> = {
+  app_user: '应用用户',
+  org_admin: '组织管理员',
+  org_assistant: '组织助理',
+  org_auditor: '组织审计员',
+  org_finance: '组织财务',
+  org_operations: '组织运营',
+  platform_system_admin: '平台系统管理员',
+  platform_super_admin: '平台超级管理员',
+  skills_admin_operator: '技能运营管理员',
+  skills_marketplace_user: '技能市场用户',
+};
 
-const ROLE_CODE_PATTERN = /^[a-z][a-z0-9_.-]{0,127}$/;
-
-function normalizeRoleCodes(codes: readonly string[]): string[] {
-  return [...new Set(codes.map((code) => code.trim()).filter((code) => ROLE_CODE_PATTERN.test(code)))].sort();
-}
+const ASSIGNABLE_ROLES = AGENT_ASSIGNABLE_ROLE_CODES.map((code) => ({
+  code,
+  label: ASSIGNABLE_ROLE_LABELS[code] ?? code,
+}));
 
 /**
  * Maps the modal's persisted avatar string (a `drive://` uri, a legacy
@@ -148,7 +161,7 @@ export const EditBasicInfoModal: React.FC<EditBasicInfoModalProps> = ({
         setAnchoringAvatar(false);
       }
       }
-    onSave(tempName, tempDesc, avatarForSave, normalizeRoleCodes(tempAllowedRoleCodes));
+    onSave(tempName, tempDesc, avatarForSave, normalizeAllowedRoleCodes(tempAllowedRoleCodes));
   };
 
   return (

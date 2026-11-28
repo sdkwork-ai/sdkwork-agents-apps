@@ -1,37 +1,15 @@
 /**
- * IAM roles assignable to a managed agent.
+ * Re-export of the shared assignable-role catalog.
  *
- * Mirrors the Skill package role catalog so both admin surfaces offer the same
- * default role set. Unknown organization-defined codes remain selectable when
- * they already exist on a record.
+ * The role *codes* an agent may be assigned are business knowledge shared with
+ * every other authoring surface, so they live in
+ * `@sdkwork/agents-pc-agent-authoring`. The admin surface localizes their
+ * labels from its own copy bundle (`copy.roles.labels`), which is why this
+ * module only keeps the historical import path working.
  */
-export interface AgentAssignableRole {
-  code: string;
-  label: string;
-}
-
-export const AGENT_ASSIGNABLE_ROLES: readonly AgentAssignableRole[] = [
-  { code: 'app_user', label: 'App user' },
-  { code: 'org_admin', label: 'Organization admin' },
-  { code: 'org_assistant', label: 'Organization assistant' },
-  { code: 'org_auditor', label: 'Organization auditor' },
-  { code: 'org_finance', label: 'Organization finance' },
-  { code: 'org_operations', label: 'Organization operations' },
-  { code: 'platform_system_admin', label: 'Platform system admin' },
-  { code: 'platform_super_admin', label: 'Platform super admin' },
-  { code: 'skills_admin_operator', label: 'Skills admin operator' },
-  { code: 'skills_marketplace_user', label: 'Skills marketplace user' },
-];
-
-const ROLE_CODE_PATTERN = /^[a-z][a-z0-9_.-]{0,127}$/;
-
-export function normalizeAllowedRoleCodes(codes: readonly string[]): string[] {
-  const unique = new Set<string>();
-  for (const code of codes) {
-    const normalized = code.trim();
-    if (ROLE_CODE_PATTERN.test(normalized)) {
-      unique.add(normalized);
-    }
-  }
-  return [...unique].sort();
-}
+export {
+  AGENT_ASSIGNABLE_ROLE_CODES,
+  AGENT_ASSIGNABLE_ROLES,
+  normalizeAllowedRoleCodes,
+  type AgentAssignableRole,
+} from '@sdkwork/agents-pc-agent-authoring';
