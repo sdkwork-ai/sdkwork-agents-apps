@@ -2,12 +2,17 @@ import type {
   AgentCategoryRecord,
   AgentCategoryUpsertRequest,
   AgentRecord,
+  AgentVisibilityPolicy,
   CreateAgentRequest,
+  ExpertFeaturedShelfRecord,
+  ExpertRecord,
   RestoreAgentRequest,
   SdkWorkPageData,
   SdkworkBackendClient,
   UpdateAgentRequest,
   UpdateAgentStatusRequest,
+  UpdateAgentVisibilityPolicyRequest,
+  UpsertFeaturedShelfCommand,
 } from '@sdkwork/agents-pc-core/sdk/agentsBackendSdkClient';
 
 /**
@@ -43,9 +48,12 @@ export type {
   AgentCategoryUpsertRequest,
   AgentRecord,
   CreateAgentRequest,
+  ExpertFeaturedShelfRecord,
+  ExpertRecord,
   RestoreAgentRequest,
   UpdateAgentRequest,
   UpdateAgentStatusRequest,
+  UpsertFeaturedShelfCommand,
 };
 
 /**
@@ -83,6 +91,18 @@ export async function listManagedAgents(
   params?: AgentsAdminListParams,
 ): Promise<SdkWorkPageData & { items: AgentRecord[] }> {
   return getAgentsAdminBackendSdkClient().ai.agents.list(params);
+}
+
+/** Reads the tenant's role-restriction switch for the Agent catalog. */
+export async function getAgentVisibilityPolicy(): Promise<AgentVisibilityPolicy> {
+  return getAgentsAdminBackendSdkClient().ai.agents.visibilityPolicy.retrieve();
+}
+
+/** Flips the tenant's role-restriction switch with optimistic concurrency. */
+export async function updateAgentVisibilityPolicy(
+  body: UpdateAgentVisibilityPolicyRequest,
+): Promise<AgentVisibilityPolicy> {
+  return getAgentsAdminBackendSdkClient().ai.agents.visibilityPolicy.update(body);
 }
 
 export async function createManagedAgent(
@@ -149,4 +169,40 @@ export async function moveAgentCategory(
   direction: 'up' | 'down',
 ): Promise<void> {
   await getAgentsAdminBackendSdkClient().ai.agentCategories.move(categoryCode, { direction });
+}
+
+/** List the expert catalog's curated shelves through the unified contract. */
+export async function listExpertFeaturedShelves(): Promise<ExpertFeaturedShelfRecord[]> {
+  const page = await getAgentsAdminBackendSdkClient().ai.agents.featuredShelves.list({
+    scope: 'expert',
+    page: 1,
+    pageSize: 200,
+  });
+  return page.items;
+}
+
+/** Place or replace one expert shelf and its whole member set. */
+export async function upsertExpertFeaturedShelf(
+  shelfCode: string,
+  body: Omit<UpsertFeaturedShelfCommand, 'scope' | 'shelfCode'>,
+): Promise<ExpertFeaturedShelfRecord> {
+  return getAgentsAdminBackendSdkClient().ai.agents.featuredShelves.update(
+    'expert',
+    shelfCode,
+    { ...body, scope: 'expert', shelfCode },
+  );
+}
+
+/** Remove one expert shelf; the server also removes its members. */
+export async function deleteExpertFeaturedShelf(shelfCode: string): Promise<void> {
+  await getAgentsAdminBackendSdkClient().ai.agents.featuredShelves.delete('expert', shelfCode);
+}
+
+/** Expert catalog candidates for shelf membership (`agentId` is the item key). */
+export async function listExpertFeaturedCandidates(): Promise<ExpertRecord[]> {
+  const page = await getAgentsAdminBackendSdkClient().ai.agents.experts.list({
+    page: 1,
+    pageSize: 200,
+  });
+  return page.items;
 }

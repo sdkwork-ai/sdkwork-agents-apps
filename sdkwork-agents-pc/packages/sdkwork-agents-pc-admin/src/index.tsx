@@ -36,6 +36,7 @@ import { AdminListPagination } from './components/AdminListPagination.tsx';
 import { AgentCategorySelect } from './components/AgentCategorySelect.tsx';
 import { AgentPackageField } from './components/AgentPackageField.tsx';
 import { SurfaceDrawer } from './components/SurfaceOverlay.tsx';
+import { ExpertsFeaturedPage } from './expertFeaturedPage.tsx';
 import { useManagedAgentList } from './useManagedAgentList.ts';
 
 const STATUS_OPTIONS = ['draft', 'active', 'disabled', 'archived'] as const;
@@ -90,6 +91,9 @@ const STATUS_TRANSITIONS: Record<string, readonly StatusTransition[]> = {
 
 /** Data-scope selector of the catalog list; `mine` = the operator's roles. */
 type RoleScope = 'all' | 'mine';
+
+/** Top-level view of the Agent administration page. */
+type AdminTab = 'catalog' | 'featured';
 
 /**
  * Active category options for the filter select.
@@ -164,6 +168,7 @@ export function AgentsAdminPage({
   const [keyword, setKeyword] = useState('');
   const [categoryCode, setCategoryCode] = useState('');
   const [roleScope, setRoleScope] = useState<RoleScope>('all');
+  const [activeTab, setActiveTab] = useState<AdminTab>('catalog');
 
   const usableRoleCodes = useMemo(
     () => roleCodes.map((code) => trim(code)).filter((code) => !isBlank(code)),
@@ -233,6 +238,32 @@ export function AgentsAdminPage({
 
   return (
     <section className="embedded-fill-page">
+      <div
+        className="admin-segmented"
+        role="tablist"
+        aria-label={copy.tabs.label}
+      >
+        {(
+          [
+            { id: 'catalog', label: copy.tabs.catalog },
+            { id: 'featured', label: copy.tabs.featured },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            className="admin-segmented__item"
+            aria-selected={activeTab === tab.id}
+            onClick={() => setActiveTab(tab.id)}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {activeTab === 'catalog' ? (
+        <>
       <header className="admin-page-header">
         <div>
           <h1 className="admin-page-header__title">{copy.title}</h1>
@@ -496,6 +527,10 @@ export function AgentsAdminPage({
           }}
         />
       ) : null}
+        </>
+      ) : (
+        <ExpertsFeaturedPage />
+      )}
     </section>
   );
 }
@@ -742,6 +777,7 @@ function parseJsonRecord(value: string): ManifestParseResult {
 
 export { AgentCategoriesPage } from './agentCategoriesPage.tsx';
 export { AgentVisibilityPage } from './agentVisibilityPage.tsx';
+export { ExpertsFeaturedPage } from './expertFeaturedPage.tsx';
 export {
   AGENT_ADMIN_COPY,
   useAgentAdminCopy,

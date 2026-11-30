@@ -22,6 +22,8 @@ export interface AgentVisibilityDrawerProps {
   onClose(): void;
   /** Receives the saved record, so the page can reflect it without a refetch. */
   onSaved(record: AgentRecord): void;
+  /** Tenant IAM role catalog supplied by the host. */
+  assignableRoles?: readonly { code: string; label: string }[];
 }
 
 /**
@@ -32,7 +34,12 @@ export interface AgentVisibilityDrawerProps {
  * flow never touches this state. Saving with the version the drawer opened
  * with keeps the write optimistic (`expectedVersion`).
  */
-export function AgentVisibilityDrawer({ record, onClose, onSaved }: AgentVisibilityDrawerProps) {
+export function AgentVisibilityDrawer({
+  record,
+  onClose,
+  onSaved,
+  assignableRoles,
+}: AgentVisibilityDrawerProps) {
   const copy = useAgentAdminCopy();
   const [visibility, setVisibility] = useState<AgentRecord['visibility']>('private');
   const [roleCodes, setRoleCodes] = useState<string[]>([]);
@@ -123,7 +130,12 @@ export function AgentVisibilityDrawer({ record, onClose, onSaved }: AgentVisibil
           <span className="text-xs text-zinc-500">{copy.visibilityPage.scopeHint}</span>
         </label>
         <div className="grid gap-1.5">
-          <RoleMultiSelect value={roleCodes} onChange={setRoleCodes} disabled={submitting} />
+          <RoleMultiSelect
+            value={roleCodes}
+            onChange={setRoleCodes}
+            roles={assignableRoles}
+            disabled={submitting}
+          />
           <span className="text-xs text-zinc-500">{copy.visibilityPage.rolesHint}</span>
         </div>
       </div>

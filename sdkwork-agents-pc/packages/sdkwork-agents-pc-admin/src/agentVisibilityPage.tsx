@@ -1,11 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import type { AgentRecord } from '@sdkwork/agents-pc-core/sdk/agentsBackendSdkClient';
+import type {
+  AgentRecord,
+  AgentVisibilityPolicy,
+} from '@sdkwork/agents-pc-core/sdk/agentsBackendSdkClient';
 
 import { useAgentAdminCopy } from './agentAdminCopy.ts';
 import { agentStatusLabel, agentVisibilityLabel } from './agentAdminLabels.ts';
 import { AgentVisibilityDrawer } from './agentVisibilityDrawer.tsx';
-import { retrieveManagedAgent } from './agentsAdminService.ts';
+import {
+  getAgentVisibilityPolicy,
+  retrieveManagedAgent,
+  updateAgentVisibilityPolicy,
+} from './agentsAdminService.ts';
 import { AdminListPagination } from './components/AdminListPagination.tsx';
 import { useManagedAgentList } from './useManagedAgentList.ts';
 
@@ -18,6 +25,8 @@ export interface AgentVisibilityPageProps {
    * governance list.
    */
   initialAgentId?: string;
+  /** Tenant IAM role catalog supplied by the host. */
+  assignableRoles?: readonly { code: string; label: string }[];
 }
 
 /**
@@ -34,19 +43,58 @@ export interface AgentVisibilityPageProps {
  * ({@link useManagedAgentList}) and owns only its governance columns; the
  * drawer owns the two governance fields. Neither knows how the host routes.
  */
-export function AgentVisibilityPage({ initialAgentId }: AgentVisibilityPageProps = {}) {
+export function AgentVisibilityPage({
+  initialAgentId,
+  assignableRoles,
+}: AgentVisibilityPageProps = {}) {
   const copy = useAgentAdminCopy();
   const [notice, setNotice] = useState<string | null>(null);
   /** Failure of the deep link or of a governance write. */
   const [actionError, setActionError] = useState<string | null>(null);
   const [keyword, setKeyword] = useState('');
   const [editing, setEditing] = useState<AgentRecord | null>(null);
+  const [policy, setPolicy] = useState<AgentVisibilityPolicy | null>(null);
+  const [policySaving, setPolicySaving] = useState(false);
   /** A deep link is honoured once; afterwards the drawer is the page's own state. */
   const deepLinkHandledRef = useRef(false);
 
   const list = useManagedAgentList({ keyword });
   const { replaceRecord } = list;
   const error = actionError ?? list.error;
+
+  useEffect(() => {
+    let active = true;
+    getAgentVisibilityPolicy()
+      .then((record) => {
+        if (active) setPolicy(record);
+      })
+      .catch((cause: unknown) => {
+        if (active) {
+          setActionError(cause instanceof Error ? cause.message : String(cause));
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function toggleRoleRestriction(enabled: boolean) {
+    if (!policy) return;
+    setPolicySaving(true);
+    setActionError(null);
+    try {
+      setPolicy(
+        await updateAgentVisibilityPolicy({
+          roleRestrictionEnabled: enabled,
+          expectedVersion: policy.version,
+        }),
+      );
+    } catch (cause: unknown) {
+      setActionError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setPolicySaving(false);
+    }
+  }
 
   useEffect(() => {
     if (!initialAgentId || deepLinkHandledRef.current) return undefined;
@@ -84,6 +132,38 @@ export function AgentVisibilityPage({ initialAgentId }: AgentVisibilityPageProps
           <p className="admin-page-header__description">{copy.visibilityPage.description}</p>
         </div>
       </header>
+
+      <div className="rounded-lg border border-slate-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+              {copy.visibilityPage.policy.title}
+            </h2>
+            <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
+              {!policy
+                ? copy.visibilityPage.policy.loading
+                : policy.roleRestrictionEnabled
+                  ? copy.visibilityPage.policy.on
+                  : copy.visibilityPage.policy.off}
+            </p>
+          </div>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={policy?.roleRestrictionEnabled ?? false}
+              disabled={!policy || policySaving}
+              onChange={(event) => {
+                void toggleRoleRestriction(event.target.checked);
+              }}
+            />
+            <span>
+              {policySaving
+                ? copy.visibilityPage.policy.saving
+                : copy.visibilityPage.policy.toggle}
+            </span>
+          </label>
+        </div>
+      </div>
 
       {error ? (
         <div role="alert" className="admin-alert admin-alert--error">
@@ -184,6 +264,7 @@ export function AgentVisibilityPage({ initialAgentId }: AgentVisibilityPageProps
 
       <AgentVisibilityDrawer
         record={editing}
+        assignableRoles={assignableRoles}
         onClose={() => setEditing(null)}
         onSaved={handleSaved}
       />

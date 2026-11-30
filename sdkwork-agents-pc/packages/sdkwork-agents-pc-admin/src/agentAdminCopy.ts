@@ -12,6 +12,11 @@ import { useEffect, useState } from 'react';
 const en = {
   title: 'Agent management',
   description: 'Managed agents served through the backend administration API.',
+  tabs: {
+    label: 'Agent management views',
+    catalog: 'Catalog',
+    featured: 'Expert featured',
+  },
   overlay: {
     close: 'Close',
   },
@@ -171,6 +176,14 @@ const en = {
     empty: 'No managed agents yet',
     loading: 'Loading agents…',
     saved: (name: string) => `Visibility of ${name} updated.`,
+    policy: {
+      title: 'Role-based visibility',
+      toggle: 'Restrict visible agents by role',
+      off: 'Off — every signed-in user sees the same published catalog.',
+      on: 'On — an agent with visible roles is shown only to users holding one of them; an agent without roles stays open to everyone.',
+      loading: 'Loading visibility policy…',
+      saving: 'Saving…',
+    },
   },
 };
 
@@ -179,6 +192,11 @@ export type AgentAdminCopy = typeof en;
 const zh: AgentAdminCopy = {
   title: 'Agent 管理',
   description: '通过后台管理接口维护的受管 Agent。',
+  tabs: {
+    label: 'Agent 管理视图',
+    catalog: '目录',
+    featured: '专家精选',
+  },
   overlay: {
     close: '关闭',
   },
@@ -337,6 +355,14 @@ const zh: AgentAdminCopy = {
     empty: '还没有受管 Agent',
     loading: '正在加载 Agent…',
     saved: (name) => `「${name}」的可见性已更新。`,
+    policy: {
+      title: '按角色显示',
+      toggle: '按角色限制可见 Agent',
+      off: '关闭 — 所有登录用户看到同一份已发布目录。',
+      on: '开启 — 配置了可见角色的 Agent 仅对拥有对应角色的用户显示；未配置角色的 Agent 对所有角色开放。',
+      loading: '正在加载可见性策略…',
+      saving: '保存中…',
+    },
   },
 };
 

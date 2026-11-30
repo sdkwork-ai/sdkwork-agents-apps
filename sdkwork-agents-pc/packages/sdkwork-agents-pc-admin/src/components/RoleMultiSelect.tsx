@@ -18,21 +18,25 @@ import { SelectionModal } from './SelectionModal';
 export function RoleMultiSelect({
   value,
   onChange,
+  roles: catalog,
   disabled = false,
 }: {
   value: readonly string[];
   onChange: (next: string[]) => void;
+  /** Tenant IAM role catalog; falls back to the built-in set. */
+  roles?: readonly AgentAssignableRole[];
   disabled?: boolean;
 }) {
   const copy = useAgentAdminCopy();
   const [open, setOpen] = useState(false);
   const selected = new Set(value);
-  const known = new Set(AGENT_ASSIGNABLE_ROLES.map((role) => role.code));
+  const baseRoles = catalog && catalog.length > 0 ? catalog : AGENT_ASSIGNABLE_ROLES;
+  const known = new Set(baseRoles.map((role) => role.code));
   const extras: AgentAssignableRole[] = [...selected]
     .filter((code) => !known.has(code))
     .sort()
     .map((code) => ({ code, label: copy.roles.customRole }));
-  const roles = [...AGENT_ASSIGNABLE_ROLES, ...extras];
+  const roles = [...baseRoles, ...extras];
   const localizedLabels: Record<string, string> = copy.roles.labels;
 
   function labelFor(code: string): string {
