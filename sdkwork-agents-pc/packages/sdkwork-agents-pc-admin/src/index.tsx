@@ -136,6 +136,14 @@ export interface AgentsAdminPageProps {
    * instead of rendering a button that cannot go anywhere.
    */
   onOpenVisibility?(record: AgentRecord): void;
+  /**
+   * Host-provided curated-placement actions for one agent row.
+   *
+   * "Set featured" and "add to collection" are console-level placements owned
+   * by the composing host, so the catalog renders the slot it fills instead of
+   * reaching into another package's transport.
+   */
+  agentActions?(record: AgentRecord): ReactNode;
 }
 
 /**
@@ -156,6 +164,7 @@ export interface AgentsAdminPageProps {
 export function AgentsAdminPage({
   roleCodes = [],
   onOpenVisibility,
+  agentActions,
 }: AgentsAdminPageProps = {}) {
   const copy = useAgentAdminCopy();
   const [categories, setCategories] = useState<AgentCategoryRecord[]>([]);
@@ -417,6 +426,7 @@ export function AgentsAdminPage({
                     <td className="text-xs text-slate-500 dark:text-zinc-400">{record.updatedAt}</td>
                     <td>
                       <div className="flex flex-wrap gap-2">
+                        {agentActions?.(record)}
                         <button
                           type="button"
                           className="admin-button admin-button--secondary"

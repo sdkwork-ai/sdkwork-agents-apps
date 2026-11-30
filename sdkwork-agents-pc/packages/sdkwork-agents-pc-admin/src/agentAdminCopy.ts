@@ -194,7 +194,7 @@ const zh: AgentAdminCopy = {
   description: '通过后台管理接口维护的受管 Agent。',
   tabs: {
     label: 'Agent 管理视图',
-    catalog: '目录',
+    catalog: '专家',
     featured: '专家精选',
   },
   overlay: {
