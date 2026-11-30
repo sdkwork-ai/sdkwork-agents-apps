@@ -173,7 +173,7 @@ export async function moveAgentCategory(
 
 /** List the expert catalog's curated shelves through the unified contract. */
 export async function listExpertFeaturedShelves(): Promise<ExpertFeaturedShelfRecord[]> {
-  const page = await getAgentsAdminBackendSdkClient().ai.agents.featuredShelves.list({
+  const page = await requireFeaturedShelvesApi().list({
     scope: 'expert',
     page: 1,
     pageSize: 200,
@@ -186,7 +186,7 @@ export async function upsertExpertFeaturedShelf(
   shelfCode: string,
   body: Omit<UpsertFeaturedShelfCommand, 'scope' | 'shelfCode'>,
 ): Promise<ExpertFeaturedShelfRecord> {
-  return getAgentsAdminBackendSdkClient().ai.agents.featuredShelves.update(
+  return requireFeaturedShelvesApi().update(
     'expert',
     shelfCode,
     { ...body, scope: 'expert', shelfCode },
@@ -195,12 +195,38 @@ export async function upsertExpertFeaturedShelf(
 
 /** Remove one expert shelf; the server also removes its members. */
 export async function deleteExpertFeaturedShelf(shelfCode: string): Promise<void> {
-  await getAgentsAdminBackendSdkClient().ai.agents.featuredShelves.delete('expert', shelfCode);
+  await requireFeaturedShelvesApi().delete('expert', shelfCode);
+}
+
+/**
+ * The featured-shelves operations of the bound backend client.
+ *
+ * Curated shelves are an optional part of the backend surface: a host may bind
+ * a backend client that does not expose `ai.agents.featuredShelves` (for
+ * example a composing console whose backend only serves the capability
+ * catalogs). Reading the node once, with a checked error, keeps that case a
+ * readable message instead of the `Cannot read properties of undefined`
+ * TypeError the property chain would otherwise raise.
+ */
+function requireFeaturedShelvesApi(): SdkworkBackendClient['ai']['agents']['featuredShelves'] {
+  const featuredShelves = getAgentsAdminBackendSdkClient()?.ai?.agents?.featuredShelves;
+  if (!featuredShelves) {
+    throw new Error(
+      'Featured shelves are unavailable: the bound backend client does not expose ai.agents.featuredShelves',
+    );
+  }
+  return featuredShelves;
 }
 
 /** Expert catalog candidates for shelf membership (`agentId` is the item key). */
 export async function listExpertFeaturedCandidates(): Promise<ExpertRecord[]> {
-  const page = await getAgentsAdminBackendSdkClient().ai.agents.experts.list({
+  const experts = getAgentsAdminBackendSdkClient()?.ai?.agents?.experts;
+  if (!experts) {
+    throw new Error(
+      'Expert catalog is unavailable: the bound backend client does not expose ai.agents.experts',
+    );
+  }
+  const page = await experts.list({
     page: 1,
     pageSize: 200,
   });
