@@ -2,6 +2,7 @@
 @source "../../../../sdkwork-iam/apps/sdkwork-iam-pc/packages/sdkwork-auth-pc-react/src";
 @source "../../../../sdkwork-ui/sdkwork-ui-pc-react/src";
 @source "../packages/sdkwork-agents-pc-agents/src";
+@source "../packages/sdkwork-agents-pc-assets/src";
 @source "../packages/sdkwork-agents-pc-canvas/src";
 @source "../packages/sdkwork-agents-pc-chat/src";
 @source "../packages/sdkwork-agents-pc-commons/src";

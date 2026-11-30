@@ -18,14 +18,15 @@
   "canonicalSpecs": [
     { "file": "APP_PC_ARCHITECTURE_SPEC.md", "path": "../../../../../sdkwork-specs/APP_PC_ARCHITECTURE_SPEC.md", "purpose": "PC package taxonomy." },
     { "file": "APP_PC_REACT_UI_SPEC.md", "path": "../../../../../sdkwork-specs/APP_PC_REACT_UI_SPEC.md", "purpose": "PC React feature boundaries." },
-    { "file": "COMPONENT_SPEC.md", "path": "../../../../../sdkwork-specs/COMPONENT_SPEC.md", "purpose": "Component contract shape." }
+    { "file": "COMPONENT_SPEC.md", "path": "../../../../../sdkwork-specs/COMPONENT_SPEC.md", "purpose": "Component contract shape." },
+    { "file": "ASSET_SPEC.md", "path": "../../../../../sdkwork-specs/ASSET_SPEC.md", "purpose": "Unified asset libraries, profiles, slots, and the speaker clone contract." }
   ],
   "contracts": {
     "layerRole": "frontend-feature",
     "publicExports": ["."],
     "providedPorts": ["agents.assets.view"],
-    "requiredPorts": ["agents.commons", "agents.drive"],
-    "sdkClients": [],
+    "requiredPorts": ["agents.commons", "agents.drive", "agents.voice"],
+    "sdkClients": ["assets", "drive", "voice"],
     "sdkDependencies": [],
     "dependencyApiExports": [],
     "dependencyApiSurfaces": []

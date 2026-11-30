@@ -79,7 +79,13 @@ function formatGroupDate(createdAt: string): string {
 
 export class AssetsService {
   static async getAssetGroups(kind?: AssetItem['type']): Promise<{ date: string; items: AssetItem[] }[]> {
-    const page = await getAssetsAppSdkClientWithSession().assets.list({ pageSize: 200, kind });
+    // History is the `media` library only (`ASSET_SPEC.md` section 9.1); authored
+    // entities are listed by their own libraries, never by the generation gallery.
+    const page = await getAssetsAppSdkClientWithSession().assets.list({
+      pageSize: 200,
+      assetType: 'media',
+      ...(kind === undefined ? {} : { kind }),
+    });
     const mapped = await Promise.all(page.items.map(async (asset) => ({
       asset,
       item: await toAssetItem(asset),
