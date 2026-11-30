@@ -92,8 +92,13 @@ const STATUS_TRANSITIONS: Record<string, readonly StatusTransition[]> = {
 /** Data-scope selector of the catalog list; `mine` = the operator's roles. */
 type RoleScope = 'all' | 'mine';
 
-/** Top-level view of the Agent administration page. */
-type AdminTab = 'catalog' | 'featured';
+/**
+ * Top-level view of the Agent administration page.
+ *
+ * `expert` is the managed-expert catalog (the tab labelled 专家); `featured`
+ * is the curated-shelf management for that catalog.
+ */
+export type AdminTab = 'expert' | 'featured';
 
 /**
  * Active category options for the filter select.
@@ -144,6 +149,14 @@ export interface AgentsAdminPageProps {
    * reaching into another package's transport.
    */
   agentActions?(record: AgentRecord): ReactNode;
+  /**
+   * Section the page opens on.
+   *
+   * The expert catalog is what an operator manages day to day, so it is the
+   * default; a host that wants the curation tab first (a governance console, a
+   * deep link into shelves) passes `'featured'`.
+   */
+  defaultTab?: AdminTab;
 }
 
 /**
@@ -165,6 +178,7 @@ export function AgentsAdminPage({
   roleCodes = [],
   onOpenVisibility,
   agentActions,
+  defaultTab = 'expert',
 }: AgentsAdminPageProps = {}) {
   const copy = useAgentAdminCopy();
   const [categories, setCategories] = useState<AgentCategoryRecord[]>([]);
@@ -177,7 +191,7 @@ export function AgentsAdminPage({
   const [keyword, setKeyword] = useState('');
   const [categoryCode, setCategoryCode] = useState('');
   const [roleScope, setRoleScope] = useState<RoleScope>('all');
-  const [activeTab, setActiveTab] = useState<AdminTab>('catalog');
+  const [activeTab, setActiveTab] = useState<AdminTab>(defaultTab);
 
   const usableRoleCodes = useMemo(
     () => roleCodes.map((code) => trim(code)).filter((code) => !isBlank(code)),
@@ -254,7 +268,7 @@ export function AgentsAdminPage({
       >
         {(
           [
-            { id: 'catalog', label: copy.tabs.catalog },
+            { id: 'expert', label: copy.tabs.catalog },
             { id: 'featured', label: copy.tabs.featured },
           ] as const
         ).map((tab) => (
@@ -271,7 +285,7 @@ export function AgentsAdminPage({
         ))}
       </div>
 
-      {activeTab === 'catalog' ? (
+      {activeTab === 'expert' ? (
         <>
       <header className="admin-page-header">
         <div>
