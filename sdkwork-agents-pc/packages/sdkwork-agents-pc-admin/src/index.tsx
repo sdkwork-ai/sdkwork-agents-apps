@@ -37,6 +37,7 @@ import { AgentCategorySelect } from './components/AgentCategorySelect.tsx';
 import { AgentPackageField } from './components/AgentPackageField.tsx';
 import { SurfaceDrawer } from './components/SurfaceOverlay.tsx';
 import { ExpertsFeaturedPage } from './expertFeaturedPage.tsx';
+import { ExpertTeamsPanel } from './expertTeamsPanel.tsx';
 import { useManagedAgentList } from './useManagedAgentList.ts';
 
 const STATUS_OPTIONS = ['draft', 'active', 'disabled', 'archived'] as const;
@@ -95,10 +96,12 @@ type RoleScope = 'all' | 'mine';
 /**
  * Top-level view of the Agent administration page.
  *
- * `expert` is the managed-expert catalog (the tab labelled 专家); `featured`
- * is the curated-shelf management for that catalog.
+ * `expert` is the managed-expert catalog (the tab labelled 专家); `teams` is
+ * the seeded expert-team catalog (专家团), the same two surfaces the app's
+ * expert market offers; `featured` is the curated-shelf management for the
+ * expert catalog.
  */
-export type AdminTab = 'expert' | 'featured';
+export type AdminTab = 'expert' | 'teams' | 'featured';
 
 /**
  * Active category options for the filter select.
@@ -269,6 +272,7 @@ export function AgentsAdminPage({
         {(
           [
             { id: 'expert', label: copy.tabs.catalog },
+            { id: 'teams', label: copy.tabs.teams },
             { id: 'featured', label: copy.tabs.featured },
           ] as const
         ).map((tab) => (
@@ -552,6 +556,8 @@ export function AgentsAdminPage({
         />
       ) : null}
         </>
+      ) : activeTab === 'teams' ? (
+        <ExpertTeamsPanel />
       ) : (
         <ExpertsFeaturedPage />
       )}
@@ -802,6 +808,7 @@ function parseJsonRecord(value: string): ManifestParseResult {
 export { AgentCategoriesPage } from './agentCategoriesPage.tsx';
 export { AgentVisibilityPage } from './agentVisibilityPage.tsx';
 export { ExpertsFeaturedPage } from './expertFeaturedPage.tsx';
+export { ExpertTeamsPanel, ExpertTeamsTable } from './expertTeamsPanel.tsx';
 export {
   AGENT_ADMIN_COPY,
   useAgentAdminCopy,

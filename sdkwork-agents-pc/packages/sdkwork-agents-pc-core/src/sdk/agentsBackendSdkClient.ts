@@ -15,6 +15,8 @@ export type {
   CreateAgentRequest,
   ExpertFeaturedShelfRecord,
   ExpertRecord,
+  ExpertTeamMember,
+  ExpertTeamRecord,
   FeaturedShelfItemRecord,
   RestoreAgentRequest,
   SdkWorkPageData,

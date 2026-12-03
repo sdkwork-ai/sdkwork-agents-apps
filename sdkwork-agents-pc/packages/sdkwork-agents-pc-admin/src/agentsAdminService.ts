@@ -6,6 +6,8 @@ import type {
   CreateAgentRequest,
   ExpertFeaturedShelfRecord,
   ExpertRecord,
+  ExpertTeamMember,
+  ExpertTeamRecord,
   RestoreAgentRequest,
   SdkWorkPageData,
   SdkworkBackendClient,
@@ -50,6 +52,8 @@ export type {
   CreateAgentRequest,
   ExpertFeaturedShelfRecord,
   ExpertRecord,
+  ExpertTeamMember,
+  ExpertTeamRecord,
   RestoreAgentRequest,
   UpdateAgentRequest,
   UpdateAgentStatusRequest,
@@ -231,4 +235,63 @@ export async function listExpertFeaturedCandidates(): Promise<ExpertRecord[]> {
     pageSize: 200,
   });
   return page.items;
+}
+
+/** List query parameters of the expert-team catalog (admin mirror). */
+export type ExpertTeamsAdminListParams = Parameters<
+  SdkworkBackendClient['ai']['agents']['expertTeams']['list']
+>[0];
+
+/**
+ * The expert-team operations of the bound backend client.
+ *
+ * Teams are part of the seeded expert catalog, so they are read through the
+ * admin mirror of the same handlers the app reads
+ * (`/backend/v3/api/ai/expert_teams`). A host that binds a backend client
+ * without the catalog (an older console build) gets a readable message instead
+ * of a TypeError from the property chain.
+ */
+function requireExpertTeamsApi(): SdkworkBackendClient['ai']['agents']['expertTeams'] {
+  const expertTeams = getAgentsAdminBackendSdkClient()?.ai?.agents?.expertTeams;
+  if (!expertTeams) {
+    throw new Error(
+      'Expert teams are unavailable: the bound backend client does not expose ai.agents.expertTeams',
+    );
+  }
+  return expertTeams;
+}
+
+/** Reads one page of the tenant's expert teams, newest catalog order. */
+export async function listExpertTeams(
+  params?: ExpertTeamsAdminListParams,
+): Promise<SdkWorkPageData & { items: ExpertTeamRecord[] }> {
+  return requireExpertTeamsApi().list(params);
+}
+
+/** Reads one expert team, including its members and coordinator settings. */
+export async function retrieveExpertTeam(teamId: string): Promise<ExpertTeamRecord> {
+  return requireExpertTeamsApi().retrieve(teamId);
+}
+
+/**
+ * Replace one team's allowed role codes.
+ *
+ * An empty list means every role. The generated method table does not yet
+ * include this operation, so the call goes through the client's public
+ * `http` face with the same envelope the generated methods use; the server
+ * validates the codes and answers with the updated team.
+ */
+export async function updateExpertTeamRoles(
+  teamId: string,
+  allowedRoleCodes: readonly string[],
+): Promise<ExpertTeamRecord> {
+  const client = getAgentsAdminBackendSdkClient();
+  return client.http.request<ExpertTeamRecord>(
+    `/backend/v3/api/ai/expert_teams/${encodeURIComponent(teamId)}/roles`,
+    {
+      method: 'PUT',
+      body: { allowedRoleCodes: [...allowedRoleCodes] },
+      sdkworkUnwrapKind: 'item',
+    },
+  );
 }
