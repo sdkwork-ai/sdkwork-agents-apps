@@ -7,7 +7,9 @@ import type {
   ExpertFeaturedShelfRecord,
   ExpertRecord,
   ExpertTeamMember,
+  ExpertTeamMemberCommand,
   ExpertTeamRecord,
+  ExpertTeamUpsertRequest,
   RestoreAgentRequest,
   SdkWorkPageData,
   SdkworkBackendClient,
@@ -53,7 +55,9 @@ export type {
   ExpertFeaturedShelfRecord,
   ExpertRecord,
   ExpertTeamMember,
+  ExpertTeamMemberCommand,
   ExpertTeamRecord,
+  ExpertTeamUpsertRequest,
   RestoreAgentRequest,
   UpdateAgentRequest,
   UpdateAgentStatusRequest,
@@ -222,19 +226,47 @@ function requireFeaturedShelvesApi(): SdkworkBackendClient['ai']['agents']['feat
   return featuredShelves;
 }
 
-/** Expert catalog candidates for shelf membership (`agentId` is the item key). */
+/**
+ * Expert catalog candidates for shelf membership (`agentId` is the item key).
+ *
+ * Team membership uses the same catalog read but keys members by `slug`, see
+ * {@link listExpertCandidates}.
+ */
 export async function listExpertFeaturedCandidates(): Promise<ExpertRecord[]> {
+  return listExpertCandidates();
+}
+
+/** Catalog page size the admin block requests; the API caps a page at 200. */
+const EXPERT_CATALOG_PAGE_SIZE = 200;
+/** Upper bound on catalog pages walked, so a broken cursor cannot loop. */
+const EXPERT_CATALOG_MAX_PAGES = 25;
+
+/**
+ * Expert catalog candidates for team composition (`slug` is the member key).
+ *
+ * The catalog is far larger than one page (hundreds of experts), so this walks
+ * every page instead of returning the first one: a member picker that silently
+ * hid the tail of the catalog would make most experts unassignable.
+ */
+export async function listExpertCandidates(): Promise<ExpertRecord[]> {
   const experts = getAgentsAdminBackendSdkClient()?.ai?.agents?.experts;
   if (!experts) {
     throw new Error(
       'Expert catalog is unavailable: the bound backend client does not expose ai.agents.experts',
     );
   }
-  const page = await experts.list({
-    page: 1,
-    pageSize: 200,
-  });
-  return page.items;
+  const collected: ExpertRecord[] = [];
+  let page = 1;
+  for (; page <= EXPERT_CATALOG_MAX_PAGES; page += 1) {
+    const result = await experts.list({
+      page,
+      pageSize: EXPERT_CATALOG_PAGE_SIZE,
+    });
+    collected.push(...result.items);
+    const totalPages = Number(result.pageInfo?.totalPages ?? 0);
+    if (result.items.length === 0 || page >= totalPages) break;
+  }
+  return collected;
 }
 
 /** List query parameters of the expert-team catalog (admin mirror). */
@@ -274,24 +306,54 @@ export async function retrieveExpertTeam(teamId: string): Promise<ExpertTeamReco
 }
 
 /**
+ * Creates one tenant-owned expert team.
+ *
+ * The body is single-language: the server writes it into the locale the console
+ * is displaying and keeps the other locale as it was. Every member is named by
+ * its catalog slug; the server resolves the managed-agent id from the tenant's
+ * own expert catalog.
+ */
+export async function createExpertTeam(
+  body: ExpertTeamUpsertRequest,
+): Promise<ExpertTeamRecord> {
+  return requireExpertTeamsApi().create(body);
+}
+
+/**
+ * Replaces one expert team's definition and member roster.
+ *
+ * A full replacement (not a partial patch): the console sends every field it
+ * shows. A missing team is an error, never an implicit create.
+ */
+export async function updateExpertTeam(
+  teamId: string,
+  body: ExpertTeamUpsertRequest,
+): Promise<ExpertTeamRecord> {
+  return requireExpertTeamsApi().update(teamId, body);
+}
+
+/** Removes one expert team and its member roster. */
+export async function deleteExpertTeam(teamId: string): Promise<void> {
+  await requireExpertTeamsApi().delete(teamId);
+}
+
+/**
  * Replace one team's allowed role codes.
  *
- * An empty list means every role. The generated method table does not yet
- * include this operation, so the call goes through the client's public
- * `http` face with the same envelope the generated methods use; the server
- * validates the codes and answers with the updated team.
+ * An empty list means every role. The role write is its own backend operation
+ * (`agents.expertTeamRoles.update`) on the team's `/roles` sub-resource, so it
+ * keeps a separate generated method from the whole-team replacement. The
+ * server validates the codes and answers with the updated team.
  */
 export async function updateExpertTeamRoles(
   teamId: string,
   allowedRoleCodes: readonly string[],
 ): Promise<ExpertTeamRecord> {
-  const client = getAgentsAdminBackendSdkClient();
-  return client.http.request<ExpertTeamRecord>(
-    `/backend/v3/api/ai/expert_teams/${encodeURIComponent(teamId)}/roles`,
-    {
-      method: 'PUT',
-      body: { allowedRoleCodes: [...allowedRoleCodes] },
-      sdkworkUnwrapKind: 'item',
-    },
-  );
+  const roles = getAgentsAdminBackendSdkClient()?.ai?.agents?.expertTeamRoles;
+  if (!roles) {
+    throw new Error(
+      'Expert team roles are unavailable: the bound backend client does not expose ai.agents.expertTeamRoles',
+    );
+  }
+  return roles.update(teamId, { allowedRoleCodes: [...allowedRoleCodes] });
 }

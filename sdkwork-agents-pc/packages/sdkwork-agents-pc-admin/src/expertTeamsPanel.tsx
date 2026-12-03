@@ -1,17 +1,29 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 
 import { useAgentAdminCopy, useAgentAdminLocale, type AgentAdminCopy } from './agentAdminCopy.ts';
-import { SurfaceDrawer } from './components/SurfaceOverlay.tsx';
+import { AdminListPagination, DEFAULT_ADMIN_LIST_PAGE_SIZE } from './components/AdminListPagination.tsx';
+import { ConfirmModal, SurfaceDrawer } from './components/SurfaceOverlay.tsx';
 import {
-  AdminListPagination,
-  DEFAULT_ADMIN_LIST_PAGE_SIZE,
-} from './components/AdminListPagination.tsx';
-import { listExpertTeams, updateExpertTeamRoles, type ExpertTeamRecord } from './agentsAdminService.ts';
+  createExpertTeam,
+  deleteExpertTeam,
+  listExpertCandidates,
+  listExpertTeams,
+  updateExpertTeam,
+  type ExpertRecord,
+  type ExpertTeamRecord,
+  type ExpertTeamUpsertRequest,
+} from './agentsAdminService.ts';
 
 const CELL_TEXT_CLASS = 'text-slate-700 dark:text-zinc-300';
 const MUTED_TEXT_CLASS = 'text-xs text-zinc-500';
 const LINK_BUTTON_CLASS =
   'rounded-md border border-zinc-700 bg-zinc-800/60 px-3 py-1.5 text-sm text-zinc-200 hover:bg-zinc-700/60';
+const DANGER_BUTTON_CLASS =
+  'rounded-md border border-red-900/70 bg-red-950/40 px-3 py-1.5 text-sm text-red-300 hover:bg-red-900/40';
+
+/** Coordinator templates the backend accepts (`ai_expert_team` constraint). */
+const COORDINATOR_TEMPLATE_IDS = ['general', 'product', 'technical', 'content', 'data', 'research'] as const;
+type CoordinatorTemplateId = (typeof COORDINATOR_TEMPLATE_IDS)[number];
 
 /** Human label of one coordinator mode plus its template, if any. */
 function coordinatorLabel(
@@ -25,36 +37,26 @@ function coordinatorLabel(
 }
 
 /**
- * The role codes the backend serves on a team record.
- *
- * The generated transport type predates the field (the catalog spec, not this
- * client, owns the schema), so the response is read through this narrow view
- * instead of widening the shared SDK type by hand. An absent field means the
- * tenant has not assigned roles, which is the "all roles" case.
- */
-function teamRoleCodes(team: ExpertTeamRecord): readonly string[] {
-  const codes = (team as ExpertTeamRecord & { readonly allowedRoleCodes?: unknown }).allowedRoleCodes
-  return Array.isArray(codes) ? codes.filter((code): code is string => typeof code === 'string') : []
-}
-
-/**
  * The team table and its loading, empty and failure states.
  *
  * Pure over its props so the admin contract tests can render it without a
- * transport: the panel below owns the fetch and the drawer.
+ * transport: the panel below owns the fetch, the drawer and the delete
+ * confirmation.
  */
 export function ExpertTeamsTable({
   copy,
   teams,
   loading,
   error,
-  onView,
+  onEdit,
+  onDelete,
 }: {
   copy: AgentAdminCopy;
   teams: readonly ExpertTeamRecord[];
   loading: boolean;
   error: string | null;
-  onView: (team: ExpertTeamRecord) => void;
+  onEdit: (team: ExpertTeamRecord) => void;
+  onDelete: (team: ExpertTeamRecord) => void;
 }) {
   if (loading) {
     return <p className="admin-list-state">{copy.teams.table.loading}</p>;
@@ -97,8 +99,11 @@ export function ExpertTeamsTable({
             <td className={CELL_TEXT_CLASS}>{coordinatorLabel(team, copy)}</td>
             <td>
               <div className="flex items-center justify-end gap-2">
-                <button type="button" className={LINK_BUTTON_CLASS} onClick={() => { onView(team) }}>
-                  {copy.teams.table.view}
+                <button type="button" className={LINK_BUTTON_CLASS} onClick={() => { onEdit(team) }}>
+                  {copy.teams.table.edit}
+                </button>
+                <button type="button" className={DANGER_BUTTON_CLASS} onClick={() => { onDelete(team) }}>
+                  {copy.teams.table.delete}
                 </button>
               </div>
             </td>
@@ -109,26 +114,467 @@ export function ExpertTeamsTable({
   );
 }
 
-/** One labelled row of the team drawer. */
-function DetailRow({ label, children }: { label: string; children: ReactNode }) {
+/** One member row of the team editor. */
+type TeamMemberDraft = {
+  expertSlug: string;
+  duty: string;
+  instructions: string;
+};
+
+/** Editable shape of one team; every array is edited as text or rows. */
+type TeamDraft = {
+  teamId: string;
+  name: string;
+  description: string;
+  tags: string;
+  goal: string;
+  constraints: string;
+  deliveryRequirements: string;
+  examples: string;
+  coordinatorMode: 'template' | 'custom';
+  coordinatorTemplateId: CoordinatorTemplateId;
+  coordinatorPrompt: string;
+  allowedRoleCodes: string;
+  members: TeamMemberDraft[];
+};
+
+function emptyTeamDraft(): TeamDraft {
+  return {
+    teamId: '',
+    name: '',
+    description: '',
+    tags: '',
+    goal: '',
+    constraints: '',
+    deliveryRequirements: '',
+    examples: '',
+    coordinatorMode: 'template',
+    coordinatorTemplateId: 'general',
+    coordinatorPrompt: '',
+    allowedRoleCodes: '',
+    members: [],
+  };
+}
+
+function teamDraftFromRecord(team: ExpertTeamRecord): TeamDraft {
+  return {
+    teamId: team.teamId,
+    name: team.name,
+    description: team.description,
+    tags: team.tags.join(', '),
+    goal: team.goal,
+    constraints: team.constraints,
+    deliveryRequirements: team.deliveryRequirements,
+    examples: team.examples.join('\n'),
+    coordinatorMode: team.coordinatorMode === 'custom' ? 'custom' : 'template',
+    coordinatorTemplateId: COORDINATOR_TEMPLATE_IDS.includes(
+      team.coordinatorTemplateId as CoordinatorTemplateId,
+    )
+      ? (team.coordinatorTemplateId as CoordinatorTemplateId)
+      : 'general',
+    coordinatorPrompt: team.coordinatorPrompt,
+    allowedRoleCodes: (team.allowedRoleCodes ?? []).join(', '),
+    members: team.members.map((member) => ({
+      expertSlug: member.expertSlug,
+      duty: member.duty,
+      instructions: member.instructions,
+    })),
+  };
+}
+
+/** Split a comma or newline separated text field into trimmed entries. */
+function splitList(value: string): string[] {
+  return value
+    .split(/[,\n]/u)
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== '');
+}
+
+function toTeamRequest(draft: TeamDraft): ExpertTeamUpsertRequest {
+  const teamId = draft.teamId.trim();
+  return {
+    ...(teamId === '' ? {} : { teamId }),
+    name: draft.name.trim(),
+    description: draft.description.trim(),
+    tags: splitList(draft.tags),
+    goal: draft.goal.trim(),
+    constraints: draft.constraints.trim(),
+    deliveryRequirements: draft.deliveryRequirements.trim(),
+    examples: splitList(draft.examples),
+    coordinatorMode: draft.coordinatorMode,
+    coordinatorTemplateId: draft.coordinatorTemplateId,
+    coordinatorPrompt: draft.coordinatorMode === 'custom' ? draft.coordinatorPrompt.trim() : '',
+    allowedRoleCodes: splitList(draft.allowedRoleCodes),
+    members: draft.members.map((member) => ({
+      expertSlug: member.expertSlug.trim(),
+      duty: member.duty.trim(),
+      instructions: member.instructions.trim(),
+    })),
+  };
+}
+
+/**
+ * Whether the draft still misses a field the backend requires.
+ *
+ * The check runs before the request so an empty member row cannot reach the
+ * server, where it would come back as a validation problem the operator would
+ * have to map back onto a specific row.
+ */
+function isDraftInvalid(draft: TeamDraft): boolean {
+  if (draft.teamId.trim() === '') return true;
+  if (draft.name.trim() === '' || draft.description.trim() === '' || draft.goal.trim() === '') {
+    return true;
+  }
+  if (draft.deliveryRequirements.trim() === '') return true;
+  if (draft.coordinatorMode === 'custom' && draft.coordinatorPrompt.trim() === '') return true;
+  if (draft.members.length === 0) return true;
+  return draft.members.some(
+    (member) =>
+      member.expertSlug.trim() === '' ||
+      member.duty.trim() === '' ||
+      member.instructions.trim() === '',
+  );
+}
+
+/** One labelled row of the drawer body. */
+function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <>
-      <dt className={MUTED_TEXT_CLASS}>{label}</dt>
-      <dd className="text-sm text-slate-800 dark:text-zinc-200">{children}</dd>
-    </>
+    <label className="grid gap-1.5 text-sm">
+      <span className="text-xs font-medium text-zinc-400">{label}</span>
+      {children}
+      {hint ? <span className={MUTED_TEXT_CLASS}>{hint}</span> : null}
+    </label>
+  );
+}
+
+/**
+ * Create/edit drawer of one expert team.
+ *
+ * The drawer owns the draft and the field layout only; the panel owns the
+ * transport, the notices and the list refresh. Creating keeps the team id
+ * editable (it is the business key), editing pins it because the backend
+ * addresses the team by it.
+ */
+function ExpertTeamDrawer({
+  copy,
+  team,
+  candidates,
+  submitting,
+  error,
+  onClose,
+  onSubmit,
+}: {
+  copy: AgentAdminCopy;
+  team: ExpertTeamRecord | null;
+  candidates: readonly ExpertRecord[];
+  submitting: boolean;
+  error: string | null;
+  onClose: () => void;
+  onSubmit: (request: ExpertTeamUpsertRequest) => void;
+}) {
+  const formId = useId();
+  const creating = team === null;
+  const [draft, setDraft] = useState<TeamDraft>(() =>
+    team === null ? emptyTeamDraft() : teamDraftFromRecord(team),
+  );
+  const [invalid, setInvalid] = useState(false);
+
+  const patchDraft = (patch: Partial<TeamDraft>) => {
+    setDraft((current) => ({ ...current, ...patch }));
+    setInvalid(false);
+  };
+  const patchMember = (index: number, patch: Partial<TeamMemberDraft>) => {
+    setDraft((current) => ({
+      ...current,
+      members: current.members.map((member, position) =>
+        position === index ? { ...member, ...patch } : member,
+      ),
+    }));
+    setInvalid(false);
+  };
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (isDraftInvalid(draft)) {
+      setInvalid(true);
+      return;
+    }
+    onSubmit(toTeamRequest(draft));
+  };
+
+  const inputClass = 'admin-control';
+
+  return (
+    <SurfaceDrawer
+      open
+      title={team === null ? copy.teams.form.createTitle : copy.teams.form.editTitle(team.name)}
+      description={
+        creating
+          ? copy.teams.form.description
+          : `${copy.teams.form.description} · ${copy.teams.form.meta(team.teamId)}`
+      }
+      onClose={() => {
+        if (!submitting) onClose();
+      }}
+      footer={
+        <div className="flex items-center justify-end gap-2">
+          <button
+            type="button"
+            className="admin-button admin-button--secondary"
+            disabled={submitting}
+            onClick={onClose}
+          >
+            {copy.teams.form.cancel}
+          </button>
+          <button
+            type="submit"
+            form={formId}
+            className="admin-button admin-button--primary"
+            disabled={submitting}
+          >
+            {submitting ? copy.teams.form.saving : copy.teams.form.save}
+          </button>
+        </div>
+      }
+    >
+      <form id={formId} className="grid gap-4" onSubmit={submit}>
+        {error === null ? null : (
+          <p role="alert" className="text-sm text-red-400">
+            {error}
+          </p>
+        )}
+        {invalid ? (
+          <p role="alert" className="text-sm text-red-400">
+            {copy.teams.form.invalid}
+          </p>
+        ) : null}
+
+        <Field label={copy.teams.form.teamId} hint={copy.teams.form.teamIdHint}>
+          <input
+            className={inputClass}
+            value={draft.teamId}
+            placeholder={copy.teams.form.teamIdPlaceholder}
+            disabled={!creating || submitting}
+            onChange={(event) => { patchDraft({ teamId: event.target.value }) }}
+            required
+          />
+        </Field>
+        <Field label={copy.teams.form.name}>
+          <input
+            className={inputClass}
+            value={draft.name}
+            onChange={(event) => { patchDraft({ name: event.target.value }) }}
+            required
+          />
+        </Field>
+        <Field label={copy.teams.form.descriptionField}>
+          <textarea
+            className={inputClass}
+            rows={2}
+            value={draft.description}
+            onChange={(event) => { patchDraft({ description: event.target.value }) }}
+            required
+          />
+        </Field>
+        <Field label={copy.teams.form.tags}>
+          <input
+            className={inputClass}
+            value={draft.tags}
+            onChange={(event) => { patchDraft({ tags: event.target.value }) }}
+          />
+        </Field>
+        <Field label={copy.teams.form.goal}>
+          <textarea
+            className={inputClass}
+            rows={3}
+            value={draft.goal}
+            onChange={(event) => { patchDraft({ goal: event.target.value }) }}
+            required
+          />
+        </Field>
+        <Field label={copy.teams.form.constraints}>
+          <textarea
+            className={inputClass}
+            rows={2}
+            value={draft.constraints}
+            onChange={(event) => { patchDraft({ constraints: event.target.value }) }}
+          />
+        </Field>
+        <Field label={copy.teams.form.delivery}>
+          <textarea
+            className={inputClass}
+            rows={2}
+            value={draft.deliveryRequirements}
+            onChange={(event) => { patchDraft({ deliveryRequirements: event.target.value }) }}
+            required
+          />
+        </Field>
+        <Field label={copy.teams.form.examples}>
+          <textarea
+            className={inputClass}
+            rows={3}
+            value={draft.examples}
+            onChange={(event) => { patchDraft({ examples: event.target.value }) }}
+          />
+        </Field>
+
+        <div className="grid gap-1.5">
+          <span className="text-xs font-medium text-zinc-400">{copy.teams.form.coordinatorMode}</span>
+          <div className="admin-segmented" role="group" aria-label={copy.teams.form.coordinatorMode}>
+            {(['template', 'custom'] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                className="admin-segmented__item"
+                aria-pressed={draft.coordinatorMode === mode}
+                disabled={submitting}
+                onClick={() => { patchDraft({ coordinatorMode: mode }) }}
+              >
+                {mode === 'template'
+                  ? copy.teams.form.coordinatorModeTemplate
+                  : copy.teams.form.coordinatorModeCustom}
+              </button>
+            ))}
+          </div>
+        </div>
+        {draft.coordinatorMode === 'template' ? (
+          <Field label={copy.teams.form.coordinatorTemplate}>
+            <select
+              className={inputClass}
+              value={draft.coordinatorTemplateId}
+              disabled={submitting}
+              onChange={(event) => {
+                patchDraft({ coordinatorTemplateId: event.target.value as CoordinatorTemplateId });
+              }}
+            >
+              {COORDINATOR_TEMPLATE_IDS.map((templateId) => (
+                <option key={templateId} value={templateId}>
+                  {copy.teams.coordinator.templates[templateId]}
+                </option>
+              ))}
+            </select>
+          </Field>
+        ) : (
+          <Field label={copy.teams.form.coordinatorPrompt} hint={copy.teams.form.coordinatorPromptHint}>
+            <textarea
+              className={inputClass}
+              rows={4}
+              value={draft.coordinatorPrompt}
+              disabled={submitting}
+              onChange={(event) => { patchDraft({ coordinatorPrompt: event.target.value }) }}
+              required
+            />
+          </Field>
+        )}
+
+        <Field label={copy.teams.form.roles} hint={copy.teams.form.rolesHint}>
+          <input
+            className={inputClass}
+            value={draft.allowedRoleCodes}
+            disabled={submitting}
+            onChange={(event) => { patchDraft({ allowedRoleCodes: event.target.value }) }}
+          />
+        </Field>
+
+        <div className="grid gap-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-zinc-400">{copy.teams.form.members}</span>
+            <button
+              type="button"
+              className={LINK_BUTTON_CLASS}
+              disabled={submitting}
+              onClick={() => {
+                patchDraft({
+                  members: [...draft.members, { expertSlug: '', duty: '', instructions: '' }],
+                });
+              }}
+            >
+              {copy.teams.form.addMember}
+            </button>
+          </div>
+          <p className={MUTED_TEXT_CLASS}>{copy.teams.form.membersHint}</p>
+          {draft.members.length === 0 ? (
+            <p className={MUTED_TEXT_CLASS}>{copy.teams.form.invalid}</p>
+          ) : null}
+          {draft.members.map((member, index) => {
+            const known = candidates.some((candidate) => candidate.slug === member.expertSlug);
+            return (
+              <div
+                key={`${member.expertSlug}-${index}`}
+                className="grid gap-2 rounded-md border border-zinc-800 bg-zinc-900/60 p-3"
+              >
+                <div className="grid gap-2 md:grid-cols-2">
+                  <Field label={copy.teams.form.memberExpert}>
+                    <select
+                      className={inputClass}
+                      value={member.expertSlug}
+                      disabled={submitting}
+                      onChange={(event) => { patchMember(index, { expertSlug: event.target.value }) }}
+                      required
+                    >
+                      <option value="">—</option>
+                      {known || member.expertSlug === '' ? null : (
+                        <option value={member.expertSlug}>{member.expertSlug}</option>
+                      )}
+                      {candidates.map((candidate) => (
+                        <option key={candidate.slug} value={candidate.slug}>
+                          {candidate.name === '' ? candidate.slug : `${candidate.name} (${candidate.slug})`}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label={copy.teams.form.memberDuty}>
+                    <input
+                      className={inputClass}
+                      value={member.duty}
+                      disabled={submitting}
+                      onChange={(event) => { patchMember(index, { duty: event.target.value }) }}
+                      required
+                    />
+                  </Field>
+                </div>
+                <Field label={copy.teams.form.memberInstructions}>
+                  <textarea
+                    className={inputClass}
+                    rows={2}
+                    value={member.instructions}
+                    disabled={submitting}
+                    onChange={(event) => { patchMember(index, { instructions: event.target.value }) }}
+                    required
+                  />
+                </Field>
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    className={DANGER_BUTTON_CLASS}
+                    disabled={submitting}
+                    onClick={() => {
+                      patchDraft({
+                        members: draft.members.filter((_item, position) => position !== index),
+                      });
+                    }}
+                  >
+                    {copy.teams.form.removeMember}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </form>
+    </SurfaceDrawer>
   );
 }
 
 /**
  * Expert teams of the tenant (`/admin/agent`, the expert-team view).
  *
- * The catalog is seeded and read-only, so this view lists and explains a team
- * instead of editing it: the same two surfaces the app offers (专家 and 专家团)
- * must both be inspectable from the administration console. The detail mirrors
- * the market's team dialog — goal, shared constraints, delivery requirement,
- * coordinator mode with its prompt, and the member roster with duties.
+ * The catalog is maintenance, not a read-only mirror: the same two surfaces the
+ * app offers (专家 and 专家团) must both be operable from the administration
+ * console, so this view lists, creates, edits and deletes a team — copy,
+ * coordinator settings, role visibility and the ordered member roster.
  */
-export function ExpertTeamsPanel() {
+export function ExpertTeamsPanel({ createSignal = 0 }: { createSignal?: number } = {}) {
   const copy = useAgentAdminCopy();
   const locale = useAgentAdminLocale() === 'en' ? 'en-US' : 'zh-CN';
   const [teams, setTeams] = useState<ExpertTeamRecord[]>([]);
@@ -139,42 +585,43 @@ export function ExpertTeamsPanel() {
   const [debouncedKeyword, setDebouncedKeyword] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [selected, setSelected] = useState<ExpertTeamRecord | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
-  const [rolesDraft, setRolesDraft] = useState('');
-  const [rolesSaving, setRolesSaving] = useState(false);
-  const [rolesNotice, setRolesNotice] = useState<string | null>(null);
-
-  useEffect(() => {
-    setRolesDraft(selected === null ? '' : teamRoleCodes(selected).join(', '));
-    setRolesNotice(null);
-  }, [selected]);
-
-  const saveRoles = useCallback(async () => {
-    if (selected === null) return;
-    const codes = rolesDraft
-      .split(/[,\s]+/u)
-      .map((code) => code.trim())
-      .filter((code) => code !== '');
-    setRolesSaving(true);
-    setRolesNotice(null);
-    try {
-      const updated = await updateExpertTeamRoles(selected.teamId, codes);
-      setSelected(updated);
-      setTeams((current) => current.map((team) => (team.teamId === updated.teamId ? updated : team)));
-      setRolesNotice(copy.teams.detail.rolesSaved);
-    } catch (cause) {
-      setRolesNotice(cause instanceof Error ? cause.message : String(cause));
-    } finally {
-      setRolesSaving(false);
-    }
-  }, [selected, rolesDraft, copy]);
-
+  const [drawer, setDrawer] = useState<{ team: ExpertTeamRecord | null } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ExpertTeamRecord | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [candidates, setCandidates] = useState<ExpertRecord[]>([]);
 
   useEffect(() => {
     const handle = window.setTimeout(() => { setDebouncedKeyword(keyword.trim()) }, 250);
     return () => { window.clearTimeout(handle) };
   }, [keyword]);
+
+  // The page toolbar owns the "new expert team" button (one control row above
+  // the card), so the panel reacts to the page's click signal instead of
+  // rendering a second copy of the action.
+  useEffect(() => {
+    if (createSignal === 0) return;
+    setActionError(null);
+    setNotice(null);
+    setDrawer({ team: null });
+  }, [createSignal]);
+
+  useEffect(() => {
+    let active = true;
+    // Member pickers need the tenant catalog; a failure keeps the drawer usable
+    // (the previous member slugs stay selectable) instead of blocking the page.
+    listExpertCandidates()
+      .then((experts) => {
+        if (active) setCandidates(experts);
+      })
+      .catch(() => {
+        if (active) setCandidates([]);
+      });
+    return () => { active = false };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -201,18 +648,74 @@ export function ExpertTeamsPanel() {
     return () => { active = false };
   }, [page, pageSize, debouncedKeyword, reloadNonce, locale]);
 
-  const closeDrawer = useCallback(() => { setSelected(null) }, []);
-  const openTeam = useCallback((team: ExpertTeamRecord) => { setSelected(team) }, []);
+  const reload = useCallback(() => { setReloadNonce((nonce) => nonce + 1) }, []);
+  const openEdit = useCallback((team: ExpertTeamRecord) => {
+    setActionError(null);
+    setNotice(null);
+    setDrawer({ team });
+  }, []);
+  const openDelete = useCallback((team: ExpertTeamRecord) => {
+    setActionError(null);
+    setNotice(null);
+    setDeleteTarget(team);
+  }, []);
+
+  const submit = useCallback(
+    async (request: ExpertTeamUpsertRequest) => {
+      setSubmitting(true);
+      setActionError(null);
+      try {
+        const target = drawer?.team ?? null;
+        if (target === null) {
+          const saved = await createExpertTeam(request);
+          setNotice(copy.teams.notices.created(saved.name));
+        } else {
+          const saved = await updateExpertTeam(target.teamId, request);
+          setNotice(copy.teams.notices.updated(saved.name));
+        }
+        setDrawer(null);
+        reload();
+      } catch (cause: unknown) {
+        setActionError(cause instanceof Error ? cause.message : String(cause));
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [copy, drawer, reload],
+  );
+
+  const confirmDelete = useCallback(async () => {
+    if (deleteTarget === null) return;
+    setDeleting(true);
+    setActionError(null);
+    try {
+      await deleteExpertTeam(deleteTarget.teamId);
+      setNotice(copy.teams.notices.deleted(deleteTarget.name));
+      setDeleteTarget(null);
+      // Deleting the last row of a page would otherwise leave an empty page.
+      setTeams((current) => current.filter((team) => team.teamId !== deleteTarget.teamId));
+      reload();
+    } catch (cause: unknown) {
+      setActionError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setDeleting(false);
+    }
+  }, [copy, deleteTarget, reload]);
+
   const totalLabel = useMemo(() => copy.teams.count(totalItems), [copy, totalItems]);
 
   return (
     <>
-      <header className="admin-page-header">
-        <div>
-          <h1 className="admin-page-header__title">{copy.teams.title}</h1>
-          <p className="admin-page-header__description">{copy.teams.description}</p>
+      {actionError === null ? null : (
+        <div role="alert" className="admin-alert admin-alert--error">
+          {actionError}
         </div>
-      </header>
+      )}
+      {notice === null ? null : (
+        <div role="status" className="admin-alert admin-alert--success">
+          {notice}
+        </div>
+      )}
 
       <div className="data-surface">
         <div className="admin-list-toolbar">
@@ -235,7 +738,7 @@ export function ExpertTeamsPanel() {
             <button
               type="button"
               className="admin-button admin-button--secondary"
-              onClick={() => { setReloadNonce((nonce) => nonce + 1) }}
+              onClick={reload}
             >
               {copy.teams.table.refresh}
             </button>
@@ -248,7 +751,8 @@ export function ExpertTeamsPanel() {
             teams={teams}
             loading={loading}
             error={error}
-            onView={openTeam}
+            onEdit={openEdit}
+            onDelete={openDelete}
           />
         </div>
 
@@ -268,89 +772,31 @@ export function ExpertTeamsPanel() {
         />
       </div>
 
-      <SurfaceDrawer
-        open={selected !== null}
-        title={selected === null ? copy.teams.detail.title : selected.name}
-        description={copy.teams.detail.description}
-        onClose={closeDrawer}
-        footer={(
-          <div className="flex items-center justify-end gap-2">
-            {rolesNotice === null ? null : (
-              <span className={MUTED_TEXT_CLASS}>{rolesNotice}</span>
-            )}
-            <button
-              type="button"
-              className="admin-button admin-button--primary"
-              disabled={rolesSaving || selected === null}
-              onClick={() => { void saveRoles() }}
-            >
-              {rolesSaving ? copy.teams.detail.rolesSaving : copy.teams.detail.rolesSave}
-            </button>
-            <button type="button" className="admin-button admin-button--secondary" onClick={closeDrawer}>
-              {copy.teams.detail.close}
-            </button>
-          </div>
-        )}
-      >
-        {selected === null ? null : (
-          <dl className="grid grid-cols-[8rem_1fr] gap-3 text-sm">
-            <DetailRow label={copy.teams.table.team}>{selected.teamId}</DetailRow>
-            <DetailRow label={copy.teams.detail.goal}>
-              {selected.goal === '' ? copy.teams.detail.empty : selected.goal}
-            </DetailRow>
-            <DetailRow label={copy.teams.detail.constraints}>
-              {selected.constraints === '' ? copy.teams.detail.empty : selected.constraints}
-            </DetailRow>
-            <DetailRow label={copy.teams.detail.delivery}>
-              {selected.deliveryRequirements === ''
-                ? copy.teams.detail.empty
-                : selected.deliveryRequirements}
-            </DetailRow>
-            <DetailRow label={copy.teams.detail.coordinator}>
-              {coordinatorLabel(selected, copy)}
-            </DetailRow>
-            {/* Role assignment is part of the catalog record the app market
-                filters on, so the administrator edits it here. An empty list
-                means every role; codes are comma- or space-separated. */}
-            <DetailRow label={copy.teams.detail.roles}>
-              <input
-                className="admin-control"
-                value={rolesDraft}
-                placeholder={copy.teams.detail.allRoles}
-                onChange={(event) => { setRolesDraft(event.target.value) }}
-              />
-              <p className={MUTED_TEXT_CLASS}>{copy.teams.detail.rolesHint}</p>
-            </DetailRow>
-            {selected.coordinatorMode === 'custom' && selected.coordinatorPrompt !== '' ? (
-              <DetailRow label={copy.teams.detail.prompt}>
-                <span className="whitespace-pre-wrap">{selected.coordinatorPrompt}</span>
-              </DetailRow>
-            ) : null}
-            {selected.tags.length === 0 ? null : (
-              <DetailRow label={copy.teams.detail.tags}>{selected.tags.join(' · ')}</DetailRow>
-            )}
-            <DetailRow label={copy.teams.detail.members}>
-              <ul className="space-y-2">
-                {selected.members.map((member) => (
-                  <li key={member.expertSlug}>
-                    <div className="font-mono text-xs text-slate-500 dark:text-zinc-400">
-                      {member.expertSlug}
-                    </div>
-                    <div className={CELL_TEXT_CLASS}>
-                      {copy.teams.detail.memberRole}: {member.duty}
-                    </div>
-                    {member.instructions === '' ? null : (
-                      <div className={MUTED_TEXT_CLASS}>
-                        {copy.teams.detail.memberInstructions}: {member.instructions}
-                      </div>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </DetailRow>
-          </dl>
-        )}
-      </SurfaceDrawer>
+      {drawer === null ? null : (
+        <ExpertTeamDrawer
+          // Remount per target so switching from one team to another never
+          // leaves the previous draft on screen.
+          key={drawer.team?.teamId ?? 'new-team'}
+          copy={copy}
+          team={drawer.team}
+          candidates={candidates}
+          submitting={submitting}
+          error={actionError}
+          onClose={() => { setDrawer(null) }}
+          onSubmit={(request) => { void submit(request) }}
+        />
+      )}
+
+      <ConfirmModal
+        open={deleteTarget !== null}
+        title={deleteTarget === null ? '' : copy.teams.confirm.title(deleteTarget.name)}
+        description={copy.teams.confirm.description}
+        confirmLabel={copy.teams.confirm.confirm}
+        cancelLabel={copy.teams.confirm.cancel}
+        busy={deleting}
+        onConfirm={() => { void confirmDelete() }}
+        onCancel={() => { setDeleteTarget(null) }}
+      />
     </>
   );
 }

@@ -86,7 +86,7 @@ export function SurfaceDrawer({
             onClick={onClose}
             aria-label={copy.overlay.close}
           >
-            脳
+            ×
           </button>
         </header>
         <div className="sdkwork-surface-drawer-body flex-1 overflow-y-auto px-5 py-4">{children}</div>

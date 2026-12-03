@@ -203,33 +203,6 @@ export function ExpertsFeaturedPage() {
 
   return (
     <section className="embedded-fill-page">
-      <header className="admin-page-header">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">
-            {copy.eyebrow}
-          </p>
-          <h1 className="admin-page-header__title">{copy.title}</h1>
-          <p className="admin-page-header__description">{copy.description}</p>
-        </div>
-        <div className="admin-page-header__actions">
-          <button
-            type="button"
-            className="admin-button admin-button--secondary"
-            onClick={() => void load()}
-            disabled={loading}
-          >
-            {copy.actions.refresh}
-          </button>
-          <button
-            type="button"
-            className="admin-button admin-button--primary"
-            onClick={() => setEditor({ record: null })}
-          >
-            {copy.actions.newShelf}
-          </button>
-        </div>
-      </header>
-
       {error ? (
         <div role="alert" className="admin-alert admin-alert--error">
           {error}
@@ -242,6 +215,31 @@ export function ExpertsFeaturedPage() {
       ) : null}
 
       <div className="data-surface">
+        {/* The shelves carry their own header band, matching the catalog and
+            team views; the page-level title was dropping the actions above the
+            tab strip for no extra information. */}
+        <div className="admin-list-toolbar">
+          <div className="admin-list-toolbar__filters">
+            <span className="admin-field__label">{copy.title}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              className="admin-button admin-button--secondary"
+              onClick={() => void load()}
+              disabled={loading}
+            >
+              {copy.actions.refresh}
+            </button>
+            <button
+              type="button"
+              className="admin-button admin-button--primary"
+              onClick={() => setEditor({ record: null })}
+            >
+              {copy.actions.newShelf}
+            </button>
+          </div>
+        </div>
         <div className="table-frame">
           {loading ? (
             <p className="admin-list-state">{copy.table.loading}</p>

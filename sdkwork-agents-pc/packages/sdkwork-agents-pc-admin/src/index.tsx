@@ -195,6 +195,14 @@ export function AgentsAdminPage({
   const [categoryCode, setCategoryCode] = useState('');
   const [roleScope, setRoleScope] = useState<RoleScope>('all');
   const [activeTab, setActiveTab] = useState<AdminTab>(defaultTab);
+  /**
+   * Bumped by the toolbar's "new expert team" action.
+   *
+   * The teams panel owns its own drawer and transport, so creating one is a
+   * signal rather than a second implementation: the page only transports the
+   * operator's click into the panel that already knows how to create.
+   */
+  const [teamsCreateNonce, setTeamsCreateNonce] = useState(0);
 
   const usableRoleCodes = useMemo(
     () => roleCodes.map((code) => trim(code)).filter((code) => !isBlank(code)),
@@ -264,39 +272,36 @@ export function AgentsAdminPage({
 
   return (
     <section className="embedded-fill-page">
-      <div
-        className="admin-segmented"
-        role="tablist"
-        aria-label={copy.tabs.label}
-      >
-        {(
-          [
-            { id: 'expert', label: copy.tabs.catalog },
-            { id: 'teams', label: copy.tabs.teams },
-            { id: 'featured', label: copy.tabs.featured },
-          ] as const
-        ).map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            className="admin-segmented__item"
-            aria-selected={activeTab === tab.id}
-            onClick={() => setActiveTab(tab.id)}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {activeTab === 'expert' ? (
-        <>
-      <header className="admin-page-header">
-        <div>
-          <h1 className="admin-page-header__title">{copy.title}</h1>
-          <p className="admin-page-header__description">{copy.description}</p>
+      {/* One control row: the view switch on the left, the active view's
+          primary action on the right. The page title and its description were
+          dropped — the selected tab already names the view, and the host
+          breadcrumb repeats the route. */}
+      <div className="admin-page-toolbar">
+        <div
+          className="admin-segmented"
+          role="tablist"
+          aria-label={copy.tabs.label}
+        >
+          {(
+            [
+              { id: 'expert', label: copy.tabs.catalog },
+              { id: 'teams', label: copy.tabs.teams },
+              { id: 'featured', label: copy.tabs.featured },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              className="admin-segmented__item"
+              aria-selected={activeTab === tab.id}
+              onClick={() => setActiveTab(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
-        <div className="admin-page-header__actions">
+        {activeTab === 'expert' ? (
           <button
             type="button"
             className="admin-button admin-button--primary"
@@ -304,9 +309,19 @@ export function AgentsAdminPage({
           >
             {copy.actions.newAgent}
           </button>
-        </div>
-      </header>
+        ) : activeTab === 'teams' ? (
+          <button
+            type="button"
+            className="admin-button admin-button--primary"
+            onClick={() => setTeamsCreateNonce((nonce) => nonce + 1)}
+          >
+            {copy.teams.actions.create}
+          </button>
+        ) : null}
+      </div>
 
+      {activeTab === 'expert' ? (
+        <>
       {error ? (
         <div role="alert" className="admin-alert admin-alert--error">
           {copy.errors.requestFailed(error)}
@@ -557,7 +572,7 @@ export function AgentsAdminPage({
       ) : null}
         </>
       ) : activeTab === 'teams' ? (
-        <ExpertTeamsPanel />
+        <ExpertTeamsPanel createSignal={teamsCreateNonce} />
       ) : (
         <ExpertsFeaturedPage />
       )}

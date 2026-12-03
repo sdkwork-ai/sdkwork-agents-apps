@@ -6,8 +6,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import {
   configureAgentsAdminRuntime,
+  createExpertTeam,
+  deleteExpertTeam,
   listExpertTeams,
   retrieveExpertTeam,
+  updateExpertTeam,
   updateExpertTeamRoles,
 } from '../packages/sdkwork-agents-pc-admin/src/agentsAdminService';
 import { AGENT_ADMIN_COPY } from '../packages/sdkwork-agents-pc-admin/src/agentAdminCopy';
@@ -32,6 +35,7 @@ function team(overrides: Partial<ExpertTeamRecord> = {}): ExpertTeamRecord {
     coordinatorMode: 'template',
     coordinatorTemplateId: 'product',
     coordinatorPrompt: '',
+    allowedRoleCodes: [],
     locale: 'zh-CN',
     members: [
       {
@@ -94,16 +98,10 @@ test('expert-team service reads the admin mirror with the page query', async () 
   assert.deepEqual(calls.retrieve, ['team.legal-review']);
 });
 
-test('expert-team service replaces role codes through the client http face', async () => {
-  const calls: { path: string; options: unknown }[] = [];
+test('expert-team service replaces role codes through the generated method', async () => {
+  const calls: { teamId: string; body: unknown }[] = [];
   configureAgentsAdminRuntime({
     getBackendSdkClient: () => ({
-      http: {
-        request: async (path: string, options: unknown) => {
-          calls.push({ path, options });
-          return team({ teamId: 'team.product-launch' });
-        },
-      },
       ai: {
         agents: {
           expertTeams: {
@@ -113,6 +111,12 @@ test('expert-team service replaces role codes through the client http face', asy
             }),
             retrieve: async (teamId: string) => team({ teamId }),
           },
+          expertTeamRoles: {
+            update: async (teamId: string, body: unknown) => {
+              calls.push({ teamId, body });
+              return team({ teamId, allowedRoleCodes: ['org_finance'] });
+            },
+          },
         },
       },
     }) as never,
@@ -121,13 +125,54 @@ test('expert-team service replaces role codes through the client http face', asy
   const updated = await updateExpertTeamRoles('team.product-launch', ['org_finance']);
   assert.equal(updated.teamId, 'team.product-launch');
   assert.deepEqual(calls, [{
-    path: '/backend/v3/api/ai/expert_teams/team.product-launch/roles',
-    options: {
-      method: 'PUT',
-      body: { allowedRoleCodes: ['org_finance'] },
-      sdkworkUnwrapKind: 'item',
-    },
+    teamId: 'team.product-launch',
+    body: { allowedRoleCodes: ['org_finance'] },
   }]);
+});
+
+test('expert-team service creates, replaces and deletes through the generated methods', async () => {
+  const calls: { action: string; teamId?: string; body?: unknown }[] = [];
+  configureAgentsAdminRuntime({
+    getBackendSdkClient: () => ({
+      ai: {
+        agents: {
+          expertTeams: {
+            create: async (body: { teamId?: string }) => {
+              calls.push({ action: 'create', body });
+              return team({ teamId: body.teamId });
+            },
+            update: async (teamId: string, body: unknown) => {
+              calls.push({ action: 'update', teamId, body });
+              return team({ teamId });
+            },
+            delete: async (teamId: string) => {
+              calls.push({ action: 'delete', teamId });
+            },
+          },
+        },
+      },
+    }) as never,
+  });
+
+  const body = {
+    teamId: 'team.quality',
+    name: '质量保障团',
+    description: '把关发布质量',
+    goal: '给出发布结论',
+    deliveryRequirements: '一份验收清单',
+    coordinatorMode: 'template' as const,
+    coordinatorTemplateId: 'technical' as const,
+    allowedRoleCodes: [],
+    members: [{ expertSlug: 'design-ui', duty: '体验评审', instructions: '检查流程' }],
+  };
+  const created = await createExpertTeam(body);
+  assert.equal(created.teamId, 'team.quality');
+  const replaced = await updateExpertTeam('team.quality', body);
+  assert.equal(replaced.teamId, 'team.quality');
+  await deleteExpertTeam('team.quality');
+  assert.deepEqual(calls.map((call) => call.action), ['create', 'update', 'delete']);
+  assert.equal(calls[1]?.teamId, 'team.quality');
+  assert.equal(calls[2]?.teamId, 'team.quality');
 });
 test('expert-team service fails readably when the client omits the catalog', async () => {
   configureAgentsAdminRuntime({
@@ -145,7 +190,8 @@ test('the team table renders the catalog fields an operator inspects', () => {
     teams: [team()],
     loading: false,
     error: null,
-    onView: () => undefined,
+    onEdit: () => undefined,
+    onDelete: () => undefined,
   }));
   assert.match(html, /产品发布专家团/u);
   assert.match(html, /team\.product-launch/u);
@@ -153,7 +199,9 @@ test('the team table renders the catalog fields an operator inspects', () => {
   // Two members, template coordinator with its template label.
   assert.match(html, />2</u);
   assert.match(html, /模板 · 产品/u);
-  assert.match(html, /查看/u);
+  // The row offers maintenance, not a read-only peek.
+  assert.match(html, /编辑/u);
+  assert.match(html, /删除/u);
 });
 
 test('the team table states loading, empty and failure separately', () => {
@@ -163,7 +211,8 @@ test('the team table states loading, empty and failure separately', () => {
       teams: [],
       loading: false,
       error: null,
-      onView: () => undefined,
+      onEdit: () => undefined,
+      onDelete: () => undefined,
       ...props,
     }));
   assert.match(render({ loading: true }), /正在加载专家团/u);
