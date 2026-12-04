@@ -113,6 +113,18 @@
   top: var(--sdkwork-agents-overlay-top-inset, 0px);
 }
 
+/*
+ * A host-embedded surface only gets the overlay inset through `.fixed.inset-0`
+ * above. A fixed overlay that is positioned by `top-*` instead (the creative
+ * toast) had no such rule, so it rendered against the viewport top and slid
+ * under the host navbar — unreadable at exactly the moment it reports a
+ * failure. Offset it by the same inset the host already publishes, then keep
+ * its own 1.5rem gap below it.
+ */
+.sdkwork-agents-workbench .sdkwork-agents-creative-toast {
+  top: calc(var(--sdkwork-agents-overlay-top-inset, 0px) + 1.5rem);
+}
+
 .sdkwork-agents-workbench ::-webkit-scrollbar {
   width: 6px;
   height: 6px;

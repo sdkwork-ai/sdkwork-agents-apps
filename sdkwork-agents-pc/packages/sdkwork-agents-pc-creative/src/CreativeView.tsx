@@ -568,7 +568,7 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
 
       {/* Global Toast Notification */}
       {toastMessage && (
-        <div className="fixed top-6 left-1/2 -translate-x-1/2 bg-[#E8F0FF] text-[#0E42D2] px-4 py-2 rounded-lg text-xs font-medium z-[100] flex items-center gap-2 animate-in slide-in-from-top-4 fade-in duration-300 dark:bg-[#0A1B3D] dark:text-[#4080FF]">
+        <div className="sdkwork-agents-creative-toast fixed left-1/2 -translate-x-1/2 bg-[#E8F0FF] text-[#0E42D2] px-4 py-2 rounded-lg text-xs font-medium z-[100] flex items-center gap-2 animate-in slide-in-from-top-4 fade-in duration-300 dark:bg-[#0A1B3D] dark:text-[#4080FF]">
           <Sparkles size={14} className="text-[#165DFF] dark:text-[#4080FF]" />
           {toastMessage}
         </div>
