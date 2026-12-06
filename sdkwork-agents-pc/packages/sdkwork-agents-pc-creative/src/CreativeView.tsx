@@ -81,6 +81,26 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
   const [currentInitialMode, setCurrentInitialMode] = useState(defaultCreationMode);
   const [currentInitialSettings, setCurrentInitialSettings] = useState<any>(undefined);
 
+  /**
+   * Follows a host URL that names the creation sub-surface.
+   *
+   * A host routes `/playground/image`, `/playground/video` and
+   * `/playground/music` to this page and passes the mode down. The page stays
+   * mounted across those navigations, so the mode has to be re-projected into
+   * the composer; a deep link would otherwise land on the previous mode. The
+   * composer is remounted through `inputKey` because its own mode state is
+   * initialized once per instance.
+   */
+  const lastProjectedCreationMode = useRef(defaultCreationMode);
+  useEffect(() => {
+    if (lastProjectedCreationMode.current === defaultCreationMode) {
+      return;
+    }
+    lastProjectedCreationMode.current = defaultCreationMode;
+    setCurrentInitialMode(defaultCreationMode);
+    setInputKey((key) => key + 1);
+  }, [defaultCreationMode]);
+
   const onLoadConfig = (item: PromptHistoryItem) => {
     setCurrentDefaultValue(item.prompt);
     setCurrentInitialMode(item.mode);

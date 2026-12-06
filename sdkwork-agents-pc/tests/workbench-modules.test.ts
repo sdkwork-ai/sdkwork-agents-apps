@@ -51,8 +51,17 @@ test('opens the Agents-owned Token Plan from the membership sidebar action', () 
   );
 
   assert.match(layoutSource, /import\('@sdkwork\/agents-pc-membership'\)/);
-  assert.match(layoutSource, /isTokenPlanOpen \? <AgentsTokenPlanView \/> : <ActiveWorkspace \/>/);
-  assert.match(layoutSource, /setIsTokenPlanOpen\(false\);\s*setActiveTab\(tab\);/);
+  // The membership page replaces the active workspace while it is open; the
+  // workspace itself may be a creation-mode-pinned 生成 surface.
+  assert.match(layoutSource, /isTokenPlanOpen \? \(?\s*<AgentsTokenPlanView \/>/);
+  assert.match(layoutSource, /const workspace =[\s\S]*?<ActiveWorkspace \/>;/);
+  // A sidebar activation closes the membership page before selecting the tab.
+  // The selection runs through the navigation port so a host router can give
+  // each tab its own URL; without a port it falls back to local state.
+  assert.match(
+    layoutSource,
+    /const activateTab = useCallback\(\(tab: WorkbenchTab[\s\S]*?setIsTokenPlanOpen\(false\);[\s\S]*?setActiveTab\(tab\);/,
+  );
   assert.match(sidebarSource, /onClick=\{onOpenTokenPlan\}/);
   assert.match(sidebarSource, /aria-current=\{isTokenPlanOpen \? 'page' : undefined\}/);
   assert.match(tokenPlanSource, /SdkworkSubscriptionCatalogPage/);
@@ -261,6 +270,94 @@ test('accepts only registered workbench tab events', () => {
 
   assert.equal(isWorkbenchTab('settings'), false);
   assert.equal(isWorkbenchTab(undefined), false);
+});
+
+test('lets a router host own sidebar tab navigation', async () => {
+  const {
+    configureAgentsWorkbenchNavigation,
+    navigateWorkbenchTab,
+    resolveWorkbenchTabFromLocation,
+  } = await import('../src/workbench/navigation');
+
+  // Unconfigured: the standalone client keeps tabs in component state.
+  configureAgentsWorkbenchNavigation(null);
+  assert.equal(resolveWorkbenchTabFromLocation(), DEFAULT_WORKBENCH_TAB);
+  assert.equal(navigateWorkbenchTab('creative'), false);
+
+  const navigated: string[] = [];
+  configureAgentsWorkbenchNavigation({
+    resolveLocation: () => ({ tab: 'assets' }),
+    navigateToTab: (tab) => navigated.push(tab),
+  });
+  try {
+    // The host's URL decides which tab renders...
+    assert.equal(resolveWorkbenchTabFromLocation(), 'assets');
+    // ...and the host router receives every rail activation.
+    assert.equal(navigateWorkbenchTab('canvas'), true);
+    assert.deepEqual(navigated, ['canvas']);
+  } finally {
+    configureAgentsWorkbenchNavigation(null);
+  }
+});
+
+test('falls back to the default tab when the host URL addresses no surface', async () => {
+  const {
+    configureAgentsWorkbenchNavigation,
+    resolveWorkbenchTabFromLocation,
+  } = await import('../src/workbench/navigation');
+
+  configureAgentsWorkbenchNavigation({
+    // A host resolver can return anything; an unrecognized value must not
+    // select an unknown tab or crash the workbench.
+    resolveLocation: () => 'not-a-tab',
+  });
+  try {
+    assert.equal(resolveWorkbenchTabFromLocation(), DEFAULT_WORKBENCH_TAB);
+  } finally {
+    configureAgentsWorkbenchNavigation(null);
+  }
+});
+
+test('resolves a host-URL creation sub-surface into the 生成 tab plus its mode', async () => {
+  const {
+    configureAgentsWorkbenchNavigation,
+    resolveWorkbenchLocationFromUrl,
+  } = await import('../src/workbench/navigation');
+
+  try {
+    // `/playground/image` / `/playground/video` / `/playground/music` resolve to
+    // the 生成 tab and pin the composer mode.
+    for (const creationMode of ['image', 'video', 'music']) {
+      configureAgentsWorkbenchNavigation({
+        resolveLocation: () => ({ tab: 'creative', creationMode }),
+      });
+      assert.deepEqual(resolveWorkbenchLocationFromUrl(), { tab: 'creative', creationMode });
+    }
+
+    // The plain 生成 path carries no mode, so the composer keeps its default.
+    configureAgentsWorkbenchNavigation({ resolveLocation: () => ({ tab: 'creative' }) });
+    assert.deepEqual(resolveWorkbenchLocationFromUrl(), { tab: 'creative' });
+
+    // A creation mode is meaningless on the other tabs and is dropped rather
+    // than leaking into a surface that cannot render it.
+    configureAgentsWorkbenchNavigation({
+      resolveLocation: () => ({ tab: 'assets', creationMode: 'video' }),
+    });
+    assert.deepEqual(resolveWorkbenchLocationFromUrl(), { tab: 'assets' });
+
+    // The host may still return a bare tab from the project surface.
+    configureAgentsWorkbenchNavigation({ resolveLocation: () => 'inspiration' });
+    assert.deepEqual(resolveWorkbenchLocationFromUrl(), { tab: 'inspiration' });
+
+    // The legacy tab-only resolver keeps working.
+    configureAgentsWorkbenchNavigation({ resolveTabFromLocation: () => 'canvas' });
+    assert.deepEqual(resolveWorkbenchLocationFromUrl(), { tab: 'canvas' });
+  } finally {
+    configureAgentsWorkbenchNavigation(null);
+  }
+
+  // Unconfigured again: back to the default tab, no stale mode.
+  assert.deepEqual(resolveWorkbenchLocationFromUrl(), { tab: DEFAULT_WORKBENCH_TAB });
 });
 
 test('keeps Reveal history disabled inside the embedded srcDoc preview', () => {

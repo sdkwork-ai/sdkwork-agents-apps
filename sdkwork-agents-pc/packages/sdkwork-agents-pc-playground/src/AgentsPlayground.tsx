@@ -12,6 +12,17 @@
 import { AgentsWorkbench, type AgentsWorkbenchProps } from '@sdkwork/agents-pc/workbench';
 import '@sdkwork/agents-pc-commons/chat-markdown.css';
 
+export {
+  configureAgentsPlaygroundNavigation,
+  getAgentsPlaygroundNavigation,
+  navigatePlaygroundTab,
+  resolvePlaygroundLocationFromUrl,
+  resolvePlaygroundTabFromLocation,
+  type AgentsPlaygroundNavigationPort,
+  type PlaygroundLocation,
+  type PlaygroundLocationResolver,
+} from './navigation';
+
 export interface AgentsPlaygroundProps extends AgentsWorkbenchProps {
   /**
    * Tabs hidden by the embedding host. Defaults to none: the workbench tab
