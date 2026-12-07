@@ -21,6 +21,15 @@
       "purpose": "Agent category logo shown in the admin taxonomy and the agent catalog filters."
     },
     {
+      "appResourceType": "agent.catalog_image",
+      "appResourceIdKind": "entity",
+      "scene": "agent-catalog-image",
+      "source": "sdkwork-agents-pc",
+      "uploadProfileCode": "image",
+      "retention": "long_term",
+      "purpose": "Managed agent catalog cover and ordered preview screenshots shown in the expert catalog."
+    },
+    {
       "appResourceType": "agent.session_attachment",
       "appResourceIdKind": "entity",
       "scene": "agent-chat",

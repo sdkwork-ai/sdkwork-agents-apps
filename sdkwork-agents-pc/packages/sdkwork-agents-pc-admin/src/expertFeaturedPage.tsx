@@ -56,9 +56,19 @@ type ShelfDraft = {
 
 type ShelfWriteBody = Omit<UpsertFeaturedShelfCommand, 'scope' | 'shelfCode'>;
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+function Field({
+  label,
+  hint,
+  children,
+  layout = 'inline',
+}: {
+  label: string;
+  hint?: string;
+  children: ReactNode;
+  layout?: 'inline' | 'stacked';
+}) {
   return (
-    <label className="grid gap-1.5 text-sm">
+    <label className={layout === 'stacked' ? 'admin-field--stacked' : 'admin-field--inline'}>
       <span className={LABEL_TEXT_CLASS}>{label}</span>
       {children}
       {hint ? <span className="text-xs text-zinc-500">{hint}</span> : null}
@@ -145,7 +155,20 @@ function validateDraft(draft: ShelfDraft, copy: ExpertFeaturedCopy): string | nu
  * transport itself — the host binds the backend client through
  * `configureAgentsAdminRuntime`.
  */
-export function ExpertsFeaturedPage() {
+export function ExpertsFeaturedPage({
+  createRequest = 0,
+  onCreateRequestHandled,
+}: {
+  /**
+   * Incrementing counter; every change opens the create drawer once.
+   *
+   * The trigger belongs to the management page's tab strip, so the request is
+   * a value the owner controls rather than a callback this page calls outwards.
+   */
+  createRequest?: number;
+  /** Acknowledges a handled request so the owner can reset its counter. */
+  onCreateRequestHandled?: () => void;
+} = {}) {
   const copy = useExpertFeaturedCopy();
   const [shelves, setShelves] = useState<ExpertFeaturedShelfRecord[]>([]);
   const [candidates, setCandidates] = useState<ExpertRecord[]>([]);
@@ -176,6 +199,16 @@ export function ExpertsFeaturedPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // An owner-held request opens the create drawer, then the owner resets its
+  // counter so the same token never reopens a drawer the operator closed.
+  useEffect(() => {
+    if (createRequest <= 0) return;
+    setError(null);
+    setNotice(null);
+    setEditor({ record: null });
+    onCreateRequestHandled?.();
+  }, [createRequest, onCreateRequestHandled]);
 
   const expertNameById = useMemo(() => {
     const map = new Map<string, string>();
@@ -215,31 +248,9 @@ export function ExpertsFeaturedPage() {
       ) : null}
 
       <div className="data-surface">
-        {/* The shelves carry their own header band, matching the catalog and
-            team views; the page-level title was dropping the actions above the
-            tab strip for no extra information. */}
-        <div className="admin-list-toolbar">
-          <div className="admin-list-toolbar__filters">
-            <span className="admin-field__label">{copy.title}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              className="admin-button admin-button--secondary"
-              onClick={() => void load()}
-              disabled={loading}
-            >
-              {copy.actions.refresh}
-            </button>
-            <button
-              type="button"
-              className="admin-button admin-button--primary"
-              onClick={() => setEditor({ record: null })}
-            >
-              {copy.actions.newShelf}
-            </button>
-          </div>
-        </div>
+        {/* No header band of its own: the tab strip above already names the
+            view and carries the one create action, so the shelves start at the
+            table instead of under a second title row. */}
         <div className="table-frame">
           {loading ? (
             <p className="admin-list-state">{copy.table.loading}</p>
@@ -247,6 +258,16 @@ export function ExpertsFeaturedPage() {
             <div className="admin-list-state">
               <p>{copy.table.empty}</p>
               <p className="text-xs text-zinc-500">{copy.table.emptyHint}</p>
+              {/* The tab strip owns the create action, but the empty state keeps
+                  its own trigger so the action stays reachable from the spot
+                  that explains there is nothing to curate yet. */}
+              <button
+                type="button"
+                className="admin-button admin-button--primary"
+                onClick={() => setEditor({ record: null })}
+              >
+                {copy.actions.newShelf}
+              </button>
             </div>
           ) : (
             <table className="admin-list-table">
@@ -547,7 +568,7 @@ function ExpertFeaturedShelfDrawer({ record, candidates, copy, onClose, onSubmit
           />
         </Field>
 
-        <Field label={copy.drawer.description}>
+        <Field label={copy.drawer.description} layout="stacked">
           <textarea
             className={`${INPUT_CLASS} min-h-20`}
             rows={3}

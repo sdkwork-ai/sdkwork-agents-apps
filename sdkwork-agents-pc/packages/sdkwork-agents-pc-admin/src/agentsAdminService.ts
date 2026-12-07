@@ -4,6 +4,7 @@ import type {
   AgentRecord,
   AgentVisibilityPolicy,
   CreateAgentRequest,
+  ExpertDivisionRecord,
   ExpertFeaturedShelfRecord,
   ExpertRecord,
   ExpertTeamMember,
@@ -52,6 +53,7 @@ export type {
   AgentCategoryUpsertRequest,
   AgentRecord,
   CreateAgentRequest,
+  ExpertDivisionRecord,
   ExpertFeaturedShelfRecord,
   ExpertRecord,
   ExpertTeamMember,
@@ -298,6 +300,21 @@ export async function listExpertTeams(
   params?: ExpertTeamsAdminListParams,
 ): Promise<SdkWorkPageData & { items: ExpertTeamRecord[] }> {
   return requireExpertTeamsApi().list(params);
+}
+
+/**
+ * Reads the tenant's expert divisions.
+ *
+ * The team editor classifies a team with one of these codes, so the list is read
+ * from the same admin mirror rather than hard-coded in the console. An older
+ * host that binds no division surface yields an empty list and the editor keeps
+ * only the "cross-division" choice.
+ */
+export async function listExpertDivisions(): Promise<ExpertDivisionRecord[]> {
+  const divisions = getAgentsAdminBackendSdkClient()?.ai?.agents?.experts?.divisions;
+  if (!divisions) return [];
+  const page = await divisions.list({ page: 1, pageSize: 200 });
+  return page.items ?? [];
 }
 
 /** Reads one expert team, including its members and coordinator settings. */

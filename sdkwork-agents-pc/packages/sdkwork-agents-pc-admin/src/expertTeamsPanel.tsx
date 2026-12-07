@@ -6,9 +6,11 @@ import { ConfirmModal, SurfaceDrawer } from './components/SurfaceOverlay.tsx';
 import {
   createExpertTeam,
   deleteExpertTeam,
+  listExpertDivisions,
   listExpertCandidates,
   listExpertTeams,
   updateExpertTeam,
+  type ExpertDivisionRecord,
   type ExpertRecord,
   type ExpertTeamRecord,
   type ExpertTeamUpsertRequest,
@@ -46,6 +48,7 @@ function coordinatorLabel(
 export function ExpertTeamsTable({
   copy,
   teams,
+  divisions,
   loading,
   error,
   onEdit,
@@ -53,11 +56,20 @@ export function ExpertTeamsTable({
 }: {
   copy: AgentAdminCopy;
   teams: readonly ExpertTeamRecord[];
+  divisions: readonly ExpertDivisionRecord[];
   loading: boolean;
   error: string | null;
   onEdit: (team: ExpertTeamRecord) => void;
   onDelete: (team: ExpertTeamRecord) => void;
 }) {
+  const locale = useAgentAdminLocale() === 'en' ? 'en' : 'zh';
+  const divisionName = (code: string | null | undefined): string => {
+    if (code === null || code === undefined || code === '') {
+      return copy.teams.table.crossDivision;
+    }
+    const division = divisions.find((row) => row.code === code);
+    return division === undefined ? code : locale === 'en' ? division.nameEn : division.name;
+  };
   if (loading) {
     return <p className="admin-list-state">{copy.teams.table.loading}</p>;
   }
@@ -81,6 +93,7 @@ export function ExpertTeamsTable({
       <thead>
         <tr>
           <th>{copy.teams.table.team}</th>
+          <th>{copy.teams.table.category}</th>
           <th>{copy.teams.table.goal}</th>
           <th>{copy.teams.table.members}</th>
           <th>{copy.teams.table.coordinator}</th>
@@ -94,6 +107,7 @@ export function ExpertTeamsTable({
               <div className="font-medium text-slate-900 dark:text-zinc-100">{team.name}</div>
               <div className="font-mono text-xs text-slate-500 dark:text-zinc-400">{team.teamId}</div>
             </td>
+            <td className={CELL_TEXT_CLASS}>{divisionName(team.divisionCode)}</td>
             <td className={CELL_TEXT_CLASS}>{team.goal}</td>
             <td className={CELL_TEXT_CLASS}>{team.members.length}</td>
             <td className={CELL_TEXT_CLASS}>{coordinatorLabel(team, copy)}</td>
@@ -124,6 +138,7 @@ type TeamMemberDraft = {
 /** Editable shape of one team; every array is edited as text or rows. */
 type TeamDraft = {
   teamId: string;
+  divisionCode: string;
   name: string;
   description: string;
   tags: string;
@@ -141,6 +156,7 @@ type TeamDraft = {
 function emptyTeamDraft(): TeamDraft {
   return {
     teamId: '',
+    divisionCode: '',
     name: '',
     description: '',
     tags: '',
@@ -159,6 +175,7 @@ function emptyTeamDraft(): TeamDraft {
 function teamDraftFromRecord(team: ExpertTeamRecord): TeamDraft {
   return {
     teamId: team.teamId,
+    divisionCode: team.divisionCode ?? '',
     name: team.name,
     description: team.description,
     tags: team.tags.join(', '),
@@ -194,6 +211,7 @@ function toTeamRequest(draft: TeamDraft): ExpertTeamUpsertRequest {
   const teamId = draft.teamId.trim();
   return {
     ...(teamId === '' ? {} : { teamId }),
+    divisionCode: draft.divisionCode.trim(),
     name: draft.name.trim(),
     description: draft.description.trim(),
     tags: splitList(draft.tags),
@@ -236,10 +254,26 @@ function isDraftInvalid(draft: TeamDraft): boolean {
   );
 }
 
-/** One labelled row of the drawer body. */
-function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+/**
+ * One labelled row of the drawer body.
+ *
+ * The label sits in a fixed leading column beside the control so a stack of
+ * fields reads as one aligned form; `stacked` keeps it above the control for a
+ * field that needs the whole width.
+ */
+function Field({
+  label,
+  hint,
+  children,
+  layout = 'inline',
+}: {
+  label: string;
+  hint?: string;
+  children: ReactNode;
+  layout?: 'inline' | 'stacked';
+}) {
   return (
-    <label className="grid gap-1.5 text-sm">
+    <label className={layout === 'stacked' ? 'admin-field--stacked' : 'admin-field--inline'}>
       <span className="text-xs font-medium text-zinc-400">{label}</span>
       {children}
       {hint ? <span className={MUTED_TEXT_CLASS}>{hint}</span> : null}
@@ -259,6 +293,7 @@ function ExpertTeamDrawer({
   copy,
   team,
   candidates,
+  divisions,
   submitting,
   error,
   onClose,
@@ -267,12 +302,14 @@ function ExpertTeamDrawer({
   copy: AgentAdminCopy;
   team: ExpertTeamRecord | null;
   candidates: readonly ExpertRecord[];
+  divisions: readonly ExpertDivisionRecord[];
   submitting: boolean;
   error: string | null;
   onClose: () => void;
   onSubmit: (request: ExpertTeamUpsertRequest) => void;
 }) {
   const formId = useId();
+  const locale = useAgentAdminLocale() === 'en' ? 'en' : 'zh';
   const creating = team === null;
   const [draft, setDraft] = useState<TeamDraft>(() =>
     team === null ? emptyTeamDraft() : teamDraftFromRecord(team),
@@ -359,6 +396,21 @@ function ExpertTeamDrawer({
             required
           />
         </Field>
+        <Field label={copy.teams.form.category} hint={copy.teams.form.categoryHint}>
+          <select
+            className={inputClass}
+            value={draft.divisionCode}
+            disabled={submitting}
+            onChange={(event) => { patchDraft({ divisionCode: event.target.value }) }}
+          >
+            <option value="">{copy.teams.form.categoryNone}</option>
+            {divisions.map((division) => (
+              <option key={division.code} value={division.code}>
+                {locale === 'en' ? division.nameEn : division.name}
+              </option>
+            ))}
+          </select>
+        </Field>
         <Field label={copy.teams.form.name}>
           <input
             className={inputClass}
@@ -367,7 +419,7 @@ function ExpertTeamDrawer({
             required
           />
         </Field>
-        <Field label={copy.teams.form.descriptionField}>
+        <Field label={copy.teams.form.descriptionField} layout="stacked">
           <textarea
             className={inputClass}
             rows={2}
@@ -383,7 +435,7 @@ function ExpertTeamDrawer({
             onChange={(event) => { patchDraft({ tags: event.target.value }) }}
           />
         </Field>
-        <Field label={copy.teams.form.goal}>
+        <Field label={copy.teams.form.goal} layout="stacked">
           <textarea
             className={inputClass}
             rows={3}
@@ -392,7 +444,7 @@ function ExpertTeamDrawer({
             required
           />
         </Field>
-        <Field label={copy.teams.form.constraints}>
+        <Field label={copy.teams.form.constraints} layout="stacked">
           <textarea
             className={inputClass}
             rows={2}
@@ -400,7 +452,7 @@ function ExpertTeamDrawer({
             onChange={(event) => { patchDraft({ constraints: event.target.value }) }}
           />
         </Field>
-        <Field label={copy.teams.form.delivery}>
+        <Field label={copy.teams.form.delivery} layout="stacked">
           <textarea
             className={inputClass}
             rows={2}
@@ -409,7 +461,7 @@ function ExpertTeamDrawer({
             required
           />
         </Field>
-        <Field label={copy.teams.form.examples}>
+        <Field label={copy.teams.form.examples} layout="stacked">
           <textarea
             className={inputClass}
             rows={3}
@@ -455,7 +507,7 @@ function ExpertTeamDrawer({
             </select>
           </Field>
         ) : (
-          <Field label={copy.teams.form.coordinatorPrompt} hint={copy.teams.form.coordinatorPromptHint}>
+          <Field label={copy.teams.form.coordinatorPrompt} hint={copy.teams.form.coordinatorPromptHint} layout="stacked">
             <textarea
               className={inputClass}
               rows={4}
@@ -533,7 +585,7 @@ function ExpertTeamDrawer({
                     />
                   </Field>
                 </div>
-                <Field label={copy.teams.form.memberInstructions}>
+                <Field label={copy.teams.form.memberInstructions} layout="stacked">
                   <textarea
                     className={inputClass}
                     rows={2}
@@ -593,6 +645,8 @@ export function ExpertTeamsPanel({ createSignal = 0 }: { createSignal?: number }
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [candidates, setCandidates] = useState<ExpertRecord[]>([]);
+  const [divisions, setDivisions] = useState<ExpertDivisionRecord[]>([]);
+  const [divisionFilter, setDivisionFilter] = useState('');
 
   useEffect(() => {
     const handle = window.setTimeout(() => { setDebouncedKeyword(keyword.trim()) }, 250);
@@ -620,6 +674,13 @@ export function ExpertTeamsPanel({ createSignal = 0 }: { createSignal?: number }
       .catch(() => {
         if (active) setCandidates([]);
       });
+    listExpertDivisions()
+      .then((rows) => {
+        if (active) setDivisions(rows);
+      })
+      .catch(() => {
+        if (active) setDivisions([]);
+      });
     return () => { active = false };
   }, []);
 
@@ -631,6 +692,7 @@ export function ExpertTeamsPanel({ createSignal = 0 }: { createSignal?: number }
       page,
       pageSize,
       locale,
+      ...(divisionFilter === '' ? {} : { division: divisionFilter }),
       ...(debouncedKeyword === '' ? {} : { q: debouncedKeyword }),
     })
       .then((data) => {
@@ -646,7 +708,7 @@ export function ExpertTeamsPanel({ createSignal = 0 }: { createSignal?: number }
         setLoading(false);
       });
     return () => { active = false };
-  }, [page, pageSize, debouncedKeyword, reloadNonce, locale]);
+  }, [page, pageSize, debouncedKeyword, divisionFilter, reloadNonce, locale]);
 
   const reload = useCallback(() => { setReloadNonce((nonce) => nonce + 1) }, []);
   const openEdit = useCallback((team: ExpertTeamRecord) => {
@@ -732,6 +794,24 @@ export function ExpertTeamsPanel({ createSignal = 0 }: { createSignal?: number }
                 }}
               />
             </label>
+            <label className="admin-field">
+              <span className="admin-field__label">{copy.teams.filter.division}</span>
+              <select
+                className="admin-control"
+                value={divisionFilter}
+                onChange={(event) => {
+                  setDivisionFilter(event.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="">{copy.teams.filter.allDivisions}</option>
+                {divisions.map((division) => (
+                  <option key={division.code} value={division.code}>
+                    {locale === 'en-US' ? division.nameEn : division.name}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
           <div className="flex items-center gap-3">
             <span className={MUTED_TEXT_CLASS}>{totalLabel}</span>
@@ -749,6 +829,7 @@ export function ExpertTeamsPanel({ createSignal = 0 }: { createSignal?: number }
           <ExpertTeamsTable
             copy={copy}
             teams={teams}
+            divisions={divisions}
             loading={loading}
             error={error}
             onEdit={openEdit}
@@ -780,6 +861,7 @@ export function ExpertTeamsPanel({ createSignal = 0 }: { createSignal?: number }
           copy={copy}
           team={drawer.team}
           candidates={candidates}
+          divisions={divisions}
           submitting={submitting}
           error={actionError}
           onClose={() => { setDrawer(null) }}

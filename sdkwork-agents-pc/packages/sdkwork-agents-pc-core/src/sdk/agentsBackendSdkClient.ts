@@ -14,6 +14,7 @@ export type {
   AgentVisibilityPolicy,
   CreateAgentRequest,
   ExpertFeaturedShelfRecord,
+  ExpertDivisionRecord,
   ExpertRecord,
   ExpertTeamMember,
   ExpertTeamMemberCommand,

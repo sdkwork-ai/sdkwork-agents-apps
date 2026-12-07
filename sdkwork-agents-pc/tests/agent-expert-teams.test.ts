@@ -188,6 +188,7 @@ test('the team table renders the catalog fields an operator inspects', () => {
   const html = renderToStaticMarkup(createElement(ExpertTeamsTable, {
     copy: AGENT_ADMIN_COPY.zh,
     teams: [team()],
+    divisions: [],
     loading: false,
     error: null,
     onEdit: () => undefined,
@@ -195,6 +196,8 @@ test('the team table renders the catalog fields an operator inspects', () => {
   }));
   assert.match(html, /产品发布专家团/u);
   assert.match(html, /team\.product-launch/u);
+  // A team without an authored division reads as cross-division, not blank.
+  assert.match(html, /跨领域/u);
   assert.match(html, /发布一个通过验收的产品版本。/u);
   // Two members, template coordinator with its template label.
   assert.match(html, />2</u);
@@ -209,6 +212,7 @@ test('the team table states loading, empty and failure separately', () => {
     renderToStaticMarkup(createElement(ExpertTeamsTable, {
       copy: AGENT_ADMIN_COPY.zh,
       teams: [],
+      divisions: [],
       loading: false,
       error: null,
       onEdit: () => undefined,

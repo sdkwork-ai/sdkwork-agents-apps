@@ -1,18 +1,19 @@
 /**
- * Authored asset library view (characters, props, scenes).
+ * Authored asset library panel (characters, props, scenes).
  *
- * Authority: `ASSET_SPEC.md` sections 6 and 9. One view instance serves one
- * catalog `assetType`: it lists the library, creates an entity, edits its
- * profile and slot set, and archives it after confirmation.
+ * Authority: `ASSET_SPEC.md` sections 6 and 9. One instance serves one catalog
+ * `assetType`: it filters and lists the library, edits an entity's profile and
+ * slot set, and archives it after confirmation. Creation lives in the assets
+ * header toolbar, which owns the shared create dialog.
  */
-import React, { useCallback, useEffect, useState } from 'react';
-import { Plus } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from '@sdkwork/agents-pc-commons';
 
 import { libraryService } from '../services/LibraryService';
 import type { LibraryAsset, LibraryAssetType } from '../types';
 import { EntityEditorDialog } from '../components/library/EntityEditorDialog';
 import { LibraryGrid } from '../components/library/LibraryGrid';
+import { libraryAssetMatches } from '../components/library/librarySummary';
 import {
   LibraryEmptyState,
   LibraryErrorState,
@@ -25,17 +26,24 @@ const TYPE_LABEL: Record<Exclude<LibraryAssetType, 'voice'>, string> = {
   scene: '场景',
 };
 
-const TYPE_HINT: Record<Exclude<LibraryAssetType, 'voice'>, string> = {
-  character: '上传人脸图与三视图，补充人物资料与服装，后续可直接用于视频生成。',
-  prop: '上传道具三视图与封面，记录材质与比例，保证在镜头中的一致性。',
-  scene: '上传场景主图，记录时间、天气与年代，形成可复用的场景库。',
+const TYPE_EMPTY_HINT: Record<Exclude<LibraryAssetType, 'voice'>, string> = {
+  character: '新建角色后，可在这里维护人物资料与三视图。',
+  prop: '新建道具后，可在这里维护材质、比例与三视图。',
+  scene: '新建场景后，可在这里维护时间、天气与场景主图。',
 };
 
 export interface LibraryViewProps {
   assetType: Exclude<LibraryAssetType, 'voice'>;
+  /** Header filter query; a blank query shows every entity. */
+  query: string;
+  /**
+   * @param visible - entities the current query leaves visible.
+   * @param total - entities loaded for this library.
+   */
+  onCountChange: (visible: number, total: number) => void;
 }
 
-export const LibraryView: React.FC<LibraryViewProps> = ({ assetType }) => {
+export const LibraryView: React.FC<LibraryViewProps> = ({ assetType, query, onCountChange }) => {
   const [assets, setAssets] = useState<LibraryAsset[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -59,10 +67,14 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ assetType }) => {
     void load();
   }, [load]);
 
-  const openCreate = () => {
-    setEditing(undefined);
-    setEditorOpen(true);
-  };
+  const visibleAssets = useMemo(
+    () => assets.filter((asset) => libraryAssetMatches(asset, query)),
+    [assets, query],
+  );
+
+  useEffect(() => {
+    onCountChange(visibleAssets.length, assets.length);
+  }, [assets.length, onCountChange, visibleAssets.length]);
 
   const openEdit = (asset: LibraryAsset) => {
     setEditing(asset);
@@ -91,44 +103,24 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ assetType }) => {
 
   return (
     <section className="flex flex-1 flex-col overflow-hidden">
-      <div className="flex items-center justify-between px-6 pb-3">
-        <div>
-          <h2 className="text-sm font-semibold text-[var(--ag-color-text-primary,#0A1B3D)]">
-            {assetType === 'character' ? '我的角色' : TYPE_LABEL[assetType]}
-            <span className="ml-2 text-xs font-normal text-[var(--ag-color-text-tertiary,#8A97AD)]">
-              {assets.length} 个
-            </span>
-          </h2>
-          <p className="text-xs text-[var(--ag-color-text-secondary,#5B6B88)]">
-            {TYPE_HINT[assetType]}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={openCreate}
-          className="flex items-center gap-1.5 rounded-ag-md bg-[var(--ag-color-primary,#165DFF)] px-3 py-1.5 text-xs font-medium text-white hover:bg-[var(--ag-color-primary-hover,#4080FF)]"
-        >
-          <Plus size={13} />
-          新建{TYPE_LABEL[assetType]}
-        </button>
-      </div>
-
       {loading ? <LibraryLoadingState label={`${TYPE_LABEL[assetType]}加载中…`} /> : null}
       {error !== null ? <LibraryErrorState message={error} onRetry={() => void load()} /> : null}
 
       {!loading && error === null && assets.length === 0 ? (
         <LibraryEmptyState
           title={`还没有${TYPE_LABEL[assetType]}`}
-          hint={TYPE_HINT[assetType]}
-          actionLabel={`新建${TYPE_LABEL[assetType]}`}
-          onAction={openCreate}
+          hint={TYPE_EMPTY_HINT[assetType]}
         />
       ) : null}
 
-      {!loading && assets.length > 0 ? (
+      {!loading && error === null && assets.length > 0 && visibleAssets.length === 0 ? (
+        <LibraryEmptyState title="没有匹配的结果" hint="换个关键词试试。" />
+      ) : null}
+
+      {!loading && visibleAssets.length > 0 ? (
         <div className="flex-1 overflow-y-auto">
           <LibraryGrid
-            assets={assets}
+            assets={visibleAssets}
             assetType={assetType}
             onEdit={openEdit}
             onArchive={(asset) => void handleArchive(asset)}

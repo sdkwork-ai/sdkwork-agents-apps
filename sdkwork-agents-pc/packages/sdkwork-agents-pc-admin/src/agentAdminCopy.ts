@@ -19,6 +19,10 @@ const en = {
   teams: {
     searchLabel: 'Search teams',
     searchPlaceholder: 'name, goal, member',
+    filter: {
+      division: 'Category',
+      allDivisions: 'All categories',
+    },
     count: (total: number) => `${total} team(s)`,
     actions: {
       create: 'New expert team',
@@ -27,6 +31,8 @@ const en = {
     },
     table: {
       team: 'Team',
+      category: 'Category',
+      crossDivision: 'Cross-division',
       goal: 'Goal',
       members: 'Members',
       coordinator: 'Coordinator',
@@ -70,6 +76,10 @@ const en = {
       teamId: 'Team id',
       teamIdHint: 'Stable handle in the shape team-<slug>; it cannot change after creation.',
       teamIdPlaceholder: 'team-quality-review',
+      category: 'Category',
+      categoryHint:
+        'Classifies the team in the expert market. Leave it on cross-division for a team that spans several divisions.',
+      categoryNone: 'Cross-division (no single category)',
       name: 'Name',
       descriptionField: 'Description',
       tags: 'Tags (comma separated)',
@@ -150,10 +160,6 @@ const en = {
     keywordPlaceholder: 'name, code, category',
     categoryLabel: 'Category',
     allCategories: 'All categories',
-    roleScopeLabel: 'Data scope',
-    roleScopeAll: 'All data',
-    roleScopeMine: 'My roles',
-    roleScopeUnavailable: 'The host did not supply the operator role codes.',
   },
   table: {
     agent: 'Agent',
@@ -169,6 +175,7 @@ const en = {
     edit: 'Edit',
     loading: 'Loading agents…',
     empty: 'No managed agents yet',
+    screenshots: (count: number) => `${count} screenshot(s)`,
   },
   pagination: {
     previous: 'Previous page',
@@ -221,8 +228,12 @@ const en = {
       description: 'Description',
       category: 'Category',
       tags: 'Tags (comma separated)',
+      coverImage: 'Cover image',
+      screenshots: 'Screenshots (App Store style)',
       manifest: 'Manifest (JSON object)',
     },
+    coverHint: 'Shown as the catalog card cover. Up to 10 MiB, image only.',
+    screenshotsHint: 'Up to 8 ordered preview images shown like App Store screenshots.',
     categoryNone: 'Uncategorized',
     categoryOption: (name: string, code: string) => `${name} (${code})`,
     inactiveCategory: (code: string) => `${code} (inactive)`,
@@ -281,6 +292,10 @@ const zh: AgentAdminCopy = {
   teams: {
     searchLabel: '搜索专家团',
     searchPlaceholder: '名称、目标、成员',
+    filter: {
+      division: '分类',
+      allDivisions: '全部分类',
+    },
     count: (total: number) => `共 ${total} 个专家团`,
     actions: {
       create: '新建专家团',
@@ -289,6 +304,8 @@ const zh: AgentAdminCopy = {
     },
     table: {
       team: '专家团',
+      category: '分类',
+      crossDivision: '跨领域',
       goal: '目标',
       members: '成员',
       coordinator: '协调方式',
@@ -331,6 +348,9 @@ const zh: AgentAdminCopy = {
       teamId: '团队标识',
       teamIdHint: '形如 team-<slug> 的稳定标识，创建后不可修改。',
       teamIdPlaceholder: 'team-quality-review',
+      category: '分类',
+      categoryHint: '用于专家市场按分类筛选专家团；跨领域团队保持“跨领域”即可。',
+      categoryNone: '跨领域（不归属单一分类）',
       name: '名称',
       descriptionField: '描述',
       tags: '标签（逗号分隔）',
@@ -419,10 +439,6 @@ const zh: AgentAdminCopy = {
     keywordPlaceholder: '名称、编码、分类',
     categoryLabel: '分类',
     allCategories: '全部分类',
-    roleScopeLabel: '数据范围',
-    roleScopeAll: '全部数据',
-    roleScopeMine: '我的角色',
-    roleScopeUnavailable: '宿主未提供当前操作者的角色编码。',
   },
   table: {
     agent: 'Agent',
@@ -438,6 +454,7 @@ const zh: AgentAdminCopy = {
     edit: '编辑',
     loading: '正在加载 Agent…',
     empty: '还没有受管 Agent',
+    screenshots: (count) => `${count} 张效果图`,
   },
   pagination: {
     previous: '上一页',
@@ -489,8 +506,12 @@ const zh: AgentAdminCopy = {
       description: '描述',
       category: '分类',
       tags: '标签（逗号分隔）',
+      coverImage: '封面图',
+      screenshots: '效果图（App Store 风格）',
       manifest: 'Manifest（JSON 对象）',
     },
+    coverHint: '作为目录卡片封面展示，仅支持图片，最大 10 MiB。',
+    screenshotsHint: '最多 8 张，按顺序展示，效果类似 App Store 应用截图。',
     categoryNone: '未分类',
     categoryOption: (name, code) => `${name} (${code})`,
     inactiveCategory: (code) => `${code}（已停用）`,

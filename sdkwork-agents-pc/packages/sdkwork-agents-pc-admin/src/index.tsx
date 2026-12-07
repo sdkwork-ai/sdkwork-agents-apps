@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 
 import { isBlank, trim } from '@sdkwork/utils';
+import { createAgentCatalogImageUploadImageService } from '@sdkwork/agents-pc-core/sdk/driveUploadService';
+import {
+  DriveUploadImage,
+  DriveUploadImageList,
+  useDriveUploadImageController,
+  useDriveUploadImageSnapshot,
+} from 'sdkwork-drive-pc-upload-image';
 import {
   DEFAULT_LOCAL_AGENT_ENGINE_ID,
   buildConversationRuntime,
@@ -37,6 +44,7 @@ import { AgentCategorySelect } from './components/AgentCategorySelect.tsx';
 import { AgentPackageField } from './components/AgentPackageField.tsx';
 import { SurfaceDrawer } from './components/SurfaceOverlay.tsx';
 import { ExpertsFeaturedPage } from './expertFeaturedPage.tsx';
+import { useExpertFeaturedCopy } from './expertFeaturedCopy.ts';
 import { ExpertTeamsPanel } from './expertTeamsPanel.tsx';
 import { useManagedAgentList } from './useManagedAgentList.ts';
 
@@ -50,12 +58,130 @@ const SECONDARY_BUTTON_CLASS =
 const PRIMARY_BUTTON_CLASS =
   'rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-60';
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
+function Field({
+  label,
+  children,
+  layout = 'inline',
+}: {
+  label: string;
+  children: ReactNode;
+  /**
+   * `inline` puts the label in a fixed leading column beside the control so a
+   * stack of fields reads as one aligned form. `stacked` keeps the label above
+   * the control for a field that needs the whole drawer width.
+   */
+  layout?: 'inline' | 'stacked';
+}) {
   return (
-    <label className="grid gap-1.5 text-sm">
+    <label className={layout === 'stacked' ? 'admin-field--stacked' : 'admin-field--inline'}>
       <span className={LABEL_TEXT_CLASS}>{label}</span>
       {children}
     </label>
+  );
+}
+
+/** Maximum number of catalog screenshots one agent can carry. */
+const MAX_CATALOG_SCREENSHOTS = 8;
+
+function isDirectImageReference(uri: string | undefined): uri is string {
+  if (!uri) {
+    return false;
+  }
+  return uri.startsWith('http://') || uri.startsWith('https://') || uri.startsWith('/');
+}
+
+/** Upload service contract owned by the Drive upload-image component family. */
+type AgentCatalogImageService = ReturnType<typeof createAgentCatalogImageUploadImageService>;
+
+/** Persist-safe catalog image reference accepted by the upload components. */
+type AgentCatalogImageValue = {
+  uri: string;
+  source: 'drive' | 'external';
+  metadata: Record<string, unknown>;
+};
+
+function toUploadValue(uri: string): AgentCatalogImageValue | null {
+  const trimmed = uri.trim();
+  if (!trimmed) {
+    return null;
+  }
+  return {
+    uri: trimmed,
+    source: trimmed.startsWith('drive://') ? 'drive' : 'external',
+    metadata: {},
+  };
+}
+
+function toUploadValues(uris: readonly string[]): AgentCatalogImageValue[] {
+  return uris
+    .map(toUploadValue)
+    .filter((value): value is AgentCatalogImageValue => value !== null);
+}
+
+/**
+ * Catalog thumbnail of one managed agent.
+ *
+ * Direct `http(s)`/root-relative references render immediately; a canonical
+ * `drive://` reference is resolved through the injected upload service so the
+ * list never renders a broken image for a Drive-backed cover.
+ */
+function AgentThumbnail({
+  imageUri,
+  name,
+  service,
+}: {
+  imageUri?: string;
+  name: string;
+  service: AgentCatalogImageService;
+}) {
+  const [preview, setPreview] = useState<string | null>(() =>
+    isDirectImageReference(imageUri) ? imageUri : null,
+  );
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+    if (!imageUri) {
+      setPreview(null);
+      return;
+    }
+    if (isDirectImageReference(imageUri)) {
+      setPreview(imageUri);
+      return;
+    }
+    let active = true;
+    service
+      .resolvePreview({ uri: imageUri })
+      .then((url) => {
+        if (active) setPreview(url);
+      })
+      .catch(() => {
+        if (active) {
+          setPreview(null);
+          setFailed(true);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [imageUri, service]);
+
+  const initial = name.trim().charAt(0).toUpperCase() || '?';
+  return (
+    <span
+      className="group relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-800 text-xs font-semibold text-zinc-300 ring-1 ring-transparent transition-shadow hover:ring-blue-400/60"
+      title={name}
+    >
+      {preview && !failed ? (
+        <img
+          alt={name}
+          className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-110"
+          src={preview}
+        />
+      ) : (
+        initial
+      )}
+    </span>
   );
 }
 
@@ -89,9 +215,6 @@ const STATUS_TRANSITIONS: Record<string, readonly StatusTransition[]> = {
   archived: [{ label: 'activate', targetStatus: 'active' }],
   deleted: [{ label: 'restore', restore: true, targetStatus: 'active' }],
 };
-
-/** Data-scope selector of the catalog list; `mine` = the operator's roles. */
-type RoleScope = 'all' | 'mine';
 
 /**
  * Top-level view of the Agent administration page.
@@ -193,7 +316,6 @@ export function AgentsAdminPage({
   const [categoriesRevision, setCategoriesRevision] = useState(0);
   const [keyword, setKeyword] = useState('');
   const [categoryCode, setCategoryCode] = useState('');
-  const [roleScope, setRoleScope] = useState<RoleScope>('all');
   const [activeTab, setActiveTab] = useState<AdminTab>(defaultTab);
   /**
    * Bumped by the toolbar's "new expert team" action.
@@ -203,22 +325,32 @@ export function AgentsAdminPage({
    * operator's click into the panel that already knows how to create.
    */
   const [teamsCreateNonce, setTeamsCreateNonce] = useState(0);
+  /**
+   * Bumped by the tab strip's "new featured shelf" action.
+   *
+   * The curation panel owns its own drawer and transport, so creating one is a
+   * signal rather than a second implementation: the page only transports the
+   * operator's click into the panel that already knows how to create.
+   */
+  const [featuredCreateRequest, setFeaturedCreateRequest] = useState(0);
+  const featuredCopy = useExpertFeaturedCopy();
 
-  const usableRoleCodes = useMemo(
-    () => roleCodes.map((code) => trim(code)).filter((code) => !isBlank(code)),
-    [roleCodes],
-  );
-  const roleScopeCodes = roleScope === 'mine' ? [...usableRoleCodes].sort().join(',') : '';
-
+  // The management catalog is not scoped by the operator's own roles: an
+  // administrator curates every agent, and which roles an agent is restricted
+  // to is a property of the row, not a view of it.
   const list = useManagedAgentList({
     keyword,
     categoryCode,
-    roleCodes: roleScopeCodes,
   });
   const error = actionError ?? list.error;
 
   /** Transport of the shared creation flow, bound once per mounted page. */
   const creationServices = useMemo(() => managedAgentCreationServices(), []);
+  /** Upload service behind the catalog cover and screenshot fields. */
+  const catalogImageService = useMemo(
+    () => createAgentCatalogImageUploadImageService(),
+    [],
+  );
   /** Category tree the shared creation dialog renders. */
   const creationCategories = useMemo(
     () => managedAgentCategoryTaxonomy(categories, AGENT_CATEGORY_TAXONOMY),
@@ -275,13 +407,11 @@ export function AgentsAdminPage({
       {/* One control row: the view switch on the left, the active view's
           primary action on the right. The page title and its description were
           dropped — the selected tab already names the view, and the host
-          breadcrumb repeats the route. */}
-      <div className="admin-page-toolbar">
-        <div
-          className="admin-segmented"
-          role="tablist"
-          aria-label={copy.tabs.label}
-        >
+          breadcrumb repeats the route. Each view publishes its one create
+          action here, so no panel renders a second header row above its
+          table. */}
+      <div className="admin-page-tabs">
+        <nav className="admin-page-tabs__list" role="tablist" aria-label={copy.tabs.label}>
           {(
             [
               { id: 'expert', label: copy.tabs.catalog },
@@ -293,31 +423,41 @@ export function AgentsAdminPage({
               key={tab.id}
               type="button"
               role="tab"
-              className="admin-segmented__item"
+              className="admin-page-tabs__tab"
               aria-selected={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id)}
             >
               {tab.label}
             </button>
           ))}
+        </nav>
+        <div className="admin-page-tabs__actions">
+          {activeTab === 'expert' ? (
+            <button
+              type="button"
+              className="admin-button admin-button--primary"
+              onClick={() => setCreateOpen(true)}
+            >
+              {copy.actions.newAgent}
+            </button>
+          ) : activeTab === 'teams' ? (
+            <button
+              type="button"
+              className="admin-button admin-button--primary"
+              onClick={() => setTeamsCreateNonce((nonce) => nonce + 1)}
+            >
+              {copy.teams.actions.create}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="admin-button admin-button--primary"
+              onClick={() => setFeaturedCreateRequest((request) => request + 1)}
+            >
+              {featuredCopy.actions.newShelf}
+            </button>
+          )}
         </div>
-        {activeTab === 'expert' ? (
-          <button
-            type="button"
-            className="admin-button admin-button--primary"
-            onClick={() => setCreateOpen(true)}
-          >
-            {copy.actions.newAgent}
-          </button>
-        ) : activeTab === 'teams' ? (
-          <button
-            type="button"
-            className="admin-button admin-button--primary"
-            onClick={() => setTeamsCreateNonce((nonce) => nonce + 1)}
-          >
-            {copy.teams.actions.create}
-          </button>
-        ) : null}
       </div>
 
       {activeTab === 'expert' ? (
@@ -370,36 +510,6 @@ export function AgentsAdminPage({
                 ))}
               </select>
             </label>
-            <div className="admin-field">
-              <span className="admin-field__label">{copy.filters.roleScopeLabel}</span>
-              <div
-                className="admin-segmented"
-                role="group"
-                aria-label={copy.filters.roleScopeLabel}
-              >
-                {(['all', 'mine'] as const).map((scope) => {
-                  const disabled = scope === 'mine' && usableRoleCodes.length === 0;
-                  return (
-                    <button
-                      key={scope}
-                      type="button"
-                      className="admin-segmented__item"
-                      aria-pressed={roleScope === scope}
-                      disabled={disabled}
-                      title={disabled ? copy.filters.roleScopeUnavailable : undefined}
-                      onClick={() => {
-                        setRoleScope(scope);
-                        list.setPage(1);
-                      }}
-                    >
-                      {scope === 'all'
-                        ? copy.filters.roleScopeAll
-                        : copy.filters.roleScopeMine}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
           </div>
         </div>
 
@@ -427,8 +537,27 @@ export function AgentsAdminPage({
                 {list.records.map((record) => (
                   <tr key={record.id}>
                     <td>
-                      <div className="font-medium text-slate-900 dark:text-zinc-100">{record.displayName}</div>
-                      <div className="text-xs text-slate-500 dark:text-zinc-400">{record.agentId}</div>
+                      <div className="flex items-center gap-2.5">
+                        <AgentThumbnail
+                          imageUri={
+                            record.managementProfile?.coverImage
+                            ?? record.managementProfile?.screenshots?.[0]
+                          }
+                          name={record.displayName}
+                          service={catalogImageService}
+                        />
+                        <div>
+                          <div className="font-medium text-slate-900 dark:text-zinc-100">{record.displayName}</div>
+                          <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-zinc-400">
+                            <span>{record.agentId}</span>
+                            {record.managementProfile?.screenshots?.length ? (
+                              <span className="inline-flex rounded-full bg-zinc-100 px-1.5 py-0.5 text-[11px] text-zinc-600 dark:bg-white/5 dark:text-zinc-400">
+                                {copy.table.screenshots(record.managementProfile.screenshots.length)}
+                              </span>
+                            ) : null}
+                          </div>
+                        </div>
+                      </div>
                     </td>
                     <td className="text-slate-700 dark:text-zinc-300">{record.code}</td>
                     <td className="text-slate-700 dark:text-zinc-300">{record.implementationType}</td>
@@ -558,6 +687,7 @@ export function AgentsAdminPage({
         <AgentEditDrawer
           categories={categories}
           record={editTarget}
+          catalogImageService={catalogImageService}
           onClose={() => setEditTarget(null)}
           onSubmit={async (body) => {
             const succeeded = await runAction(
@@ -574,7 +704,10 @@ export function AgentsAdminPage({
       ) : activeTab === 'teams' ? (
         <ExpertTeamsPanel createSignal={teamsCreateNonce} />
       ) : (
-        <ExpertsFeaturedPage />
+        <ExpertsFeaturedPage
+          createRequest={featuredCreateRequest}
+          onCreateRequestHandled={() => setFeaturedCreateRequest(0)}
+        />
       )}
     </section>
   );
@@ -583,6 +716,7 @@ export function AgentsAdminPage({
 type AgentEditDrawerProps = {
   categories: AgentCategoryRecord[];
   record: AgentRecord;
+  catalogImageService: AgentCatalogImageService;
   onClose: () => void;
   onSubmit: (body: Parameters<typeof updateManagedAgent>[1]) => Promise<unknown>;
 };
@@ -624,6 +758,10 @@ function AgentEditDrawer(props: AgentEditDrawerProps) {
     JSON.stringify(record.manifest ?? {}, null, 2),
   );
   const [tags, setTags] = useState(record.tags.join(', '));
+  const [coverImage, setCoverImage] = useState(record.managementProfile?.coverImage ?? '');
+  const [screenshots, setScreenshots] = useState<string[]>(
+    record.managementProfile?.screenshots ?? [],
+  );
   const [categoryCode, setCategoryCode] = useState(initialCategory);
   const [agentKind, setAgentKind] = useState<AgentKind>(initialKind);
   const [engineId, setEngineId] = useState(initialEngineId);
@@ -631,10 +769,31 @@ function AgentEditDrawer(props: AgentEditDrawerProps) {
     initialDistribution,
   );
   const [submitting, setSubmitting] = useState(false);
+  const [coverUploading, setCoverUploading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  /**
+   * Gallery controller owned by the drawer, so the submit button can observe
+   * an in-flight upload. Saving while a screenshot is still uploading would
+   * persist the previous gallery and orphan the freshly uploaded node.
+   */
+  const screenshotController = useDriveUploadImageController({
+    service: props.catalogImageService,
+    maxFiles: MAX_CATALOG_SCREENSHOTS,
+    replaceOnMax: false,
+    accept: ['image/*'],
+    resolveAppResourceId: () => record.agentId,
+    onUploaded: (values) => setScreenshots(values.map((value) => value.uri)),
+  });
+  const screenshotSnapshot = useDriveUploadImageSnapshot(screenshotController);
+  const uploading = submitting || coverUploading || screenshotSnapshot.isUploading;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    // A save that races an in-flight upload would persist the previous image
+    // set while the fresh node stays orphaned in Drive.
+    if (uploading) {
+      return;
+    }
     const manifestResult = parseJsonRecord(manifestText);
     if (!manifestResult.ok) {
       setFormError(copy.errors.manifest[manifestResult.error]);
@@ -667,13 +826,21 @@ function AgentEditDrawer(props: AgentEditDrawerProps) {
     // "the operator cleared the category". Keeping the stored profile (or
     // omitting the profile entirely) would read as "leave the category alone",
     // so a cleared selector would silently snap back to the previous value.
-    const baseProfile = record.managementProfile;
-    const managementProfile = categoryCode
-      ? { ...(baseProfile ?? {}), categoryId: categoryCode }
-      : (() => {
-          const { categoryId: _cleared, ...rest } = baseProfile ?? {};
-          return rest;
-        })();
+    // The same tri-state rule applies to the catalog cover and screenshot
+    // list: dropping the key clears the stored value, keeping it changes it.
+    const {
+      categoryId: _storedCategory,
+      coverImage: _storedCover,
+      screenshots: _storedScreenshots,
+      ...profileRest
+    } = record.managementProfile ?? {};
+    const trimmedCover = trim(coverImage);
+    const managementProfile = {
+      ...profileRest,
+      ...(categoryCode ? { categoryId: categoryCode } : {}),
+      ...(trimmedCover ? { coverImage: trimmedCover } : {}),
+      ...(screenshots.length > 0 ? { screenshots } : {}),
+    };
     const implementationKind = runtime.implementation_kind as
       | NonNullable<Parameters<typeof updateManagedAgent>[1]['implementationKind']>
       | undefined;
@@ -688,7 +855,7 @@ function AgentEditDrawer(props: AgentEditDrawerProps) {
       displayName: trim(displayName),
       description: isBlank(description) ? null : description,
       manifest: mergedManifest,
-      ...(managementProfile ? { managementProfile } : {}),
+      managementProfile,
       tags: parseTags(tags),
       ...delivery,
     });
@@ -710,7 +877,7 @@ function AgentEditDrawer(props: AgentEditDrawerProps) {
       title={copy.edit.title(record.displayName)}
       description={copy.edit.meta(record.agentId, String(record.version))}
       onClose={() => {
-        if (!submitting) props.onClose();
+        if (!uploading) props.onClose();
       }}
       footer={
         <div className="flex items-center justify-end gap-2">
@@ -718,7 +885,7 @@ function AgentEditDrawer(props: AgentEditDrawerProps) {
             type="button"
             className={SECONDARY_BUTTON_CLASS}
             onClick={props.onClose}
-            disabled={submitting}
+            disabled={uploading}
           >
             {copy.edit.cancel}
           </button>
@@ -726,7 +893,7 @@ function AgentEditDrawer(props: AgentEditDrawerProps) {
             type="submit"
             form={formId}
             className={PRIMARY_BUTTON_CLASS}
-            disabled={submitting}
+            disabled={uploading}
           >
             {copy.edit.submit}
           </button>
@@ -747,7 +914,8 @@ function AgentEditDrawer(props: AgentEditDrawerProps) {
             required
           />
         </Field>
-        <Field label={copy.edit.fields.description}>
+        {/* A description runs to several lines, so it keeps the full width. */}
+        <Field label={copy.edit.fields.description} layout="stacked">
           <textarea
             className={`${INPUT_CLASS} min-h-20`}
             value={description}
@@ -755,6 +923,45 @@ function AgentEditDrawer(props: AgentEditDrawerProps) {
             rows={3}
           />
         </Field>
+        <div className="grid gap-1.5">
+          <span className={LABEL_TEXT_CLASS}>{copy.edit.fields.coverImage}</span>
+          <div className="flex items-start gap-3">
+            <DriveUploadImage
+              accept={['image/*']}
+              appResourceId={record.agentId}
+              onChange={(value) => setCoverImage(value?.uri ?? '')}
+              onUploadingChange={setCoverUploading}
+              service={props.catalogImageService}
+              shape="rounded"
+              sizePx={72}
+              value={toUploadValue(coverImage)}
+              disabled={submitting}
+            />
+            <input
+              className={`${INPUT_CLASS} flex-1`}
+              value={coverImage}
+              onChange={(event) => setCoverImage(event.target.value)}
+              placeholder="drive://spaces/…/nodes/… or https://…"
+            />
+          </div>
+          <span className="text-xs text-zinc-500 dark:text-zinc-400">{copy.edit.coverHint}</span>
+        </div>
+        <div className="grid gap-1.5">
+          <span className={LABEL_TEXT_CLASS}>{copy.edit.fields.screenshots}</span>
+          <DriveUploadImageList
+            accept={['image/*']}
+            appResourceId={record.agentId}
+            controller={screenshotController}
+            maxFiles={MAX_CATALOG_SCREENSHOTS}
+            service={props.catalogImageService}
+            value={toUploadValues(screenshots)}
+            itemSizePx={80}
+            disabled={submitting}
+          />
+          <span className="text-xs text-zinc-500 dark:text-zinc-400">
+            {copy.edit.screenshotsHint}
+          </span>
+        </div>
         <AgentCategorySelect
           categories={props.categories}
           value={categoryCode}

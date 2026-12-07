@@ -3,11 +3,13 @@
  *
  * Authority: `ASSET_SPEC.md` section 9.1. The history tab reads `media` assets
  * only: authored library entities are reachable through their own libraries and
- * must not leak into the generation gallery.
+ * must not leak into the generation gallery. The assets header owns the search
+ * field; this panel filters the loaded groups and reports the visible count.
  */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { HelpCircle, Inbox } from 'lucide-react';
 
+import { matchesAssetQuery } from '../search';
 import { AssetDetailModal, type AssetItem } from '../components/AssetDetailModal';
 import { AssetsFilter } from '../components/AssetsFilter';
 import { AssetsGrid } from '../components/AssetsGrid';
@@ -15,7 +17,17 @@ import { AssetsService } from '../services/AssetsService';
 
 type MediaFilter = 'image' | 'video' | 'audio' | 'document';
 
-export const HistoryPanel: React.FC = () => {
+export interface HistoryPanelProps {
+  /** Header filter query; a blank query shows every generated item. */
+  query: string;
+  /**
+   * @param visible - items the current query leaves visible.
+   * @param total - items loaded for the active media filter.
+   */
+  onCountChange: (visible: number, total: number) => void;
+}
+
+export const HistoryPanel: React.FC<HistoryPanelProps> = ({ query, onCountChange }) => {
   const [activeFilter, setActiveFilter] = useState<MediaFilter>('image');
   const [groups, setGroups] = useState<{ date: string; items: AssetItem[] }[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -59,10 +71,28 @@ export const HistoryPanel: React.FC = () => {
     };
   }, [activeFilter]);
 
-  const allItems = groups.flatMap((group) => group.items);
-  const currentIndex = selectedItem ? allItems.findIndex((item) => item.id === selectedItem.id) : -1;
+  const allItems = useMemo(() => groups.flatMap((group) => group.items), [groups]);
+  const visibleGroups = useMemo(
+    () => groups
+      .map((group) => ({
+        ...group,
+        items: group.items.filter((item) => matchesAssetQuery(query, [item.prompt, item.model])),
+      }))
+      .filter((group) => group.items.length > 0),
+    [groups, query],
+  );
+  const visibleItems = useMemo(
+    () => visibleGroups.flatMap((group) => group.items),
+    [visibleGroups],
+  );
+
+  useEffect(() => {
+    onCountChange(visibleItems.length, allItems.length);
+  }, [allItems.length, onCountChange, visibleItems.length]);
+
+  const currentIndex = selectedItem ? visibleItems.findIndex((item) => item.id === selectedItem.id) : -1;
   const hasPrev = currentIndex > 0;
-  const hasNext = currentIndex < allItems.length - 1;
+  const hasNext = currentIndex >= 0 && currentIndex < visibleItems.length - 1;
 
   return (
     <section className="relative flex flex-1 flex-col overflow-hidden">
@@ -89,10 +119,18 @@ export const HistoryPanel: React.FC = () => {
             生成的图片、视频、音频与文档会按时间显示在这里
           </p>
         </div>
+      ) : loadError === null && visibleItems.length === 0 ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-1.5 px-6 text-center">
+          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-zinc-200/70 text-zinc-400 dark:bg-zinc-800/70 dark:text-zinc-500">
+            <Inbox size={26} />
+          </div>
+          <p className="mt-2 text-sm font-semibold text-zinc-800 dark:text-white">没有匹配的生成记录</p>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">换个关键词试试</p>
+        </div>
       ) : (
         <div className="flex-1 overflow-y-auto">
           <AssetsGrid
-            groups={groups}
+            groups={visibleGroups}
             activeFilter={activeFilter}
             onItemClick={(item) => {
               setSelectedItem(item);
@@ -115,10 +153,10 @@ export const HistoryPanel: React.FC = () => {
         onClose={() => setIsDetailOpen(false)}
         currentItem={selectedItem}
         onPrev={() => {
-          if (hasPrev) setSelectedItem(allItems[currentIndex - 1]);
+          if (hasPrev) setSelectedItem(visibleItems[currentIndex - 1] ?? null);
         }}
         onNext={() => {
-          if (hasNext) setSelectedItem(allItems[currentIndex + 1]);
+          if (hasNext) setSelectedItem(visibleItems[currentIndex + 1] ?? null);
         }}
         hasPrev={hasPrev}
         hasNext={hasNext}

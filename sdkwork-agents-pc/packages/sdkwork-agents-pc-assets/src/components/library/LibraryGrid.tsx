@@ -10,6 +10,7 @@ import { Archive, Pencil } from 'lucide-react';
 import { cn } from '@sdkwork/agents-pc-commons';
 
 import { THREE_VIEW_ROLES, type LibraryAsset, type LibraryAssetType } from '../../types';
+import { libraryAssetSummary } from './librarySummary';
 import { useDrivePreview } from './useDrivePreview';
 
 const COVER_ROLES = ['cover', 'face', 'scene_image', 'three_view_front'];
@@ -20,23 +21,6 @@ function coverSlot(asset: LibraryAsset) {
     if (slot !== undefined) return slot;
   }
   return undefined;
-}
-
-function profileText(asset: LibraryAsset): string {
-  const { profile } = asset;
-  const parts: string[] = [];
-  const push = (value: unknown) => {
-    if (typeof value === 'string' && value.trim() !== '') parts.push(value.trim());
-  };
-  push(profile.role);
-  push(profile.gender);
-  push(profile.ageRange);
-  push(profile.category);
-  push(profile.location);
-  push(profile.timeOfDay);
-  push(profile.style);
-  if (parts.length === 0) push(profile.summary);
-  return parts.join(' · ');
 }
 
 /** @returns how many of the three canonical views the asset carries. */
@@ -57,7 +41,7 @@ export const LibraryCard: React.FC<LibraryCardProps> = ({ asset, assetType, onEd
   const cover = coverSlot(asset);
   const previewUrl = useDrivePreview(cover?.driveUri);
   const views = assetType === 'scene' ? 0 : threeViewCount(asset);
-  const summary = profileText(asset);
+  const summary = libraryAssetSummary(asset);
 
   return (
     <li className="group relative flex flex-col overflow-hidden rounded-ag-lg bg-[var(--ag-color-surface,#FFFFFF)] shadow-[0_1px_2px_rgba(10,27,61,0.08)] transition-shadow hover:shadow-[0_4px_16px_rgba(10,27,61,0.12)]">
