@@ -941,7 +941,7 @@ function AgentEditDrawer(props: AgentEditDrawerProps) {
               className={`${INPUT_CLASS} flex-1`}
               value={coverImage}
               onChange={(event) => setCoverImage(event.target.value)}
-              placeholder="drive://spaces/…/nodes/… or https://…"
+              placeholder={copy.edit.coverPlaceholder}
             />
           </div>
           <span className="text-xs text-zinc-500 dark:text-zinc-400">{copy.edit.coverHint}</span>
