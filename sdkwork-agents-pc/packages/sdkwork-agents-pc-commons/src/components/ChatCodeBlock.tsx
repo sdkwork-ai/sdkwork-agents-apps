@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { Check, Code, Copy, Play } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -17,7 +17,7 @@ export function ChatCodeBlock({
   code,
   language,
   onOpenArtifact,
-}: ChatCodeBlockProps) {
+}: ChatCodeBlockProps): ReactElement {
   const { t } = useTranslation('common');
   const [copied, setCopied] = useState(false);
   const displayCode = normalizeCodeBlockLineSeparators(code);

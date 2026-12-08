@@ -1,4 +1,4 @@
-import type { ComponentPropsWithoutRef } from "react";
+import type { ComponentPropsWithoutRef, ReactElement } from "react";
 
 import { cn } from "../utils";
 
@@ -6,7 +6,7 @@ type IconButtonProps = ComponentPropsWithoutRef<"button"> & {
   active?: boolean;
 };
 
-export function IconButton({ className, active, type = "button", ...props }: IconButtonProps) {
+export function IconButton({ className, active, type = "button", ...props }: IconButtonProps): ReactElement {
   return (
     <button
       type={type}
