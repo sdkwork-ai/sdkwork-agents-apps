@@ -1,21 +1,22 @@
 /**
- * Speaker library (我的发音人).
+ * Speaker library panel (我的发音人).
  *
  * Authority: `ASSET_SPEC.md` sections 7 and 9.1. The library lists every cloned
- * or uploaded speaker, exposes both clone capture modes, mirrors the clone state
- * from the voice profile, and keeps a failed speaker visible with its reason.
+ * or uploaded speaker, mirrors clone state from the voice profile, and keeps a
+ * failed speaker visible with its reason. The assets header owns the clone
+ * action and the filter; this panel owns listing, polling, preview, and delete.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2, Mic, Play, Trash2, TriangleAlert } from 'lucide-react';
 import { cn, toast } from '@sdkwork/agents-pc-commons';
 
+import { matchesAssetQuery } from '../search';
 import { libraryService } from '../services/LibraryService';
 import {
   isSpeakerLibraryAvailable,
   speakerLibraryService,
   type SpeakerRecord,
 } from '../services/SpeakerLibraryService';
-import { CloneVoiceDialog } from '../components/voice/CloneVoiceDialog';
 import {
   LibraryEmptyState,
   LibraryErrorState,
@@ -35,12 +36,21 @@ function isPending(status: string): boolean {
   return status !== 'ready' && status !== 'failed' && status !== 'disabled';
 }
 
-export const SpeakerLibraryView: React.FC = () => {
+export interface SpeakerLibraryViewProps {
+  /** Header filter query; a blank query shows every speaker. */
+  query: string;
+  /**
+   * @param visible - speakers the current query leaves visible.
+   * @param total - speakers loaded for this library.
+   */
+  onCountChange: (visible: number, total: number) => void;
+}
+
+export const SpeakerLibraryView: React.FC<SpeakerLibraryViewProps> = ({ query, onCountChange }) => {
   const available = useMemo(() => isSpeakerLibraryAvailable(), []);
   const [speakers, setSpeakers] = useState<SpeakerRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [cloneOpen, setCloneOpen] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -83,6 +93,16 @@ export const SpeakerLibraryView: React.FC = () => {
     };
   }, [available, speakers]);
 
+  const visibleSpeakers = useMemo(
+    () => speakers.filter((speaker) =>
+      matchesAssetQuery(query, [speaker.name, speaker.description])),
+    [query, speakers],
+  );
+
+  useEffect(() => {
+    onCountChange(visibleSpeakers.length, speakers.length);
+  }, [onCountChange, speakers.length, visibleSpeakers.length]);
+
   const handlePlay = async (speaker: SpeakerRecord) => {
     if (speaker.sampleDriveUri === undefined) {
       toast('该发音人暂无参考音频', 'info');
@@ -121,43 +141,23 @@ export const SpeakerLibraryView: React.FC = () => {
 
   return (
     <section className="flex flex-1 flex-col overflow-hidden">
-      <div className="flex items-center justify-between px-6 pb-3">
-        <div>
-          <h2 className="text-sm font-semibold text-[var(--ag-color-text-primary,#0A1B3D)]">
-            我的发音人
-            <span className="ml-2 text-xs font-normal text-[var(--ag-color-text-tertiary,#8A97AD)]">
-              {speakers.length} 个
-            </span>
-          </h2>
-          <p className="text-xs text-[var(--ag-color-text-secondary,#5B6B88)]">
-            克隆声音支持现场录制与本地文件上传，训练完成后可用于配音与视频生成。
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setCloneOpen(true)}
-          className="flex items-center gap-1.5 rounded-ag-md bg-[var(--ag-color-primary,#165DFF)] px-3 py-1.5 text-xs font-medium text-white hover:bg-[var(--ag-color-primary-hover,#4080FF)]"
-        >
-          <Mic size={13} />
-          克隆声音
-        </button>
-      </div>
-
       {loading ? <LibraryLoadingState label="发音人加载中…" /> : null}
       {error !== null ? <LibraryErrorState message={error} onRetry={() => void load()} /> : null}
 
       {!loading && error === null && speakers.length === 0 ? (
         <LibraryEmptyState
           title="还没有发音人"
-          hint="录制一段 3-30 秒的清晰人声，或上传本地音频文件，即可克隆属于你的发音人。"
-          actionLabel="克隆声音"
-          onAction={() => setCloneOpen(true)}
+          hint="点击右上角「克隆声音」，录制或上传一段 3–30 秒清晰人声即可创建。"
         />
       ) : null}
 
-      {!loading && speakers.length > 0 ? (
+      {!loading && error === null && speakers.length > 0 && visibleSpeakers.length === 0 ? (
+        <LibraryEmptyState title="没有匹配的结果" hint="换个关键词试试。" />
+      ) : null}
+
+      {!loading && visibleSpeakers.length > 0 ? (
         <ul className="flex flex-1 flex-col gap-2 overflow-y-auto px-6 pb-8">
-          {speakers.map((speaker) => (
+          {visibleSpeakers.map((speaker) => (
             <li
               key={speaker.assetId}
               className="flex items-center gap-3 rounded-ag-lg bg-[var(--ag-color-surface,#FFFFFF)] px-4 py-3 shadow-[0_1px_2px_rgba(10,27,61,0.08)]"
@@ -226,14 +226,6 @@ export const SpeakerLibraryView: React.FC = () => {
           ))}
         </ul>
       ) : null}
-
-      <CloneVoiceDialog
-        isOpen={cloneOpen}
-        onClose={() => setCloneOpen(false)}
-        onCloned={() => {
-          void load();
-        }}
-      />
     </section>
   );
 };

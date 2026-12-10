@@ -67,16 +67,39 @@ import { configureSettingsPort } from "@sdkwork/agents-h5-settings";
 import { getAgentsShellLocale } from "@sdkwork/agents-h5-shell";
 import { configureAutomationPort, type AutomationPort } from "@sdkwork/agents-h5-automation";
 import {
+  configureConnectorCatalogPort,
+  type ConnectorCatalogPort,
+} from "@sdkwork/agents-h5-connector";
+import {
+  configureExpertCatalogPort,
+  type ExpertCatalogPort,
+} from "@sdkwork/agents-h5-expert";
+import {
+  configureKnowledgeCatalogPort,
+  type KnowledgeCatalogPort,
+} from "@sdkwork/agents-h5-knowledge";
+import { configureSkillCatalogPort, type SkillCatalogPort } from "@sdkwork/agents-h5-skill";
+import {
   getAgentsAppSdkClientWithSession,
   getDriveAppSdkClientWithSession,
   getFeedsOpenSdkClient,
+  getKnowledgebaseAppSdkClient,
+  getMcpAppSdkClient,
   getMembershipAppSdkClientWithSession,
+  getSkillsAppSdkClient,
   getAgentsMembershipCheckoutService,
   getUsageSummary,
   CHAT_FILE_LIBRARY_PROPERTY_KEY,
   type AgentProjectRecord,
   type AgentTaskRecord,
   type FeedItem,
+  type ExpertDivisionRecord,
+  type ExpertRecord,
+  type KnowledgeMarketCatalogItem,
+  type McpCatalogEntryRecord,
+  type McpServerCategoryRecord,
+  type SkillCategoryRecord,
+  type SkillRecord,
 } from "@sdkwork/agents-h5-core/sdk";
 import { toOffsetPageInfo } from "@sdkwork/agents-h5-core/sdk/pagination";
 import {
@@ -990,6 +1013,228 @@ function createCanvasPort(): CanvasPort {
   };
 }
 
+const DISCOVER_PAGE_SIZE = 24;
+
+function normalizePageCursor(pageInfo: {
+  nextCursor?: string | null;
+  hasMore?: boolean;
+}): string | undefined {
+  return pageInfo.hasMore === false ? undefined : pageInfo.nextCursor ?? undefined;
+}
+
+function toKnowledgeItem(record: KnowledgeMarketCatalogItem) {
+  return {
+    id: record.id,
+    title: record.title,
+    description: record.description,
+    ...(record.author ? { author: record.author } : {}),
+    tags: record.tags ?? [],
+    ...(typeof record.subscribersCount === "number"
+      ? { subscriberCount: record.subscribersCount }
+      : {}),
+    ...(typeof record.documentsCount === "number"
+      ? { documentCount: record.documentsCount }
+      : {}),
+    subscribed: Boolean(record.isSubscribed),
+  };
+}
+
+function createKnowledgeCatalogPort(): KnowledgeCatalogPort {
+  return {
+    async list(request) {
+      const response = await getKnowledgebaseAppSdkClient().knowledge.market.listings.list({
+        pageSize: request.pageSize ?? DISCOVER_PAGE_SIZE,
+        ...(request.cursor ? { cursor: request.cursor } : {}),
+      });
+      const query = request.query?.trim().toLowerCase() ?? "";
+      const items = response.items.map(toKnowledgeItem).filter((item) => {
+        if (!query) {
+          return true;
+        }
+        return [item.title, item.description, item.author ?? "", ...item.tags]
+          .join(" ")
+          .toLowerCase()
+          .includes(query);
+      });
+      const nextCursor = normalizePageCursor(response.pageInfo);
+      return {
+        items,
+        ...(nextCursor ? { nextCursor } : {}),
+        hasMore: Boolean(response.pageInfo.hasMore),
+      };
+    },
+    async setSubscribed(listingId, subscribed) {
+      const client = getKnowledgebaseAppSdkClient();
+      if (subscribed) {
+        await client.knowledge.market.subscriptions.create({ listingId });
+      } else {
+        await client.knowledge.market.subscriptions.delete(listingId);
+      }
+    },
+  };
+}
+
+function createExpertCatalogPort(): ExpertCatalogPort {
+  return {
+    async listDivisions() {
+      const response = await getAgentsAppSdkClientWithSession().ai.experts.divisions.list({
+        pageSize: 100,
+      });
+      const records = response.items as ExpertDivisionRecord[];
+      return records.map((record) => ({
+        code: record.code,
+        name: record.name,
+        nameEn: record.nameEn,
+        expertCount: record.expertCount,
+      }));
+    },
+    async listExperts(request) {
+      const page = request.cursor
+        ? Math.max(1, Number.parseInt(request.cursor, 10) || 1)
+        : 1;
+      const response = await getAgentsAppSdkClientWithSession().ai.experts.list({
+        page,
+        pageSize: request.pageSize ?? DISCOVER_PAGE_SIZE,
+        ...(request.query?.trim() ? { q: request.query.trim() } : {}),
+        ...(request.divisionCode ? { division: request.divisionCode } : {}),
+      });
+      const totalPages = response.pageInfo.totalPages ?? page;
+      const hasMore = page < totalPages;
+      const records = response.items as ExpertRecord[];
+      return {
+        items: records.map((record) => ({
+          slug: record.slug,
+          agentId: record.agentId,
+          name: record.name,
+          nameEn: record.nameEn,
+          description: record.description,
+          descriptionEn: record.descriptionEn,
+          emoji: record.emoji,
+          divisionCode: record.divisionCode,
+          tags: record.tags ?? [],
+        })),
+        ...(hasMore ? { nextCursor: String(page + 1) } : {}),
+        hasMore,
+      };
+    },
+    async retrieveExpert(slug) {
+      const record = await getAgentsAppSdkClientWithSession().ai.experts.retrieve(slug);
+      return {
+        slug: record.slug,
+        agentId: record.agentId,
+        name: record.name,
+        nameEn: record.nameEn,
+        description: record.description,
+        descriptionEn: record.descriptionEn,
+        emoji: record.emoji,
+        divisionCode: record.divisionCode,
+        tags: record.tags ?? [],
+        persona: record.persona,
+      };
+    },
+  };
+}
+
+function toSkillCard(record: SkillRecord) {
+  const installCount = Number.parseInt(record.installCount ?? "", 10);
+  return {
+    id: record.id,
+    skillKey: record.skillKey,
+    name: record.name,
+    summary: record.summary ?? record.description ?? "",
+    ...(record.description ? { description: record.description } : {}),
+    categories: record.categories ?? [],
+    tags: record.tags ?? [],
+    ...(Number.isFinite(installCount) ? { installCount } : {}),
+    ...(record.version ? { version: record.version } : {}),
+  };
+}
+
+function createSkillCatalogPort(): SkillCatalogPort {
+  return {
+    async listCategories() {
+      const response = await getSkillsAppSdkClient().skills.skillCategories.list({
+        pageSize: 100,
+        categoryType: "skill_market",
+      });
+      return response.items.map((record: SkillCategoryRecord) => ({
+        code: record.code,
+        name: record.name,
+      }));
+    },
+    async list(request) {
+      const response = await getSkillsAppSdkClient().skills.marketplace.list({
+        pageSize: request.pageSize ?? DISCOVER_PAGE_SIZE,
+        ...(request.cursor ? { cursor: request.cursor } : {}),
+        ...(request.query?.trim() ? { q: request.query.trim() } : {}),
+        ...(request.categoryCode ? { categoryCode: request.categoryCode } : {}),
+      });
+      const nextCursor = normalizePageCursor(response.pageInfo);
+      return {
+        items: response.items.map(toSkillCard),
+        ...(nextCursor ? { nextCursor } : {}),
+        hasMore: Boolean(response.pageInfo.hasMore),
+      };
+    },
+  };
+}
+
+function toConnectorCard(record: McpCatalogEntryRecord) {
+  return {
+    id: record.id,
+    entryKey: record.entry_key,
+    name: record.name,
+    ...(record.vendor ? { vendor: record.vendor } : {}),
+    ...(record.category_code ? { categoryCode: record.category_code } : {}),
+    ...(record.category_name ? { categoryName: record.category_name } : {}),
+    summary: record.summary ?? record.description ?? "",
+    tags: record.tags ?? [],
+    featured: Boolean(record.featured),
+    ...(record.servers[0]?.transport ? { transport: record.servers[0].transport } : {}),
+  };
+}
+
+function createConnectorCatalogPort(): ConnectorCatalogPort {
+  return {
+    async listCategories() {
+      const response = await getMcpAppSdkClient().mcp.listCategories({ pageSize: 100 });
+      return response.items.map((record: McpServerCategoryRecord) => ({
+        code: record.category_code,
+        name: record.name,
+      }));
+    },
+    async list(request) {
+      const response = await getMcpAppSdkClient().mcp.listCatalogEntries({
+        pageSize: request.pageSize ?? DISCOVER_PAGE_SIZE,
+        ...(request.cursor ? { cursor: request.cursor } : {}),
+        ...(request.query?.trim() ? { q: request.query.trim() } : {}),
+        ...(request.categoryCode ? { categoryCode: request.categoryCode } : {}),
+      });
+      const nextCursor = normalizePageCursor(response.pageInfo);
+      return {
+        items: response.items.map(toConnectorCard),
+        ...(nextCursor ? { nextCursor } : {}),
+        hasMore: Boolean(response.pageInfo.hasMore),
+      };
+    },
+    async retrieve(entryKey) {
+      const record = await getMcpAppSdkClient().mcp.getCatalogEntry(entryKey);
+      return {
+        ...toConnectorCard(record),
+        ...(record.description ? { description: record.description } : {}),
+        ...(record.homepage ? { homepage: record.homepage } : {}),
+        servers: record.servers.map((server) => ({
+          serverKey: server.server_key,
+          serverName: server.server_name,
+          transport: server.transport,
+          ...(server.url ? { url: server.url } : {}),
+        })),
+        promptCount: record.prompts.length,
+      };
+    },
+  };
+}
+
 /**
  * Wires every client capability port to its SDK-backed implementation. Called
  * once from the application bootstrap before the first render.
@@ -1006,6 +1251,10 @@ export function configureAgentsH5Ports(): void {
   configureProjectsPort(createProjectsPort());
   configureSettingsPort(createSettingsPort());
   configureAutomationPort(createAutomationPort());
+  configureKnowledgeCatalogPort(createKnowledgeCatalogPort());
+  configureExpertCatalogPort(createExpertCatalogPort());
+  configureSkillCatalogPort(createSkillCatalogPort());
+  configureConnectorCatalogPort(createConnectorCatalogPort());
 }
 
 export { DEFAULT_CONVERSATION_AGENT_ID };

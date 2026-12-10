@@ -22,7 +22,8 @@ export const assetsRouteContributions: readonly AgentsH5RouteContribution[] = [
     titleKey: "agents.mobile.tab.assets",
     auth: "required",
     permissionHint: "ai.agents.read",
-    presentation: { h5Mobile: "tab" },
+    // Reached from 我的, not from the bottom bar (section 7.1).
+    presentation: { h5Mobile: "stack" },
   },
   {
     id: ASSETS_DETAIL_ROUTE_ID,

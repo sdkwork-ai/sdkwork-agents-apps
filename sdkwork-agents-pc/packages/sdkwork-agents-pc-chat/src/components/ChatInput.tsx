@@ -66,7 +66,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   }, [input, textareaRef]);
 
   return (
-    <div className="absolute bottom-0 left-0 right-0 p-6 bg-[var(--ag-color-background,#F4F7FC)] dark:bg-[#191919] pt-20 z-10 pointer-events-none">
+    <div className="absolute bottom-0 left-0 right-0 p-6 bg-[var(--ag-color-background,#F4F7FC)] dark:bg-[#151517] pt-20 z-10 pointer-events-none">
       <div className="max-w-4xl mx-auto w-full bg-[var(--ag-color-surface-muted,#EAF1FB)] dark:bg-[#2f2f2f] rounded-2xl relative transition-colors pointer-events-auto">
         <div className="relative flex flex-col focus-within:ring-0 transition-shadow">
 

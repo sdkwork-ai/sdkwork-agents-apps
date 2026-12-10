@@ -1,4 +1,5 @@
 import { applyAgentsMiniProgramLocale, bootstrap } from "./runtime";
+import { writeAppSdkSessionTokens } from "@sdkwork/agents-mp-core/session";
 import {
   configureAgentsAppSdkBaseUrl,
   configureAgentsAppSdkBootstrapAccessToken,
@@ -22,6 +23,11 @@ export function getAgentsMpSdkClient() {
 
 export function getAgentsMpDriveSdkClient() {
   return getDriveAppSdkClient();
+}
+
+/** Clears the IAM session the settings page signs out of. */
+export function clearAgentsMpSessionTokens(): void {
+  writeAppSdkSessionTokens(null);
 }
 
 export { configureAgentsAppSdkBaseUrl, configureAgentsAppSdkBootstrapAccessToken };
@@ -57,10 +63,50 @@ export {
 } from "./routes";
 export { getAgentsMpWindowInsets, type AgentsMpHostAdapters } from "./hostAdapters";
 
+// Settings composition (`APP_IDENTITY_SETTINGS_COMPOSITION_SPEC.md` section 3):
+// the platform owns the catalog, runtime, and WeChat projection; the settings
+// page only forwards intents.
+export {
+  createSdkworkSettingsRuntime,
+  SdkworkBrowserSettingsStore,
+  SdkworkMemorySettingsStore,
+  type SdkworkSettingsStoreSnapshot,
+  type SdkworkSettingsCatalog,
+  type SdkworkSettingsQuery,
+  type SdkworkSettingsRuntime,
+  type SdkworkSettingsStorePort,
+  type SdkworkStorageLike,
+} from "@sdkwork/settings-core";
+export {
+  createSdkworkMiniProgramSettingsBinding,
+  projectSdkworkMiniProgramSettings,
+  type SdkworkMiniProgramSettingsBinding,
+  type SdkworkMiniProgramSettingsModel,
+} from "@sdkwork/settings-mini-program";
+export {
+  AGENTS_MP_SETTINGS_APP_ID,
+  AGENTS_MP_SETTINGS_LOCALE_ID,
+  AGENTS_MP_SETTINGS_THEME_ID,
+  createAgentsMpSettingsBinding,
+  createAgentsMpSettingsCatalog,
+  createAgentsMpSettingsRuntime,
+  createAgentsMpSettingsStorage,
+  readAgentsMpSettingsShellValues,
+  type AgentsMpSettingsModel,
+  type AgentsMpStorageAdapter,
+} from "./settings";
+
 // Shell: route identity, bottom tabs, profile hub, and locale boundary.
 export {
+  AGENTS_MP_ASSETS_PAGE,
+  AGENTS_MP_CONNECTOR_PAGE,
+  AGENTS_MP_DISCOVER_PAGE,
+  AGENTS_MP_EXPERT_PAGE,
+  AGENTS_MP_INSPIRATION_PAGE,
+  AGENTS_MP_KNOWLEDGE_PAGE,
   AGENTS_MP_PROFILE_LINKS,
   AGENTS_MP_PROFILE_PAGE_URL,
+  AGENTS_MP_SKILL_PAGE,
   AGENTS_MP_TABS,
   getAgentsMpShellLocale,
   resolveAgentsMpProfileLinks,
@@ -122,6 +168,64 @@ export {
   type AgentsMpProjectSummary,
   type AgentsMpProjectsService,
 } from "@sdkwork/agents-mp-projects";
+
+// Knowledge discovery capability (`app.agents.knowledge.browse`).
+export {
+  applyAgentsMpKnowledgeSubscription,
+  createAgentsMpKnowledgeService,
+  createUnavailableAgentsMpKnowledgeService,
+  filterAgentsMpKnowledgeItems,
+  getAgentsMpKnowledgeLocale,
+  mapAgentsMpKnowledgeItem,
+  translateAgentsMpKnowledgeText,
+  type AgentsMpKnowledgeItem,
+  type AgentsMpKnowledgePage,
+  type AgentsMpKnowledgeService,
+} from "@sdkwork/agents-mp-knowledge";
+
+// Expert discovery capability (`app.agents.expert.browse`).
+export {
+  AGENTS_MP_EXPERT_CONVERSATION_AGENT_STORAGE_KEY,
+  createAgentsMpExpertService,
+  createUnavailableAgentsMpExpertService,
+  filterAgentsMpExperts,
+  getAgentsMpExpertLocale,
+  mapAgentsMpExpertCard,
+  resolveAgentsMpExpertDescription,
+  resolveAgentsMpExpertLabel,
+  translateAgentsMpExpertText,
+  type AgentsMpExpertCard,
+  type AgentsMpExpertDetail,
+  type AgentsMpExpertDivision,
+  type AgentsMpExpertService,
+} from "@sdkwork/agents-mp-expert";
+
+// Skill discovery capability (`app.agents.skill.browse`).
+export {
+  createAgentsMpSkillService,
+  createUnavailableAgentsMpSkillService,
+  filterAgentsMpSkills,
+  getAgentsMpSkillLocale,
+  mapAgentsMpSkillCard,
+  translateAgentsMpSkillText,
+  type AgentsMpSkillCard,
+  type AgentsMpSkillCategory,
+  type AgentsMpSkillService,
+} from "@sdkwork/agents-mp-skill";
+
+// Connector discovery capability (`app.agents.connector.browse`).
+export {
+  createAgentsMpConnectorService,
+  createUnavailableAgentsMpConnectorService,
+  filterAgentsMpConnectors,
+  getAgentsMpConnectorLocale,
+  mapAgentsMpConnectorCard,
+  translateAgentsMpConnectorText,
+  type AgentsMpConnectorCard,
+  type AgentsMpConnectorCategory,
+  type AgentsMpConnectorDetail,
+  type AgentsMpConnectorService,
+} from "@sdkwork/agents-mp-connector";
 
 // Automation capability.
 export {

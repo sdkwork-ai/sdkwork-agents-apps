@@ -55,9 +55,18 @@ class AgentsProfileLink {
   final IconData icon;
 }
 
-/// Contract order: membership, projects, library, automation, history,
-/// settings (`specs/client-page-parity.spec.json` -> mobileProfileLinks).
+/// Contract order: assets, membership, projects, library, automation, history,
+/// settings (`specs/client-page-parity.spec.json` -> `mobileProfileLinks`).
+///
+/// The content library (assets) moved out of the bottom bar and into 我的, so it
+/// leads the list.
 const List<AgentsProfileLink> agentsProfileLinks = <AgentsProfileLink>[
+  AgentsProfileLink(
+    routeId: agentsAssetsListRouteId,
+    routeName: agentsAssetsRouteName,
+    labelKey: 'agents.profile.link.assets',
+    icon: Icons.image_outlined,
+  ),
   AgentsProfileLink(
     routeId: agentsMembershipCatalogRouteId,
     routeName: agentsMembershipRouteName,

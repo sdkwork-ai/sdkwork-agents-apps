@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import {
 Bot,
+Compass,
 Folder,
 Gem,
 Home,
@@ -21,6 +22,7 @@ interface GlobalSidebarProps {
   hiddenTabs?: readonly WorkbenchTab[];
   isTokenPlanOpen: boolean;
   onOpenTokenPlan: () => void;
+  onOpenSettings: () => void;
   setActiveTab: (tab: WorkbenchTab) => void;
   showSidebarLogo: boolean;
   username: string;
@@ -38,6 +40,7 @@ const SIDEBAR_ITEM_BY_TAB: Record<SidebarTab, Omit<SidebarItem, 'id'>> = {
   inspiration: { icon: Home, label: '灵感' },
   creative: { icon: Sparkles, label: '生成' },
   assets: { icon: Folder, label: '资产' },
+  discover: { icon: Compass, label: '发现' },
   canvas: { icon: LayoutGrid, label: '画布' },
 };
 
@@ -50,9 +53,10 @@ export const GlobalSidebar: FC<GlobalSidebarProps> = ({
 activeTab,
 avatarBg,
 hiddenTabs = [],
-isTokenPlanOpen,
-onOpenTokenPlan,
-setActiveTab,
+  isTokenPlanOpen,
+  onOpenTokenPlan,
+  onOpenSettings,
+  setActiveTab,
 showSidebarLogo,
 username,
 }) => {
@@ -114,7 +118,12 @@ username,
           {isTokenPlanOpen && <div aria-hidden="true" className="absolute bottom-[25%] left-0 top-[25%] w-[3px] bg-white/80" />}
         </button>
 
-        <button className="group relative my-2" type="button">
+        <button
+          aria-label="设置"
+          className="group relative my-2"
+          onClick={onOpenSettings}
+          type="button"
+        >
           <div className={cn('flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-xs font-bold transition-colors', avatarBg)}>
             {username.substring(0, 2).toUpperCase()}
           </div>

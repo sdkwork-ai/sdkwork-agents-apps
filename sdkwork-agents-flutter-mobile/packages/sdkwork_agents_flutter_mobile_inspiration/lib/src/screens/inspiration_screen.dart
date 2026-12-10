@@ -19,6 +19,8 @@ class AgentsInspirationScreen extends StatelessWidget {
     required this.onRetry,
     required this.translate,
     this.profileAction,
+    this.onNavigateBack,
+    this.backTooltip,
   });
 
   final AgentsInspirationState state;
@@ -31,16 +33,24 @@ class AgentsInspirationScreen extends StatelessWidget {
   /// Accessible avatar action that opens the profile hub.
   final Widget? profileAction;
 
+  /// When set, the app bar exposes a back affordance for a pushed page.
+  final VoidCallback? onNavigateBack;
+  final String? backTooltip;
+
   @override
   Widget build(BuildContext context) {
+    final profile = profileAction;
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Column(
         children: <Widget>[
           SdkworkAgentsMobileAppBar(
             title: translate('agents.inspiration.title'),
+            leading: onNavigateBack == null ? null : Icons.arrow_back,
+            leadingTooltip: backTooltip,
+            onLeadingPressed: onNavigateBack,
             actions: <Widget>[
-              if (profileAction != null) profileAction!,
+              if (profile != null) profile,
             ],
           ),
           _InspirationChannelSelector(

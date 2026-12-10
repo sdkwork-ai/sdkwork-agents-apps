@@ -4,26 +4,33 @@
  * the mobile roots; only the rendered screen and the physical container differ.
  *
  * Authority: `APP_CLIENT_ARCHITECTURE_ALIGNMENT_SPEC.md` section 4 (shell owns
- * tab/stack ownership) and section 7 (route identity alignment). The five tabs
- * mirror the PC sidebar's primary surfaces; every other PC page stays reachable
- * from the profile hub instead of adding tab slots.
+ * tab/stack ownership), section 7 (route identity alignment), and section 7.1
+ * (the bottom bar renders at most five destinations). The five tabs are exactly
+ * the declared `navigation.mobileBottomTabs` set with
+ * `navigation.mobileAccountPlacement: "tab"`: the account destination occupies
+ * the fifth slot.
+ *
+ * Discover hub surface (the WeChat-style secondary navigation hub) owns the
+ * discovery-type entries: inspiration is reached from 发现, not from the bar.
+ * Assets are content-library surfaces reached from 我的. Everything else PC keeps
+ * stays reachable from the profile hub.
  */
 
 import {
   AGENT_CATALOG_LIST_ROUTE_ID,
-  ASSETS_LIST_ROUTE_ID,
   CONVERSATION_CHAT_ROUTE_ID,
   CREATIVE_STUDIO_ROUTE_ID,
-  INSPIRATION_DISCOVER_ROUTE_ID,
+  DISCOVER_INDEX_ROUTE_ID,
+  PROFILE_INDEX_ROUTE_ID,
 } from "./routeRegistry";
 
 /** Stable tab identifiers shared by every mobile root. */
 export type AgentsMobileTabId =
   | "chat"
-  | "inspiration"
+  | "agents"
   | "creative"
-  | "assets"
-  | "agents";
+  | "discover"
+  | "profile";
 
 export interface AgentsMobileTabDescriptor {
   readonly tab: AgentsMobileTabId;
@@ -43,10 +50,10 @@ export const AGENTS_MOBILE_TABS: readonly AgentsMobileTabDescriptor[] = [
     glyph: "message-square",
   },
   {
-    tab: "inspiration",
-    routeId: INSPIRATION_DISCOVER_ROUTE_ID,
-    labelKey: "agents.mobile.tab.inspiration",
-    glyph: "sparkles",
+    tab: "agents",
+    routeId: AGENT_CATALOG_LIST_ROUTE_ID,
+    labelKey: "agents.mobile.tab.agents",
+    glyph: "infinity",
   },
   {
     tab: "creative",
@@ -55,16 +62,16 @@ export const AGENTS_MOBILE_TABS: readonly AgentsMobileTabDescriptor[] = [
     glyph: "wand-2",
   },
   {
-    tab: "assets",
-    routeId: ASSETS_LIST_ROUTE_ID,
-    labelKey: "agents.mobile.tab.assets",
-    glyph: "images",
+    tab: "discover",
+    routeId: DISCOVER_INDEX_ROUTE_ID,
+    labelKey: "agents.mobile.tab.discover",
+    glyph: "sparkles",
   },
   {
-    tab: "agents",
-    routeId: AGENT_CATALOG_LIST_ROUTE_ID,
-    labelKey: "agents.mobile.tab.agents",
-    glyph: "infinity",
+    tab: "profile",
+    routeId: PROFILE_INDEX_ROUTE_ID,
+    labelKey: "agents.mobile.tab.profile",
+    glyph: "user-round",
   },
 ];
 

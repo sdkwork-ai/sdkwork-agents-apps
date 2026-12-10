@@ -116,6 +116,8 @@ IconData resolveAgentsMobileTabIcon(String glyph, {required bool active}) {
       return active ? Icons.photo_library : Icons.photo_library_outlined;
     case AgentsMobileTabGlyphs.bot:
       return active ? Icons.smart_toy : Icons.smart_toy_outlined;
+    case AgentsMobileTabGlyphs.userRound:
+      return active ? Icons.person : Icons.person_outline;
     case AgentsMobileTabGlyphs.infinity:
       return Icons.all_inclusive;
     case AgentsMobileTabGlyphs.bookOpen:

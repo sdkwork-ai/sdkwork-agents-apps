@@ -11,6 +11,12 @@ dependencies:
     sdk: flutter
   sdkwork_agents_app_sdk:
     path: ../../../../sdks/sdkwork-agents-app-sdk/sdkwork-agents-app-sdk-flutter/generated/server-openapi
+  knowledgebase_app_sdk:
+    path: ../../../../../sdkwork-knowledgebase/sdks/sdkwork-knowledgebase-app-sdk/sdkwork-knowledgebase-app-sdk-flutter/generated/server-openapi
+  skills_app_sdk:
+    path: ../../../../../sdkwork-skills/sdks/sdkwork-skills-app-sdk/sdkwork-skills-app-sdk-flutter/generated/server-openapi
+  sdkwork_mcp_app_sdk_generated_flutter:
+    path: ../../../../../sdkwork-mcp/sdks/sdkwork-mcp-app-sdk/sdkwork-mcp-app-sdk-flutter/generated/server-openapi
 
 dev_dependencies:
   flutter_test:

@@ -2,8 +2,11 @@
 ///
 /// Authority: `specs/client-page-parity.spec.json` (`navigation.mobileBottomTabs`)
 /// and `APP_CLIENT_ARCHITECTURE_ALIGNMENT_SPEC.md` section 7. The five slots are
-/// the PC workbench's primary surfaces in the contract's order; the remaining
-/// PC pages stay reachable from the profile hub ([agentsMobileProfileLinks]).
+/// 对话 / Agent / 生成 / 发现 / 我的 in the contract's order. The 发现 hub is a
+/// navigation-composition surface: inspiration and the four discovery
+/// capabilities are reached from it, not from the bar. The content library
+/// (assets) moved into 我的, and the remaining PC pages stay reachable from the
+/// profile hub ([agentsMobileProfileLinks]).
 ///
 /// Tab labels are resolved through an injected translator so the shell package
 /// stays free of locale resources; the composition root wires the copy in.
@@ -12,7 +15,7 @@ library;
 import 'route_ids.dart';
 
 /// Stable tab identifiers shared by every mobile root.
-enum AgentsMobileTabId { tasks, inspiration, creative, assets, experts }
+enum AgentsMobileTabId { chat, agents, creative, discover, profile }
 
 /// Glyph vocabulary shared with the PC/H5 icon set and the mini program
 /// text-symbol projection.
@@ -22,6 +25,7 @@ abstract final class AgentsMobileTabGlyphs {
   static const String wand = 'wand';
   static const String image = 'image';
   static const String bot = 'bot';
+  static const String userRound = 'user-round';
   static const String infinity = 'infinity';
   static const String bookOpen = 'book-open';
   static const String timer = 'timer';
@@ -59,18 +63,18 @@ class AgentsMobileTabDescriptor {
 const List<AgentsMobileTabDescriptor> agentsMobileTabs =
     <AgentsMobileTabDescriptor>[
   AgentsMobileTabDescriptor(
-    tab: AgentsMobileTabId.tasks,
+    tab: AgentsMobileTabId.chat,
     routeId: agentsConversationChatRouteId,
     routeName: agentsConversationRouteName,
     labelKey: 'agents.mobile.tab.tasks',
     glyph: AgentsMobileTabGlyphs.messageSquare,
   ),
   AgentsMobileTabDescriptor(
-    tab: AgentsMobileTabId.inspiration,
-    routeId: agentsInspirationDiscoverRouteId,
-    routeName: agentsInspirationRouteName,
-    labelKey: 'agents.mobile.tab.inspiration',
-    glyph: AgentsMobileTabGlyphs.sparkles,
+    tab: AgentsMobileTabId.agents,
+    routeId: agentsCatalogListRouteId,
+    routeName: agentsCatalogRouteName,
+    labelKey: 'agents.mobile.tab.experts',
+    glyph: AgentsMobileTabGlyphs.bot,
   ),
   AgentsMobileTabDescriptor(
     tab: AgentsMobileTabId.creative,
@@ -80,18 +84,18 @@ const List<AgentsMobileTabDescriptor> agentsMobileTabs =
     glyph: AgentsMobileTabGlyphs.wand,
   ),
   AgentsMobileTabDescriptor(
-    tab: AgentsMobileTabId.assets,
-    routeId: agentsAssetsListRouteId,
-    routeName: agentsAssetsRouteName,
-    labelKey: 'agents.mobile.tab.assets',
-    glyph: AgentsMobileTabGlyphs.image,
+    tab: AgentsMobileTabId.discover,
+    routeId: agentsDiscoverIndexRouteId,
+    routeName: agentsDiscoverRouteName,
+    labelKey: 'agents.mobile.tab.discover',
+    glyph: AgentsMobileTabGlyphs.sparkles,
   ),
   AgentsMobileTabDescriptor(
-    tab: AgentsMobileTabId.experts,
-    routeId: agentsCatalogListRouteId,
-    routeName: agentsCatalogRouteName,
-    labelKey: 'agents.mobile.tab.experts',
-    glyph: AgentsMobileTabGlyphs.bot,
+    tab: AgentsMobileTabId.profile,
+    routeId: agentsProfileIndexRouteId,
+    routeName: agentsProfileRouteName,
+    labelKey: 'agents.mobile.tab.profile',
+    glyph: AgentsMobileTabGlyphs.userRound,
   ),
 ];
 
@@ -101,6 +105,7 @@ const List<AgentsMobileTabDescriptor> agentsMobileTabs =
 /// (`navigation.mobileProfileLinks`). The profile package renders exactly this
 /// list and the root asserts each id is a registered non-tab contribution.
 const List<String> agentsMobileProfileLinks = <String>[
+  agentsAssetsListRouteId,
   agentsMembershipCatalogRouteId,
   agentsProjectsListRouteId,
   agentsLibraryListRouteId,

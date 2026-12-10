@@ -29,6 +29,7 @@ interface DesiredCompositionSlot {
   slotKind: CompositionSlotKind;
   targetModule: CompositionTargetModule;
   targetRef: string;
+  policyJson: string;
 }
 
 /**
@@ -55,13 +56,37 @@ function memorySlot(spaceId: string): DesiredCompositionSlot {
     slotKind: "memory",
     targetModule: "memory",
     targetRef: spaceId,
+    policyJson: "{}",
   };
+}
+
+/**
+ * Builds the knowledge slot policy from the agent config.
+ *
+ * The turn runtime reads `topK` (1-32) and `minScore` (0-1) from the slot
+ * policy; the platform defaults apply when the editor leaves them unset. Values
+ * are clamped here so a stale form state cannot produce a policy the backend
+ * rejects.
+ */
+function knowledgePolicyJson(config: AgentConfig): string {
+  const policy: Record<string, number> = {};
+  if (typeof config.knowledgeTopK === "number" && Number.isFinite(config.knowledgeTopK)) {
+    policy.topK = Math.min(32, Math.max(1, Math.round(config.knowledgeTopK)));
+  }
+  if (
+    typeof config.knowledgeMinScore === "number" &&
+    Number.isFinite(config.knowledgeMinScore)
+  ) {
+    policy.minScore = Math.min(1, Math.max(0, config.knowledgeMinScore));
+  }
+  return Object.keys(policy).length > 0 ? JSON.stringify(policy) : "{}";
 }
 
 function buildDesiredCompositionSlots(
   config: AgentConfig,
   memory: AgentMemorySlotDirective,
 ): DesiredCompositionSlot[] {
+  const knowledgePolicy = knowledgePolicyJson(config);
   const slots: DesiredCompositionSlot[] = [];
 
   if (memory.kind === "set" && memory.spaceId.trim()) {
@@ -75,6 +100,7 @@ function buildDesiredCompositionSlots(
       slotKind: "knowledge",
       targetModule: "knowledgebase",
       targetRef,
+      policyJson: knowledgePolicy,
     });
   }
 
@@ -85,6 +111,7 @@ function buildDesiredCompositionSlots(
       slotKind: "skill",
       targetModule: "skills",
       targetRef,
+      policyJson: "{}",
     });
   }
 
@@ -95,6 +122,7 @@ function buildDesiredCompositionSlots(
       slotKind: "tool",
       targetModule: "tools",
       targetRef,
+      policyJson: "{}",
     });
   }
 
@@ -105,6 +133,7 @@ function buildDesiredCompositionSlots(
       slotKind: "mcp",
       targetModule: "mcp",
       targetRef,
+      policyJson: "{}",
     });
   }
 
@@ -147,13 +176,16 @@ export async function syncAgentCompositionSlots(
     if (current) {
       // The memory slot keeps its id while its target changes, so it is the one
       // kind that needs an update rather than a re-create.
-      if (current.targetRef !== slot.targetRef || !current.enabled) {
+      const knowledgePolicyChanged =
+        slot.slotKind === "knowledge" && current.policyJson !== slot.policyJson;
+      if (current.targetRef !== slot.targetRef || !current.enabled || knowledgePolicyChanged) {
         await client.ai.agents.compositionSlots.update(agentId, slot.slotId, {
           slotKind: slot.slotKind,
           targetModule: slot.targetModule,
           targetRef: slot.targetRef,
           priority: index + 1,
           enabled: true,
+          ...(slot.slotKind === "knowledge" ? { policyJson: slot.policyJson } : {}),
           requestedAt: new Date().toISOString(),
         });
       }
@@ -167,7 +199,7 @@ export async function syncAgentCompositionSlots(
       targetRef: slot.targetRef,
       priority: index + 1,
       enabled: true,
-      policyJson: "{}",
+      policyJson: slot.policyJson,
       requestedAt: new Date().toISOString(),
     });
   }

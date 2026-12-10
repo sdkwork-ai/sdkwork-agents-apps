@@ -6,12 +6,16 @@ import 'package:sdkwork_agents_flutter_mobile_automation/sdkwork_agents_flutter_
 import 'package:sdkwork_agents_flutter_mobile_canvas/sdkwork_agents_flutter_mobile_canvas.dart';
 import 'package:sdkwork_agents_flutter_mobile_commons/sdkwork_agents_flutter_mobile_commons.dart';
 import 'package:sdkwork_agents_flutter_mobile_conversation/sdkwork_agents_flutter_mobile_conversation.dart';
+import 'package:sdkwork_agents_flutter_mobile_connector/sdkwork_agents_flutter_mobile_connector.dart';
 import 'package:sdkwork_agents_flutter_mobile_creative/sdkwork_agents_flutter_mobile_creative.dart';
+import 'package:sdkwork_agents_flutter_mobile_expert/sdkwork_agents_flutter_mobile_expert.dart';
 import 'package:sdkwork_agents_flutter_mobile_inspiration/sdkwork_agents_flutter_mobile_inspiration.dart';
+import 'package:sdkwork_agents_flutter_mobile_knowledge/sdkwork_agents_flutter_mobile_knowledge.dart';
 import 'package:sdkwork_agents_flutter_mobile_library/sdkwork_agents_flutter_mobile_library.dart';
 import 'package:sdkwork_agents_flutter_mobile_membership/sdkwork_agents_flutter_mobile_membership.dart';
 import 'package:sdkwork_agents_flutter_mobile_profile/sdkwork_agents_flutter_mobile_profile.dart';
 import 'package:sdkwork_agents_flutter_mobile_projects/sdkwork_agents_flutter_mobile_projects.dart';
+import 'package:sdkwork_agents_flutter_mobile_skill/sdkwork_agents_flutter_mobile_skill.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../auth_session.dart';
@@ -30,6 +34,10 @@ import 'settings_store.dart';
 /// * automation's agent source  -> agents' catalog (self-scoped listing)
 /// * library's file source      -> the Agents app API media-asset projection
 /// * assets' source             -> the Agents app API `/ai/assets` projection
+/// * knowledge                  -> the knowledgebase app SDK (`knowledge.*`)
+/// * expert                     -> the Agents app SDK (`ai.experts.*`)
+/// * skill                      -> the skills app SDK (`skills.*`)
+/// * connector                  -> the mcp app SDK (`mcp.*`)
 /// * inspiration / creative / membership -> explicit unsupported adapters
 ///   until the Flutter SDK family exposes those transports (data honesty)
 /// * profile identity           -> the authenticated application session
@@ -46,6 +54,10 @@ class AgentsMobileServices {
     required this.assets,
     required this.canvas,
     required this.membership,
+    required this.knowledge,
+    required this.expert,
+    required this.skill,
+    required this.connector,
     required this.profileIdentity,
     required this.settingsStore,
   });
@@ -61,6 +73,10 @@ class AgentsMobileServices {
   final AgentsAssetsSource assets;
   final AgentsCanvasSource canvas;
   final AgentsMembershipSource membership;
+  final AgentsKnowledgeService knowledge;
+  final AgentsExpertService expert;
+  final AgentsSkillService skill;
+  final AgentsConnectorService connector;
   final AgentsProfileIdentitySource profileIdentity;
   final AgentsSettingsStore settingsStore;
 }
@@ -70,7 +86,7 @@ AgentsMobileServices createAgentsMobileServices(
   String localeTag = sdkworkAgentsDefaultLocaleTag,
   AgentsSettingsStore? settingsStore,
 }) {
-  final client = clients.agents;
+  final client = clients.agentsApp.agents;
   final provisioner = createAgentsAssistantProvisioner(client);
   final catalog = AgentCatalogService(client: client);
 
@@ -97,6 +113,16 @@ AgentsMobileServices createAgentsMobileServices(
     assets: createAgentsAssetSdkSource(client),
     canvas: const _CanvasPreferencesSource(),
     membership: createUnsupportedAgentsMembershipSource(),
+    knowledge: createAgentsKnowledgeService(
+      createAgentsKnowledgebaseSource(clients.discover.knowledgebase),
+    ),
+    expert: createAgentsExpertService(createAgentsExpertsSource(client)),
+    skill: createAgentsSkillService(
+      createAgentsSkillsSource(clients.discover.skills),
+    ),
+    connector: createAgentsConnectorService(
+      createAgentsMcpSource(clients.discover.mcp),
+    ),
     profileIdentity: createAgentsSessionProfileIdentitySource(
       accessToken: () => AgentsAuthSession.accessToken,
       localeTag: localeTag,

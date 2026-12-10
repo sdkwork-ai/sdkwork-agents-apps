@@ -51,6 +51,8 @@ artifacts/
 # --- 本地配置与运行时状态 ---
 *.local.toml
 config/*.local.toml
+# 构建期生成的按环境运行时配置（含本地地址，不应入库）
+**/public/runtime-env.json
 **/.runtime/
 **/.sdkwork/local/
 **/.sdkwork/secrets/

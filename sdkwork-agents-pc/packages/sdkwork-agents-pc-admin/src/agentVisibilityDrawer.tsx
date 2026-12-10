@@ -108,7 +108,7 @@ export function AgentVisibilityDrawer({
             {copy.errors.requestFailed(error)}
           </p>
         ) : null}
-        <label className="grid gap-1.5 text-sm">
+        <label className="admin-field--inline">
           <span className={LABEL_TEXT_CLASS}>{copy.table.visibility}</span>
           <select
             className={INPUT_CLASS}

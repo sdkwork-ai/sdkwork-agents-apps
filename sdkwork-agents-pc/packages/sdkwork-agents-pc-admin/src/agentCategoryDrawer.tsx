@@ -820,6 +820,7 @@ function Field({
   error,
   required = false,
   children,
+  layout = 'inline',
 }: {
   id: string;
   label: string;
@@ -827,9 +828,11 @@ function Field({
   error?: string;
   required?: boolean;
   children: ReactNode;
+  /** `inline` puts the label in a leading column; `stacked` keeps it above. */
+  layout?: 'inline' | 'stacked';
 }) {
   return (
-    <div className="grid gap-1.5">
+    <div className={layout === 'stacked' ? 'admin-field--stacked' : 'admin-field--inline'}>
       <label className="text-sm font-medium text-slate-700 dark:text-zinc-300" htmlFor={id}>
         {label}
         {required ? (

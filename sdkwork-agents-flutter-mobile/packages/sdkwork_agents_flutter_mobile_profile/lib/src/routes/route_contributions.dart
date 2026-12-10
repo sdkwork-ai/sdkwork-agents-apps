@@ -2,8 +2,9 @@ import 'package:sdkwork_agents_flutter_mobile_shell/sdkwork_agents_flutter_mobil
 
 /// Profile hub and settings route contributions.
 ///
-/// Both are stack screens: the profile hub is the mobile entry for the pages
-/// that do not fit the five-slot bottom bar, and settings is its last link.
+/// The profile hub owns the fifth bottom-bar slot (我的); it is the mobile entry
+/// for the pages that do not fit the bar. Settings is its last link and stays a
+/// nested stack screen.
 const List<AgentsRouteContribution> profileRouteContributions =
     <AgentsRouteContribution>[
   AgentsRouteContribution(
@@ -17,6 +18,8 @@ const List<AgentsRouteContribution> profileRouteContributions =
     permissionHint: 'ai.agents.read',
     flutter: AgentsFlutterRoutePlacement(
       routeName: agentsProfileRouteName,
+      tab: AgentsMobileTabId.profile,
+      rootTab: true,
     ),
   ),
   AgentsRouteContribution(

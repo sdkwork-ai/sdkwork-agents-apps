@@ -5,7 +5,7 @@ import 'package:sdkwork_agents_flutter_mobile_shell/sdkwork_agents_flutter_mobil
 /// Route ids and the tab placement are owned by the shell package so every
 /// client root declares the same identity
 /// (`APP_CLIENT_ARCHITECTURE_ALIGNMENT_SPEC.md` section 7). The chat screen owns
-/// the `tasks` bottom-bar slot; the session list is a nested screen.
+/// the 对话 (`chat`) bottom-bar slot; the session list is a nested screen.
 const List<AgentsRouteContribution> conversationRouteContributions =
     <AgentsRouteContribution>[
   AgentsRouteContribution(
@@ -19,7 +19,7 @@ const List<AgentsRouteContribution> conversationRouteContributions =
     permissionHint: 'ai.agents.read',
     flutter: AgentsFlutterRoutePlacement(
       routeName: agentsConversationRouteName,
-      tab: AgentsMobileTabId.tasks,
+      tab: AgentsMobileTabId.chat,
       rootTab: true,
     ),
   ),

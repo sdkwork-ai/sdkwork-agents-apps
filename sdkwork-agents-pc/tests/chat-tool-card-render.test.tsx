@@ -105,6 +105,43 @@ test('running video-create tool renders a localized title and media placeholder'
   assert.ok(!html.includes('viduq3'));
 });
 
+test('avatar and audio-analysis tools render localized titles instead of raw ids', async () => {
+  const i18n = await createTestI18n();
+  const avatar = renderBotMessage(
+    [
+      {
+        id: 'call-avatar',
+        name: 'mcp__generations__video.avatar',
+        status: 'running',
+        arguments: JSON.stringify({
+          prompt: '你好，介绍一下自己',
+          audioUrl: 'https://cdn.example/voice.mp3',
+        }),
+      },
+    ],
+    '',
+    i18n,
+  );
+  assert.match(avatar, /数字人对口型视频/);
+  assert.match(avatar, /视频生成中/);
+  assert.ok(!avatar.includes('mcp__generations__video.avatar'));
+
+  const transcribe = renderBotMessage(
+    [
+      {
+        id: 'call-transcribe',
+        name: 'mcp__generations__audio.transcribe',
+        status: 'completed',
+        arguments: JSON.stringify({ audioUrl: 'https://cdn.example/meeting.mp3' }),
+      },
+    ],
+    '',
+    i18n,
+  );
+  assert.match(transcribe, /语音转文字/);
+  assert.ok(!transcribe.includes('mcp__generations__audio.transcribe'));
+});
+
 test('completed tool with media renders inline media instead of raw payloads', async () => {
   const i18n = await createTestI18n();
   const html = renderBotMessage(

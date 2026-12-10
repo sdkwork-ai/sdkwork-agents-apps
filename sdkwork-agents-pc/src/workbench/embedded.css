@@ -74,28 +74,28 @@
     --ag-color-primary-pressed: #165dff;
     --ag-color-primary-subtle: #16305c;
     --ag-color-primary-on: #ffffff;
-    --ag-color-background: #0a1224;
-    --ag-color-surface: #111c33;
-    --ag-color-surface-muted: #17233d;
-    --ag-color-surface-strong: #1f2e4d;
-    --ag-color-rail: #060e1e;
+    --ag-color-background: #151517;
+    --ag-color-surface: #1b1b1e;
+    --ag-color-surface-muted: #202024;
+    --ag-color-surface-strong: #26262a;
+    --ag-color-rail: #101012;
     --ag-color-rail-active: #4080ff;
     --ag-color-rail-text: #c9d6ea;
-    --ag-color-rail-text-muted: #7f91b0;
-    --ag-color-text-primary: #eaf1fb;
-    --ag-color-text-secondary: #a9b7d0;
-    --ag-color-text-tertiary: #7f91b0;
+    --ag-color-rail-text-muted: #8a8e96;
+    --ag-color-text-primary: #f2f3f5;
+    --ag-color-text-secondary: #b4b7be;
+    --ag-color-text-tertiary: #8a8e96;
     --ag-color-success: #23c343;
     --ag-color-warning: #ff9a2e;
     --ag-color-danger: #ff7875;
     --ag-color-scrim: rgb(0 0 0 / 60%);
     --ag-color-border: transparent;
-    --ag-color-icon-default: #a9b7d0;
-    --ag-color-icon-strong: #eaf1fb;
+    --ag-color-icon-default: #b4b7be;
+    --ag-color-icon-strong: #f2f3f5;
     --ag-color-icon-active: #4080ff;
     --ag-color-icon-on-primary: #ffffff;
     --ag-color-icon-on-rail: #c9d6ea;
-    --ag-color-icon-disabled: #7f91b0;
+    --ag-color-icon-disabled: #8a8e96;
     --ag-focus-outline-color: #4080ff;
   }
 
@@ -111,6 +111,18 @@
 
 .sdkwork-agents-workbench .fixed.inset-0 {
   top: var(--sdkwork-agents-overlay-top-inset, 0px);
+}
+
+/*
+ * A host-embedded surface only gets the overlay inset through `.fixed.inset-0`
+ * above. A fixed overlay that is positioned by `top-*` instead (the creative
+ * toast) had no such rule, so it rendered against the viewport top and slid
+ * under the host navbar — unreadable at exactly the moment it reports a
+ * failure. Offset it by the same inset the host already publishes, then keep
+ * its own 1.5rem gap below it.
+ */
+.sdkwork-agents-workbench .sdkwork-agents-creative-toast {
+  top: calc(var(--sdkwork-agents-overlay-top-inset, 0px) + 1.5rem);
 }
 
 .sdkwork-agents-workbench ::-webkit-scrollbar {

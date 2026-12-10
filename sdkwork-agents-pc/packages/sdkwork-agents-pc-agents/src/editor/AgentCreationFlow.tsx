@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import {
   AgentCreationFlow as SharedAgentCreationFlow,
   type AgentCreationFlowProps as SharedAgentCreationFlowProps,
@@ -19,7 +20,7 @@ export type AgentCreationFlowProps = Omit<SharedAgentCreationFlowProps, 'service
   services?: SharedAgentCreationFlowProps['services'];
 };
 
-export function AgentCreationFlow({ services, ...props }: AgentCreationFlowProps) {
+export function AgentCreationFlow({ services, ...props }: AgentCreationFlowProps): ReactElement {
   return (
     <SharedAgentCreationFlow
       {...props}

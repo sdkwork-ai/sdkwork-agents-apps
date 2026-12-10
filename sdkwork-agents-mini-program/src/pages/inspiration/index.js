@@ -1,6 +1,10 @@
 const runtime = require("../../runtime/agents-app");
 
-/** Tab id of this page in the shared shell tab set. */
+/**
+ * Tab id this page used before the 发现 restructure. Inspiration is now a stack
+ * page reached from 发现 and 我的, so `getTabBar()` returns nothing and the tab
+ * sync below is a defensive no-op.
+ */
 const TAB_ID = "inspiration";
 
 function buildCopy() {
@@ -19,6 +23,7 @@ function buildCopy() {
     pullHint: translate("agents.inspiration.pullHint"),
     likes: translate("agents.inspiration.likes"),
     count: translate("agents.inspiration.count"),
+    back: translate("agents.mobile.nav.back"),
   };
 }
 
@@ -130,6 +135,15 @@ Page({
 
   onRetry() {
     this.loadFeed();
+  },
+
+  /** Stack page: 发现 and 我的 open it, so it carries a back affordance. */
+  onBack() {
+    if (getCurrentPages().length > 1) {
+      wx.navigateBack();
+      return;
+    }
+    wx.switchTab({ url: "/pages/discover/index" });
   },
 
   onOpenProfile() {

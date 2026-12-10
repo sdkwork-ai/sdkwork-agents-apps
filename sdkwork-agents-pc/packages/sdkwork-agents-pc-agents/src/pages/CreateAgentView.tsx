@@ -265,6 +265,10 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, hidden
 
   const [selectedVoiceIds, setSelectedVoiceIds] = useState<string[]>(DEFAULT_AGENT_CONFIG.voiceIds);
   const [selectedKnowledgeIds, setSelectedKnowledgeIds] = useState<string[]>(DEFAULT_AGENT_CONFIG.knowledgeBaseIds);
+  // Knowledge retrieval settings live in the knowledge composition slot policy;
+  // they are loaded from the slot and written back on save (see the sync below).
+  const [knowledgeTopK, setKnowledgeTopK] = useState<string>('');
+  const [knowledgeMinScore, setKnowledgeMinScore] = useState<string>('');
   const [selectedToolIds, setSelectedToolIds] = useState<string[]>(DEFAULT_AGENT_CONFIG.toolIds);
   const [selectedMcpServerKeys, setSelectedMcpServerKeys] = useState<string[]>(
     DEFAULT_AGENT_CONFIG.mcpServerKeys ?? [],
@@ -476,6 +480,8 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, hidden
       setSuggestedPrompts(DEFAULT_AGENT_SUGGESTED_PROMPTS);
       setSelectedVoiceIds(DEFAULT_AGENT_CONFIG.voiceIds);
       setSelectedKnowledgeIds(DEFAULT_AGENT_CONFIG.knowledgeBaseIds);
+      setKnowledgeTopK('');
+      setKnowledgeMinScore('');
       setSelectedToolIds(DEFAULT_AGENT_CONFIG.toolIds);
       setSelectedMcpServerKeys(DEFAULT_AGENT_CONFIG.mcpServerKeys ?? []);
       setSelectedSkillIds(DEFAULT_AGENT_CONFIG.skillIds);
@@ -530,6 +536,22 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, hidden
         setSuggestedPrompts(agent.suggestedPrompts ?? DEFAULT_AGENT_SUGGESTED_PROMPTS);
         setSelectedVoiceIds(agent.voiceIds ?? DEFAULT_AGENT_CONFIG.voiceIds);
         setSelectedKnowledgeIds(agent.knowledgeBaseIds ?? DEFAULT_AGENT_CONFIG.knowledgeBaseIds);
+        // The retrieval depth and score floor live on the knowledge slot
+        // policy, not on the agent record, so they are read separately. A slot
+        // read failure must not abort the form: the fields simply stay empty.
+        try {
+          const retrieval = await agentService.getAgentKnowledgeRetrievalSettings(agent.id);
+          if (!cancelled) {
+            setKnowledgeTopK(retrieval.topK !== undefined ? String(retrieval.topK) : '');
+            setKnowledgeMinScore(
+              retrieval.minScore !== undefined ? String(retrieval.minScore) : '',
+            );
+          }
+        } catch {
+          if (!cancelled) {
+            console.error('Failed to load agent knowledge retrieval settings');
+          }
+        }
         setSelectedToolIds(agent.toolIds ?? DEFAULT_AGENT_CONFIG.toolIds);
     setSelectedMcpServerKeys(agent.mcpServerKeys ?? []);
         setSelectedSkillIds(agent.skillIds ?? DEFAULT_AGENT_CONFIG.skillIds);
@@ -570,6 +592,17 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, hidden
     avatarPreviewUrl || (!avatar.startsWith('drive://') ? avatar : '') || DEFAULT_AGENT_AVATAR
   );
 
+  const parseOptionalNumber = (value: string): number | undefined => {
+    const trimmed = value.trim();
+    if (!trimmed) {
+      return undefined;
+    }
+    const parsed = Number(trimmed);
+    return Number.isFinite(parsed) ? parsed : undefined;
+  };
+  const knowledgeTopKValue = parseOptionalNumber(knowledgeTopK);
+  const knowledgeMinScoreValue = parseOptionalNumber(knowledgeMinScore);
+
   const buildCurrentAgentConfig = (agentId?: string, memorySpaceId?: string): AgentConfig => ({
     ...(agentId ? { id: agentId } : {}),
     name,
@@ -578,6 +611,10 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, hidden
     type: agentType,
     systemPrompt: prompt,
     knowledgeBaseIds: selectedKnowledgeIds,
+    ...(knowledgeTopKValue !== undefined ? { knowledgeTopK: knowledgeTopKValue } : {}),
+    ...(knowledgeMinScoreValue !== undefined
+      ? { knowledgeMinScore: knowledgeMinScoreValue }
+      : {}),
     welcomeMessage,
     debugMode,
     jsonMode,
@@ -1049,6 +1086,36 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, hidden
               emptyText="暂无私有数据挂载。配置知识库可提供垂直领域经验。"
               hidden={hiddenCapabilitySet.has('knowledgebase')}
             />
+            {!hiddenCapabilitySet.has('knowledgebase') && (
+              <div className="flex flex-wrap items-center gap-4 px-1 text-xs text-slate-500 dark:text-gray-400">
+                <label className="flex items-center gap-2">
+                  检索条数
+                  <input
+                    type="number"
+                    min={1}
+                    max={32}
+                    step={1}
+                    value={knowledgeTopK}
+                    onChange={(event) => setKnowledgeTopK(event.target.value)}
+                    placeholder="默认 6"
+                    className="w-20 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 outline-none focus:border-purple-400 dark:border-white/10 dark:bg-slate-900 dark:text-gray-200"
+                  />
+                </label>
+                <label className="flex items-center gap-2">
+                  最低相关度
+                  <input
+                    type="number"
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={knowledgeMinScore}
+                    onChange={(event) => setKnowledgeMinScore(event.target.value)}
+                    placeholder="不限"
+                    className="w-20 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 outline-none focus:border-purple-400 dark:border-white/10 dark:bg-slate-900 dark:text-gray-200"
+                  />
+                </label>
+              </div>
+            )}
 
             {/* Extended Capabilities: Plugins & Skills */}
             <AccordionSection

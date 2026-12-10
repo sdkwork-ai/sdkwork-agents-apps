@@ -23,6 +23,8 @@ export const agentsSettingsIndexEnUs = {
   "agents.settings.cache.clear": "Clear local cache",
   "agents.settings.cache.cleared": "Local cache cleared.",
   "agents.settings.signOut": "Sign out",
+  "agents.settings.signOut.section": "Session",
+  "agents.settings.signOut.section.description": "The signed-in session on this device",
   "agents.settings.signOut.confirm": "Sign out of the current account?",
   "agents.settings.signOut.action": "Sign out",
   "agents.settings.cancel": "Cancel",

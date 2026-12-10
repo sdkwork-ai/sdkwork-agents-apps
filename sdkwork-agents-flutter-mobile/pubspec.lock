@@ -152,6 +152,13 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "1.0.0"
+  knowledgebase_app_sdk:
+    dependency: "direct main"
+    description:
+      path: "../../../sdkwork-knowledgebase/sdks/sdkwork-knowledgebase-app-sdk/sdkwork-knowledgebase-app-sdk-flutter/generated/server-openapi"
+      relative: true
+    source: path
+    version: "1.0.0"
   leak_tracker:
     dependency: transitive
     description:
@@ -184,6 +191,14 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "5.1.1"
+  listen:
+    dependency: transitive
+    description:
+      name: listen
+      sha256: "47501a08016a43fcad79252439d723f50f14f88fa7bfd8a177e0a417e5c9e1f2"
+      url: "https://pub.flutter-io.cn"
+    source: hosted
+    version: "1.0.1"
   logging:
     dependency: transitive
     description:
@@ -338,6 +353,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  sdkwork_agents_flutter_mobile_connector:
+    dependency: "direct main"
+    description:
+      path: "packages/sdkwork_agents_flutter_mobile_connector"
+      relative: true
+    source: path
+    version: "0.1.0"
   sdkwork_agents_flutter_mobile_conversation:
     dependency: "direct main"
     description:
@@ -359,10 +381,24 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  sdkwork_agents_flutter_mobile_expert:
+    dependency: "direct main"
+    description:
+      path: "packages/sdkwork_agents_flutter_mobile_expert"
+      relative: true
+    source: path
+    version: "0.1.0"
   sdkwork_agents_flutter_mobile_inspiration:
     dependency: "direct main"
     description:
       path: "packages/sdkwork_agents_flutter_mobile_inspiration"
+      relative: true
+    source: path
+    version: "0.1.0"
+  sdkwork_agents_flutter_mobile_knowledge:
+    dependency: "direct main"
+    description:
+      path: "packages/sdkwork_agents_flutter_mobile_knowledge"
       relative: true
     source: path
     version: "0.1.0"
@@ -401,6 +437,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  sdkwork_agents_flutter_mobile_skill:
+    dependency: "direct main"
+    description:
+      path: "packages/sdkwork_agents_flutter_mobile_skill"
+      relative: true
+    source: path
+    version: "0.1.0"
   sdkwork_common_flutter:
     dependency: "direct overridden"
     description:
@@ -408,6 +451,20 @@ packages:
       relative: true
     source: path
     version: "1.1.0"
+  sdkwork_mcp_app_sdk_generated_flutter:
+    dependency: "direct main"
+    description:
+      path: "../../../sdkwork-mcp/sdks/sdkwork-mcp-app-sdk/sdkwork-mcp-app-sdk-flutter/generated/server-openapi"
+      relative: true
+    source: path
+    version: "0.1.0"
+  sdkwork_settings_flutter:
+    dependency: "direct main"
+    description:
+      path: "../../../sdkwork-appbase/packages/mobile-flutter/system/sdkwork_settings_flutter"
+      relative: true
+    source: path
+    version: "0.1.0"
   shared_preferences:
     dependency: "direct main"
     description:
@@ -464,6 +521,13 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "2.4.1"
+  skills_app_sdk:
+    dependency: "direct main"
+    description:
+      path: "../../../sdkwork-skills/sdks/sdkwork-skills-app-sdk/sdkwork-skills-app-sdk-flutter/generated/server-openapi"
+      relative: true
+    source: path
+    version: "1.0.0"
   sky_engine:
     dependency: transitive
     description: flutter
@@ -513,10 +577,10 @@ packages:
     dependency: transitive
     description:
       name: test_api
-      sha256: "2a122cbe059f8b610d3a5415f42e255b6c17b1f21eee1d960f31080237fb4f11"
+      sha256: "0a10344e901e5b2e63819567951cb6a06673ed6b84f40462188ff5a0c41f371f"
       url: "https://pub.flutter-io.cn"
     source: hosted
-    version: "0.7.12"
+    version: "0.7.14"
   typed_data:
     dependency: transitive
     description:

@@ -1,15 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:sdkwork_settings_flutter/sdkwork_settings_flutter.dart';
 import 'package:sdkwork_agents_flutter_mobile_agents/sdkwork_agents_flutter_mobile_agents.dart';
 import 'package:sdkwork_agents_flutter_mobile_assets/sdkwork_agents_flutter_mobile_assets.dart';
 import 'package:sdkwork_agents_flutter_mobile_automation/sdkwork_agents_flutter_mobile_automation.dart';
 import 'package:sdkwork_agents_flutter_mobile_canvas/sdkwork_agents_flutter_mobile_canvas.dart';
+import 'package:sdkwork_agents_flutter_mobile_connector/sdkwork_agents_flutter_mobile_connector.dart';
 import 'package:sdkwork_agents_flutter_mobile_conversation/sdkwork_agents_flutter_mobile_conversation.dart';
+import 'package:sdkwork_agents_flutter_mobile_expert/sdkwork_agents_flutter_mobile_expert.dart';
+import 'package:sdkwork_agents_flutter_mobile_knowledge/sdkwork_agents_flutter_mobile_knowledge.dart';
 import 'package:sdkwork_agents_flutter_mobile_library/sdkwork_agents_flutter_mobile_library.dart';
 import 'package:sdkwork_agents_flutter_mobile_membership/sdkwork_agents_flutter_mobile_membership.dart';
 import 'package:sdkwork_agents_flutter_mobile_profile/sdkwork_agents_flutter_mobile_profile.dart';
 import 'package:sdkwork_agents_flutter_mobile_projects/sdkwork_agents_flutter_mobile_projects.dart';
+import 'package:sdkwork_agents_flutter_mobile_skill/sdkwork_agents_flutter_mobile_skill.dart';
 
+import '../bootstrap/chat_entry.dart';
 import '../bootstrap/profile_usage.dart';
+import '../bootstrap/platform_settings.dart';
 import '../bootstrap/runtime.dart';
 import 'app_routes.dart';
 import 'controller_host.dart';
@@ -30,7 +37,8 @@ class AgentsProfilePage extends StatelessWidget {
     return AgentsControllerHost<AgentsProfileController>(
       create: () => AgentsProfileController(
         source: runtime.services.profileIdentity,
-        loadUsage: () => loadAgentsProfileUsage(runtime.sdkClients.agents),
+        loadUsage: () =>
+            loadAgentsProfileUsage(runtime.sdkClients.agentsApp.agents),
         localeTag: runtime.localeTag,
       ),
       load: (AgentsProfileController controller) => controller.load(),
@@ -47,34 +55,60 @@ class AgentsProfilePage extends StatelessWidget {
   }
 }
 
-class AgentsSettingsPage extends StatelessWidget {
+class AgentsSettingsPage extends StatefulWidget {
   const AgentsSettingsPage({required this.runtime, super.key});
 
   final AgentsMobileRuntime runtime;
 
   @override
+  State<AgentsSettingsPage> createState() => _AgentsSettingsPageState();
+}
+
+class _AgentsSettingsPageState extends State<AgentsSettingsPage> {
+  late final SdkworkSettingsController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    // One platform controller per app: bootstrap already loaded the persisted
+    // values, so the screen renders the platform state directly.
+    _controller = agentsPlatformSettings();
+    _controller.addListener(_syncTheme);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncTheme());
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_syncTheme);
+    super.dispose();
+  }
+
+  /// Applies the platform `appearance.theme` value to the app theme root.
+  void _syncTheme() {
+    if (!mounted) return;
+    final value = _controller.values[agentsPlatformSettingsThemeId];
+    final theme = value is String ? value : 'system';
+    AgentsThemeScope.of(
+      context,
+    ).setSettingsTheme(AgentsSettingsTheme.fromWire(theme));
+  }
+
   Widget build(BuildContext context) {
-    return AgentsControllerHost<AgentsSettingsController>(
-      create: () => AgentsSettingsController(
-        store: runtime.services.settingsStore,
-        localeTag: runtime.localeTag,
-      ),
-      load: (AgentsSettingsController controller) => controller.load(),
-      build: (AgentsSettingsController controller) => AgentsSettingsScreen(
-        state: controller.state,
-        onLanguageChanged: controller.updateLanguage,
-        onThemeChanged: (AgentsSettingsTheme theme) {
-          controller.updateTheme(theme);
-          AgentsThemeScope.of(context).setSettingsTheme(theme);
-        },
-        onNotificationsChanged: controller.updateNotifications,
-        onAutoplayChanged: controller.updateAutoplay,
-        onSave: controller.save,
-        onRetry: controller.load,
-        onNavigateBack: () => Navigator.of(context).pop(),
-        backTooltip: agentsBackTooltip(runtime),
-        translate: controller.translate,
-      ),
+    return SdkworkSettingsScreen(
+      controller: _controller,
+      strings: agentsPlatformSettingsStrings(widget.runtime.localeTag),
+      platform: SdkworkSettingsPlatform.flutter,
+      onBack: () => Navigator.of(context).pop(),
+      onAction:
+          (
+            String settingId,
+            SdkworkSettingDefinition setting,
+            SdkworkSettingsSlotContext context,
+          ) {
+            if (settingId == 'advanced.reset') {
+              _controller.reset();
+            }
+          },
     );
   }
 }
@@ -310,6 +344,136 @@ class AgentsConversationHistoryPage extends StatelessWidget {
             translate: controller.translate,
             onClose: () => Navigator.of(context).pop(),
           ),
+    );
+  }
+}
+
+/// 知识库 discovery page (`app.agents.knowledge.browse`).
+class AgentsKnowledgePage extends StatelessWidget {
+  const AgentsKnowledgePage({required this.runtime, super.key});
+
+  final AgentsMobileRuntime runtime;
+
+  @override
+  Widget build(BuildContext context) {
+    return AgentsControllerHost<AgentsKnowledgeController>(
+      create: () => AgentsKnowledgeController(
+        service: runtime.services.knowledge,
+        localeTag: runtime.localeTag,
+      ),
+      load: (AgentsKnowledgeController controller) => controller.load(),
+      build: (AgentsKnowledgeController controller) => AgentsKnowledgeScreen(
+        state: controller.state,
+        items: controller.visibleItems,
+        translate: controller.translate,
+        onQueryChanged: controller.updateQuery,
+        onRefresh: controller.load,
+        onLoadMore: controller.loadMore,
+        onToggleSubscription: controller.toggleSubscription,
+        onNavigateBack: () => Navigator.of(context).pop(),
+        backTooltip: agentsBackTooltip(runtime),
+      ),
+    );
+  }
+}
+
+/// 专家 discovery page (`app.agents.expert.browse`).
+///
+/// 开始对话 records the expert's existing agent id and returns to the shell,
+/// which switches to the 对话 tab with that agent bound.
+class AgentsExpertPage extends StatelessWidget {
+  const AgentsExpertPage({required this.runtime, super.key});
+
+  final AgentsMobileRuntime runtime;
+
+  @override
+  Widget build(BuildContext context) {
+    return AgentsControllerHost<AgentsExpertController>(
+      create: () => AgentsExpertController(
+        service: runtime.services.expert,
+        localeTag: runtime.localeTag,
+      ),
+      load: (AgentsExpertController controller) => controller.loadInitial(),
+      build: (AgentsExpertController controller) => AgentsExpertScreen(
+        state: controller.state,
+        translate: controller.translate,
+        labelFor: controller.labelFor,
+        descriptionFor: controller.descriptionFor,
+        divisionLabelFor: controller.divisionLabelFor,
+        onQueryChanged: controller.updateQuery,
+        onDivisionSelected: controller.selectDivision,
+        onRefresh: controller.load,
+        onLoadMore: controller.loadMore,
+        loadDetail: controller.loadDetail,
+        onStartChat: (AgentsExpertCard card) {
+          runtime.chatEntry.startChat(
+            AgentsChatTarget(
+              agentId: card.agentId,
+              title: controller.labelFor(card),
+            ),
+          );
+          Navigator.of(context).pop();
+        },
+        onNavigateBack: () => Navigator.of(context).pop(),
+        backTooltip: agentsBackTooltip(runtime),
+      ),
+    );
+  }
+}
+
+/// 技能 discovery page (`app.agents.skill.browse`). Read-only.
+class AgentsSkillPage extends StatelessWidget {
+  const AgentsSkillPage({required this.runtime, super.key});
+
+  final AgentsMobileRuntime runtime;
+
+  @override
+  Widget build(BuildContext context) {
+    return AgentsControllerHost<AgentsSkillController>(
+      create: () => AgentsSkillController(
+        service: runtime.services.skill,
+        localeTag: runtime.localeTag,
+      ),
+      load: (AgentsSkillController controller) => controller.loadInitial(),
+      build: (AgentsSkillController controller) => AgentsSkillScreen(
+        state: controller.state,
+        translate: controller.translate,
+        onQueryChanged: controller.updateQuery,
+        onCategorySelected: controller.selectCategory,
+        onRefresh: controller.load,
+        onLoadMore: controller.loadMore,
+        onNavigateBack: () => Navigator.of(context).pop(),
+        backTooltip: agentsBackTooltip(runtime),
+      ),
+    );
+  }
+}
+
+/// 连接器 discovery page (`app.agents.connector.browse`). Read-only.
+class AgentsConnectorPage extends StatelessWidget {
+  const AgentsConnectorPage({required this.runtime, super.key});
+
+  final AgentsMobileRuntime runtime;
+
+  @override
+  Widget build(BuildContext context) {
+    return AgentsControllerHost<AgentsConnectorController>(
+      create: () => AgentsConnectorController(
+        service: runtime.services.connector,
+        localeTag: runtime.localeTag,
+      ),
+      load: (AgentsConnectorController controller) => controller.loadInitial(),
+      build: (AgentsConnectorController controller) => AgentsConnectorScreen(
+        state: controller.state,
+        translate: controller.translate,
+        onQueryChanged: controller.updateQuery,
+        onCategorySelected: controller.selectCategory,
+        onRefresh: controller.load,
+        onLoadMore: controller.loadMore,
+        loadDetail: controller.loadDetail,
+        onNavigateBack: () => Navigator.of(context).pop(),
+        backTooltip: agentsBackTooltip(runtime),
+      ),
     );
   }
 }

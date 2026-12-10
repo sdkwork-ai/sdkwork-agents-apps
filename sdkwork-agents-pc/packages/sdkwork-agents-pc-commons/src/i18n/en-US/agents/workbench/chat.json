@@ -83,5 +83,6 @@
     "requiredFields": "Vendor, base URL, API key and model are required.",
     "cancel": "Cancel",
     "close": "Close"
-  }
+  },
+  "toolApproval": { "title": "Tool call needs your approval", "approve": "Approve and continue", "deny": "Deny", "approved": "Approved. Send a message to continue.", "denied": "The tool call was denied.", "failed": "Approval failed. Please try again.", "continuePrompt": "Continue" }
 }

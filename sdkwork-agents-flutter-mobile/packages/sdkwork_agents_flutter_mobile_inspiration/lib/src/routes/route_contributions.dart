@@ -2,8 +2,9 @@ import 'package:sdkwork_agents_flutter_mobile_shell/sdkwork_agents_flutter_mobil
 
 /// Inspiration route contribution.
 ///
-/// 灵感 is the second bottom-bar slot in the mobile navigation contract
-/// (`specs/client-page-parity.spec.json`).
+/// 灵感 is reached from the 发现 hub, not from the bottom bar: the bar keeps one
+/// slot for the hub itself (`specs/client-page-parity.spec.json`
+/// `navigation.mobileBottomTabs`).
 const List<AgentsRouteContribution> inspirationRouteContributions =
     <AgentsRouteContribution>[
   AgentsRouteContribution(
@@ -15,10 +16,8 @@ const List<AgentsRouteContribution> inspirationRouteContributions =
     titleKey: 'agents.mobile.tab.inspiration',
     auth: 'required',
     permissionHint: 'ai.agents.read',
-    flutter: AgentsFlutterRoutePlacement(
+    flutter: const AgentsFlutterRoutePlacement(
       routeName: agentsInspirationRouteName,
-      tab: AgentsMobileTabId.inspiration,
-      rootTab: true,
     ),
   ),
 ];

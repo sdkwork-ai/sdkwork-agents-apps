@@ -4,6 +4,11 @@
   "private": true,
   "license": "SEE LICENSE IN ../../../../../LICENSE",
   "type": "module",
+  "sdkwork": {
+    "workspace": "sdkwork-agents",
+    "surface": "shared",
+    "architecture": "pc-react"
+  },
   "description": "SDKWork Agents reusable agent authoring surface (creation flow, basic information, package upload) shared by the app and admin surfaces through host-injected transports.",
   "main": "./src/index.ts",
   "module": "./src/index.ts",

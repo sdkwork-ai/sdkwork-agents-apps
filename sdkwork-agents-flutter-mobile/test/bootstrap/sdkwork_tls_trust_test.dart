@@ -32,19 +32,21 @@ void main() {
       expect(config.allowsUntrustedCertificate, isTrue);
     });
 
-    test('release builds are strict even when the environment asks otherwise',
-        () {
-      final config = SdkworkTlsTrustConfig.fromEnvironment(
-        isReleaseMode: true,
-        environment: const <String, String>{
-          'SDKWORK_TLS_TRUST_MODE': 'insecure-dev',
-          'SDKWORK_TLS_TRUST_HOSTS': 'api-dev.sdkwork.com',
-        },
-      );
-      expect(config.mode, SdkworkTlsTrustMode.strict);
-      expect(config.allowsUntrustedCertificate, isFalse);
-      expect(config.warnings, isNotEmpty);
-    });
+    test(
+      'release builds are strict even when the environment asks otherwise',
+      () {
+        final config = SdkworkTlsTrustConfig.fromEnvironment(
+          isReleaseMode: true,
+          environment: const <String, String>{
+            'SDKWORK_TLS_TRUST_MODE': 'insecure-dev',
+            'SDKWORK_TLS_TRUST_HOSTS': 'api-dev.sdkwork.com',
+          },
+        );
+        expect(config.mode, SdkworkTlsTrustMode.strict);
+        expect(config.allowsUntrustedCertificate, isFalse);
+        expect(config.warnings, isNotEmpty);
+      },
+    );
 
     test('strict mode is honoured in debug builds', () {
       final config = SdkworkTlsTrustConfig.fromEnvironment(
@@ -138,8 +140,10 @@ void main() {
       SdkworkTlsTrust.install(config);
       expect(SdkworkTlsTrust.installed, same(config));
       expect(HttpOverrides.current, isNotNull);
-      expect(SdkworkTlsTrust.installed!.isHostAllowed('api-dev.sdkwork.com'),
-          isTrue);
+      expect(
+        SdkworkTlsTrust.installed!.isHostAllowed('api-dev.sdkwork.com'),
+        isTrue,
+      );
     });
   });
 }

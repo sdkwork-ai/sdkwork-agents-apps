@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart' show ThemeMode;
 import 'package:sdkwork_agents_flutter_mobile_commons/sdkwork_agents_flutter_mobile_commons.dart';
-import 'package:sdkwork_agents_flutter_mobile_profile/sdkwork_agents_flutter_mobile_profile.dart';
 import 'package:sdkwork_agents_flutter_mobile_shell/sdkwork_agents_flutter_mobile_shell.dart';
 
 import 'host_adapters.dart';
+import 'chat_entry.dart';
 import 'iam_runtime.dart';
+import 'platform_settings.dart';
 import 'routes.dart';
 import 'sdk_clients.dart';
 import 'services.dart';
@@ -16,6 +17,7 @@ class AgentsMobileRuntime {
     required this.services,
     required this.routes,
     required this.adapters,
+    required this.chatEntry,
     required this.localeTag,
     required this.tabs,
     this.themeMode = ThemeMode.system,
@@ -25,6 +27,10 @@ class AgentsMobileRuntime {
   final AgentsMobileServices services;
   final AgentsMobileRoutes routes;
   final AgentsHostAdapters adapters;
+
+  /// Conversation hand-off recorded by the 发现 expert surface and consumed by
+  /// the 对话 tab host.
+  final AgentsChatEntryController chatEntry;
 
   /// Persisted appearance choice, resolved before the first frame so a saved
   /// dark or light preference never flashes the other theme.
@@ -43,17 +49,12 @@ Future<AgentsMobileRuntime> bootstrap({String? localeTag}) async {
   final adapters = registerHostAdapters();
   final sdkClients = createSdkClients();
   final settingsStore = createSharedPreferencesAgentsSettingsStore();
-  // A language chosen in Settings takes effect on the next launch. Reading it
-  // during bootstrap keeps locale selection in the composition root instead of
-  // letting a capability package resolve the platform locale itself.
-  AgentsSettings? persistedSettings;
-  try {
-    persistedSettings = await settingsStore.load();
-  } catch (_) {
-    persistedSettings = null;
-  }
+  // The platform settings center owns the persisted appearance and language
+  // values; the composition root only applies them
+  // (`APP_IDENTITY_SETTINGS_COMPOSITION_SPEC.md` section 3).
+  final platformSettings = await loadAgentsPlatformSettings();
   final resolvedLocaleTag = resolveSdkworkAgentsLocaleTag(
-    localeTag ?? persistedSettings?.language.tag ?? adapters.localeTag,
+    localeTag ?? agentsPlatformLocaleTag(adapters.localeTag, platformSettings),
   );
   final services = createAgentsMobileServices(
     sdkClients,
@@ -66,8 +67,9 @@ Future<AgentsMobileRuntime> bootstrap({String? localeTag}) async {
     services: services,
     routes: routes,
     adapters: adapters,
+    chatEntry: AgentsChatEntryController(),
     localeTag: resolvedLocaleTag,
     tabs: routes.tabs,
-    themeMode: resolveTechBlueThemeMode(persistedSettings?.theme.wireValue),
+    themeMode: agentsPlatformThemeMode(platformSettings),
   );
 }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/tech_blue_theme.dart';
 import 'mobile_app_bar.dart';
 import 'screen_states.dart';
+import 'unavailable_state.dart';
 
 /// Domain-neutral list-tab scaffold for the Agents Flutter mobile root.
 ///
@@ -32,6 +33,9 @@ class SdkworkAgentsListTabScaffold extends StatelessWidget {
     this.onRefresh,
     this.onRetry,
     this.retryLabel,
+    this.unavailableHeadline,
+    this.unavailableHint,
+    this.unavailableRetryLabel,
     this.trailingActions = const <Widget>[],
     this.onLeadingPressed,
     this.leadingIcon,
@@ -68,6 +72,12 @@ class SdkworkAgentsListTabScaffold extends StatelessWidget {
   final VoidCallback? onRetry;
   final String? retryLabel;
 
+  /// Copy for [SdkworkAgentsScreenStatus.unavailable]; falls back to the empty
+  /// state copy when omitted.
+  final String? unavailableHeadline;
+  final String? unavailableHint;
+  final String? unavailableRetryLabel;
+
   final List<Widget> trailingActions;
   final VoidCallback? onLeadingPressed;
   final IconData? leadingIcon;
@@ -80,26 +90,45 @@ class SdkworkAgentsListTabScaffold extends StatelessWidget {
     final headerWidget = header;
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final TechBlueThemeColors colors = techBlueThemeColors(context);
-    final list = status == SdkworkAgentsScreenStatus.ready
-        ? ListView.separated(
-            padding: const EdgeInsets.only(bottom: 24),
-            itemCount: itemCount,
-            separatorBuilder: (_, __) => const SizedBox(height: 4),
-            itemBuilder: itemBuilder,
-          )
-        : status == SdkworkAgentsScreenStatus.loading
-            ? const Center(child: CircularProgressIndicator())
-            : SdkworkAgentsEmptyState(
-                headline: status == SdkworkAgentsScreenStatus.error
-                    ? statusMessage
-                    : emptyHeadline,
-                hint: status == SdkworkAgentsScreenStatus.error
-                    ? null
-                    : emptyHint,
-                glyph: emptyGlyph,
-                onRetry: onRetry,
-                retryLabel: retryLabel,
-              );
+    final Widget list;
+    switch (status) {
+      case SdkworkAgentsScreenStatus.ready:
+        list = ListView.separated(
+          padding: const EdgeInsets.only(bottom: 24),
+          itemCount: itemCount,
+          separatorBuilder: (_, __) => const SizedBox(height: 4),
+          itemBuilder: itemBuilder,
+        );
+        break;
+      case SdkworkAgentsScreenStatus.loading:
+        list = const Center(child: CircularProgressIndicator());
+        break;
+      case SdkworkAgentsScreenStatus.unavailable:
+        list = SdkworkAgentsUnavailableState(
+          headline: unavailableHeadline ?? emptyHeadline,
+          hint: unavailableHint ?? emptyHint ?? '',
+          retryLabel: unavailableRetryLabel ?? retryLabel ?? '',
+          onRetry: onRetry,
+        );
+        break;
+      case SdkworkAgentsScreenStatus.error:
+        list = SdkworkAgentsEmptyState(
+          headline: statusMessage,
+          glyph: emptyGlyph,
+          onRetry: onRetry,
+          retryLabel: retryLabel,
+        );
+        break;
+      case SdkworkAgentsScreenStatus.empty:
+        list = SdkworkAgentsEmptyState(
+          headline: emptyHeadline,
+          hint: emptyHint,
+          glyph: emptyGlyph,
+          onRetry: onRetry,
+          retryLabel: retryLabel,
+        );
+        break;
+    }
 
     final body = Column(
       children: <Widget>[
@@ -108,7 +137,7 @@ class SdkworkAgentsListTabScaffold extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(
               SdkworkAgentsFlutterTokens.spacingMd,
-              SdkworkAgentsFlutterTokens.spacingSm,
+              SdkworkAgentsFlutterTokens.spacingMd,
               SdkworkAgentsFlutterTokens.spacingMd,
               0,
             ),

@@ -60,16 +60,25 @@ abstract class AgentsConversationService {
   /// Resolves the runtime model id used when the caller supplies none.
   Future<String> resolveDefaultModel({String? preferred});
 
-  Future<List<AgentsConversationSession>> listSessions();
+  /// [agentId] scopes the transcript to an existing agent (for example an
+  /// expert launched from 发现); `null` uses the built-in assistant.
+  Future<List<AgentsConversationSession>> listSessions({String? agentId});
 
-  Future<AgentsConversationSession> createSession(String title);
+  Future<AgentsConversationSession> createSession(
+    String title, {
+    String? agentId,
+  });
 
-  Future<void> renameSession(String sessionId, String title);
+  Future<void> renameSession(
+    String sessionId,
+    String title, {
+    String? agentId,
+  });
 
-  Future<void> deleteSession(String sessionId);
+  Future<void> deleteSession(String sessionId, {String? agentId});
 
   Future<AgentsConversationMessagePage> listMessages(String sessionId,
-      {String? cursor});
+      {String? cursor, String? agentId});
 
   /// Streams one turn; deltas arrive through [handlers].
   Future<AgentsConversationTurnResult> streamTurn(
@@ -132,8 +141,19 @@ AgentsConversationService createAgentsConversationService(
     return resolved;
   }
 
-  Future<AgentsConversationSession> createSession(String title) async {
-    final agentId = await resolveAgentId();
+  Future<String> resolveTargetAgent(String? agentId) async {
+    final requested = agentId?.trim() ?? '';
+    if (requested.isNotEmpty) {
+      return requested;
+    }
+    return resolveAgentId();
+  }
+
+  Future<AgentsConversationSession> createSession(
+    String title, {
+    String? agentId,
+  }) async {
+    final targetAgentId = await resolveTargetAgent(agentId);
     final normalizedTitle = title.trim().isEmpty ? 'New chat' : title.trim();
     final payload = <String, dynamic>{
       'sessionKind': 'assistant',
@@ -141,9 +161,9 @@ AgentsConversationService createAgentsConversationService(
       'title': normalizedTitle,
     };
     final response = await client.ai.agentsSessionsCreate(
-      agentId,
+      targetAgentId,
       CreateAgentSessionRequest(
-        agentId: agentId,
+        agentId: targetAgentId,
         sessionKind: 'assistant',
         entrySurface: agentsConversationEntrySurface,
         title: normalizedTitle,
@@ -225,7 +245,7 @@ AgentsConversationService createAgentsConversationService(
   return _AgentsConversationServiceImpl(
     client: client,
     resolveDefaultModel: resolveDefaultModel,
-    resolveAgentId: resolveAgentId,
+    resolveTargetAgent: resolveTargetAgent,
     createSession: createSession,
     dispatchRichEvent: dispatchRichEvent,
   );
@@ -235,17 +255,22 @@ class _AgentsConversationServiceImpl implements AgentsConversationService {
   _AgentsConversationServiceImpl({
     required this.client,
     required Future<String> Function({String? preferred}) resolveDefaultModel,
-    required this.resolveAgentId,
-    required Future<AgentsConversationSession> Function(String title)
-        createSession,
+    required this.resolveTargetAgent,
+    required Future<AgentsConversationSession> Function(
+      String title, {
+      String? agentId,
+    }) createSession,
     required this.dispatchRichEvent,
   })  : _resolveDefaultModel = resolveDefaultModel,
         _createSession = createSession;
 
   final SdkworkAppClient client;
   final Future<String> Function({String? preferred}) _resolveDefaultModel;
-  final Future<String> Function({String? model}) resolveAgentId;
-  final Future<AgentsConversationSession> Function(String title) _createSession;
+  final Future<String> Function(String? agentId) resolveTargetAgent;
+  final Future<AgentsConversationSession> Function(
+    String title, {
+    String? agentId,
+  }) _createSession;
   final void Function(AgentTurnRuntimeEvent?, AgentsConversationStreamHandlers)
       dispatchRichEvent;
 
@@ -254,14 +279,18 @@ class _AgentsConversationServiceImpl implements AgentsConversationService {
       _resolveDefaultModel(preferred: preferred);
 
   @override
-  Future<AgentsConversationSession> createSession(String title) =>
-      _createSession(title);
+  Future<AgentsConversationSession> createSession(
+    String title, {
+    String? agentId,
+  }) =>
+      _createSession(title, agentId: agentId);
 
   @override
-  Future<List<AgentsConversationSession>> listSessions() async {
-    final agentId = await resolveAgentId();
-    final response = await client.ai
-        .agentsSessionsList(agentId, null, agentsConversationSessionPageSize);
+  Future<List<AgentsConversationSession>> listSessions(
+      {String? agentId}) async {
+    final targetAgentId = await resolveTargetAgent(agentId);
+    final response = await client.ai.agentsSessionsList(
+        targetAgentId, null, agentsConversationSessionPageSize);
     final sessions = <AgentsConversationSession>[];
     for (final record in sdkworkAgentsPageItems(response?.data)) {
       final mapped = mapAgentsConversationSession(record);
@@ -277,29 +306,34 @@ class _AgentsConversationServiceImpl implements AgentsConversationService {
   }
 
   @override
-  Future<void> renameSession(String sessionId, String title) async {
-    final agentId = await resolveAgentId();
+  Future<void> renameSession(
+    String sessionId,
+    String title, {
+    String? agentId,
+  }) async {
+    final targetAgentId = await resolveTargetAgent(agentId);
     await client.ai.agentsSessionsUpdate(
-      agentId,
+      targetAgentId,
       sessionId,
       AppUpdateAgentSessionRequest(title: title),
     );
   }
 
   @override
-  Future<void> deleteSession(String sessionId) async {
-    final agentId = await resolveAgentId();
-    await client.ai.agentsSessionsDelete(agentId, sessionId);
+  Future<void> deleteSession(String sessionId, {String? agentId}) async {
+    final targetAgentId = await resolveTargetAgent(agentId);
+    await client.ai.agentsSessionsDelete(targetAgentId, sessionId);
   }
 
   @override
   Future<AgentsConversationMessagePage> listMessages(
     String sessionId, {
     String? cursor,
+    String? agentId,
   }) async {
-    final agentId = await resolveAgentId();
+    final targetAgentId = await resolveTargetAgent(agentId);
     final response = await client.ai.agentsSessionItemsList(
-      agentId,
+      targetAgentId,
       sessionId,
       cursor,
       agentsConversationSessionItemPageSize,
@@ -322,7 +356,7 @@ class _AgentsConversationServiceImpl implements AgentsConversationService {
     AgentsConversationTurnInput input,
     AgentsConversationStreamHandlers handlers,
   ) async {
-    final agentId = await resolveAgentId();
+    final agentId = await resolveTargetAgent(input.agentId);
     final requestId = generateSecureHexId(prefix: 'flutter-turn');
     final runtimeModel = await resolveDefaultModel(preferred: input.model);
     const contentType = 'text/plain';

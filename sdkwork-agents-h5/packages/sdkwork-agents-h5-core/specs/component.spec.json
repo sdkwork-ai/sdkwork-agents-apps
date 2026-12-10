@@ -111,6 +111,24 @@
           "manifestRef": "../../../../../sdkwork-voice/specs/iam.module.manifest.json",
           "inheritPermissions": true,
           "inheritRoles": true
+        },
+        {
+          "moduleId": "membership",
+          "manifestRef": "../../../../../sdkwork-membership/specs/iam.module.manifest.json",
+          "inheritPermissions": true,
+          "inheritRoles": true
+        },
+        {
+          "moduleId": "feeds",
+          "manifestRef": "../../../../../sdkwork-feeds/specs/iam.module.manifest.json",
+          "inheritPermissions": true,
+          "inheritRoles": true
+        },
+        {
+          "moduleId": "order",
+          "manifestRef": "../../../../../sdkwork-order/specs/iam.module.manifest.json",
+          "inheritPermissions": true,
+          "inheritRoles": true
         }
       ],
       "bootstrapAccessTokenScope": {

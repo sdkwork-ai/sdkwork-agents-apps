@@ -5,10 +5,14 @@ export {
 } from './runtime';
 export {
   configureAgentsWorkbenchNavigation,
-  readAgentsWorkbenchNavigation,
-  subscribeAgentsWorkbenchNavigation,
-  type AgentsWorkbenchNavigationLocation,
+  getAgentsWorkbenchNavigation,
+  navigateWorkbenchTab,
+  resolveWorkbenchLocationFromUrl,
+  resolveWorkbenchTabFromLocation,
   type AgentsWorkbenchNavigationPort,
+  type WorkbenchLocation,
+  type WorkbenchLocationResolver,
+  type WorkbenchTabLocationResolver,
 } from './navigation';
 export type { ChatBalancePort } from '@sdkwork/agents-pc-chat';
 export {

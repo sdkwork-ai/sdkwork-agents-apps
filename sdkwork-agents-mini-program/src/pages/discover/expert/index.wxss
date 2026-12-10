@@ -1,0 +1,46 @@
+/* Expert card: emoji leads the title so the catalog stays scannable. */
+.expert-emoji {
+  margin-right: 12rpx;
+  font-size: 34rpx;
+}
+
+.expert-card .card-row {
+  align-items: center;
+}
+
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 8rpx;
+}
+
+.tag-pill {
+  margin: 0 12rpx 8rpx 0;
+  padding: 4rpx 16rpx;
+  border-radius: var(--radius-pill);
+  background: var(--muted);
+  color: var(--text-muted);
+  font-size: 22rpx;
+}
+
+.expert-more {
+  margin: 16rpx 0 32rpx;
+}
+
+.expert-persona {
+  margin-top: 24rpx;
+  padding: 20rpx 24rpx;
+  border-radius: var(--radius-md);
+  background: var(--muted);
+}
+
+.expert-persona-text {
+  max-height: 480rpx;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+
+.expert-start {
+  margin-top: 24rpx;
+}

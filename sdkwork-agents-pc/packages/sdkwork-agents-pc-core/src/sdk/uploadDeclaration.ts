@@ -137,9 +137,28 @@ export const AGENTS_CATEGORY_ICON_UPLOAD = {
   uploadProfileCode: "image",
 } as const satisfies AgentsUploadDeclarationEntry;
 
+/**
+ * Catalog cover and screenshot images for the managed expert catalog.
+ *
+ * The admin console uploads a single cover and an ordered screenshot list per
+ * agent; both share this slot so the declaration stays one business resource
+ * type instead of duplicating a per-field scene.
+ */
+export const AGENTS_CATALOG_IMAGE_UPLOAD = {
+  appResourceIdKind: AGENTS_APP_RESOURCE_ID_KIND,
+  appResourceType: "agent.catalog_image",
+  purpose:
+    "Managed agent catalog cover and ordered preview screenshots shown in the expert catalog.",
+  retention: AGENTS_RETENTION,
+  scene: "agent-catalog-image",
+  source: AGENTS_UPLOAD_SOURCE,
+  uploadProfileCode: "image",
+} as const satisfies AgentsUploadDeclarationEntry;
+
 /** Every declared upload purpose for this application. */export const AGENTS_UPLOAD_DECLARATIONS: readonly AgentsUploadDeclarationEntry[] = [
   AGENTS_AVATAR_UPLOAD,
   AGENTS_CATEGORY_ICON_UPLOAD,
+  AGENTS_CATALOG_IMAGE_UPLOAD,
   AGENTS_SESSION_ATTACHMENT_UPLOAD,
   AGENTS_SESSION_IMAGE_UPLOAD,
   AGENTS_SESSION_VIDEO_UPLOAD,

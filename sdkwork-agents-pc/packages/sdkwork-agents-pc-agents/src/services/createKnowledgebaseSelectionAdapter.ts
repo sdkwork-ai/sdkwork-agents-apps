@@ -1,5 +1,5 @@
 import type {
-  KnowledgeMarketCatalogItem,
+  KnowledgeSpace,
   SdkworkKnowledgebaseAppClient,
 } from "@sdkwork/agents-pc-core/sdk/knowledgebaseAppSdkClient";
 import {
@@ -11,15 +11,21 @@ import {
 import type { KnowledgeBasesPage, KnowledgeSelectionAdapter } from "./knowledgeSelectionAdapter";
 import type { KnowledgeBase } from "./KnowledgeSelectionService";
 
-function mapMarketListingToKnowledgeBase(item: KnowledgeMarketCatalogItem): KnowledgeBase {
+/**
+ * Maps one App API knowledge space to the agent editor's selection model.
+ *
+ * The space id is the binding the Agents composition slot ultimately needs
+ * (`kb.space.<spaceId>`), so it is preserved verbatim; market listings are not
+ * spaces and must never be used as a slot target.
+ */
+function mapSpaceToKnowledgeBase(space: KnowledgeSpace): KnowledgeBase {
   return {
-    id: `knowledge.market.${item.id}`,
-    name: item.title,
-    description: item.description,
-    type: item.isSubscribed ? "team" : "all",
-    documentCount: item.documentsCount,
-    logo: item.icon,
-    count: item.documentsCount,
+    id: space.id,
+    name: space.name,
+    description: space.description ?? "",
+    type: "personal",
+    documentCount: 0,
+    count: 0,
   };
 }
 
@@ -28,13 +34,14 @@ export function createKnowledgebaseSelectionAdapter(
 ): KnowledgeSelectionAdapter {
   return {
     async getBasesPage(params?: { cursor?: string; pageSize?: number }): Promise<KnowledgeBasesPage> {
-      const response = await client.knowledge.market.listings.list({
+      const response = await client.knowledge.spaces.list({
         cursor: params?.cursor,
         pageSize: params?.pageSize ?? DEFAULT_LIST_PAGE_SIZE,
       });
       const pageInfo = extractCursorPageInfo(response);
-      const items = extractListItems(response)
-        .map((item) => mapMarketListingToKnowledgeBase(item as KnowledgeMarketCatalogItem));
+      const items = extractListItems(response).map((item) =>
+        mapSpaceToKnowledgeBase(item as KnowledgeSpace),
+      );
       return {
         items,
         hasMore: pageInfo.hasMore,

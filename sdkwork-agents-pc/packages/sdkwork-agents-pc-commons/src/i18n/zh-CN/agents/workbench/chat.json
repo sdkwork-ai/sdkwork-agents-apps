@@ -83,5 +83,6 @@
     "requiredFields": "供应商、Base URL、API Key 与模型均为必填项。",
     "cancel": "取消",
     "close": "关闭"
-  }
+  },
+  "toolApproval": { "title": "工具调用需要你的批准", "approve": "批准并继续", "deny": "拒绝", "approved": "已批准，发送一条消息即可继续。", "denied": "已拒绝该工具调用。", "failed": "审批操作失败，请稍后重试。", "continuePrompt": "继续" }
 }

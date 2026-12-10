@@ -1,53 +1,45 @@
 const runtime = require("../../runtime/agents-app");
 
-const LANGUAGES = ["zh-CN", "en-US"];
-const THEMES = ["system", "light", "dark"];
+function translate(key) {
+  return runtime.translateAgentsMpShellText(key);
+}
 
 function buildCopy() {
-  const translate = runtime.translateAgentsMpShellText;
   return {
     title: translate("agents.settings.title"),
-    back: translate("agents.mobile.nav.back"),
-    languageTitle: translate("agents.settings.language.title"),
-    themeTitle: translate("agents.settings.theme.title"),
+    back: translate("agents.settings.back"),
+    search: translate("agents.settings.search"),
+    save: translate("agents.settings.save"),
+    discard: translate("agents.settings.discard"),
     saved: translate("agents.settings.saved"),
-    localNote: translate("agents.settings.localNote"),
-    languageZh: translate("agents.settings.language.zh"),
-    languageEn: translate("agents.settings.language.en"),
-    themeSystem: translate("agents.settings.theme.system"),
-    themeLight: translate("agents.settings.theme.light"),
-    themeDark: translate("agents.settings.theme.dark"),
   };
 }
 
-function buildLanguages() {
-  return LANGUAGES.map((id) => ({
-    id,
-    label: runtime.translateAgentsMpShellText(
-      id === "zh-CN" ? "agents.settings.language.zh" : "agents.settings.language.en",
-    ),
-  }));
+function buildMessageOverrides() {
+  return {
+    "agents.settings.session": translate("agents.settings.session"),
+    "agents.settings.session.description": translate("agents.settings.session.description"),
+    "agents.settings.signOut": translate("agents.settings.signOut"),
+  };
 }
 
-function buildThemes() {
-  return THEMES.map((id) => ({
-    id,
-    label: runtime.translateAgentsMpShellText(
-      id === "system"
-        ? "agents.settings.theme.system"
-        : id === "light"
-          ? "agents.settings.theme.light"
-          : "agents.settings.theme.dark",
-    ),
-  }));
+function readInsets() {
+  const insets = runtime.getAgentsMpWindowInsets();
+  return {
+    statusBarHeight: insets.statusBarHeight,
+    headerHeight: insets.headerHeight,
+    bottomInset: insets.safeAreaBottom,
+  };
 }
 
 /**
- * Settings surface (`app.agents.settings.index`).
+ * 设置中心 (`app.agents.settings.index`).
  *
- * Both preferences are device-level: they are written with `wx.setStorageSync`
- * through the shell's storage adapter and re-applied on launch, so the choice
- * survives a restart. Nothing is sent to a server.
+ * Platform-owned composition: the appbase settings runtime owns the catalog,
+ * values, validation, and storage keys, and the platform WeChat binding projects
+ * state and forwards intents. This page only renders the projection, forwards
+ * events, and performs application commands
+ * (`APP_IDENTITY_SETTINGS_COMPOSITION_SPEC.md` section 3).
  */
 Page({
   data: {
@@ -55,84 +47,156 @@ Page({
     statusBarHeight: 24,
     headerHeight: 68,
     bottomInset: 0,
-    locale: "zh-CN",
-    theme: "system",
     themeClass: "",
-    languages: [],
-    themes: [],
+    status: "idle",
+    view: "list",
+    navigation: [],
+    activeSection: null,
+    query: "",
+    dirtyCount: 0,
+    savebarVisible: false,
+    readOnly: false,
   },
 
   onLoad() {
-    const insets = runtime.getAgentsMpWindowInsets();
-    const storedLocale = runtime.readAgentsMpStoredString(runtime.AGENTS_MP_LOCALE_STORAGE_KEY);
-    const storedTheme = runtime.readAgentsMpStoredString(runtime.AGENTS_MP_THEME_STORAGE_KEY);
-    const locale = storedLocale === "en-US" || storedLocale === "zh-CN" ? storedLocale : "zh-CN";
-    const theme =
-      storedTheme === "light" || storedTheme === "dark" || storedTheme === "system"
-        ? storedTheme
-        : "system";
-    const resolved = runtime.applyAgentsMpTheme(theme);
-    this.setData({
-      t: buildCopy(),
-      statusBarHeight: insets.statusBarHeight,
-      headerHeight: insets.headerHeight,
-      bottomInset: insets.safeAreaBottom,
-      locale,
-      theme,
-      themeClass: resolved === "dark" ? "theme-dark" : "",
-      languages: buildLanguages(),
-      themes: buildThemes(),
+    this.copy = buildCopy();
+    this.catalog = runtime.createAgentsMpSettingsCatalog();
+    this.settingsRuntime = runtime.createAgentsMpSettingsRuntime(
+      runtime.createAgentsMpSettingsStorage({
+        getStorageSync: (key) => wx.getStorageSync(key),
+        setStorageSync: (key, value) => wx.setStorageSync(key, value),
+        removeStorageSync: (key) => wx.removeStorageSync(key),
+      }),
+    );
+    this.binding = runtime.createAgentsMpSettingsBinding(this.settingsRuntime, {
+      catalog: this.catalog,
+      locale: runtime.getAgentsMpShellLocale(),
+      messageOverrides: buildMessageOverrides(),
     });
+    this.setData({ ...readInsets(), t: this.copy });
+    this.binding.attach((model) => this.applyModel(model));
+    void this.settingsRuntime
+      .load()
+      .then(() => {
+        this.applyShellPreferences();
+        this.applyModel(this.binding.getData());
+      })
+      .catch(() => {
+        this.applyModel(this.binding.getData());
+      });
+  },
+
+  onUnload() {
+    this.binding?.detach();
+    this.settingsRuntime?.destroy();
   },
 
   onShow() {
-    this.setData({
-      t: buildCopy(),
-      languages: buildLanguages(),
-      themes: buildThemes(),
-      // Re-sync in case the stored preference changed while this page was hidden.
-      themeClass: runtime.resolveAgentsMpThemeClass(),
-    });
+    this.copy = buildCopy();
+    this.setData({ t: this.copy, themeClass: runtime.resolveAgentsMpThemeClass() });
   },
 
-  onLanguageTap(event) {
-    const locale = event.currentTarget.dataset.locale;
-    if (locale !== "zh-CN" && locale !== "en-US") {
-      return;
-    }
-    if (locale === this.data.locale) {
-      return;
-    }
-    runtime.writeAgentsMpStoredString(runtime.AGENTS_MP_LOCALE_STORAGE_KEY, locale);
-    runtime.applyAgentsMpLocale(locale);
-    this.setData({
-      locale,
-      t: buildCopy(),
-      languages: buildLanguages(),
-      themes: buildThemes(),
-    });
-    wx.showToast({ title: buildCopy().saved, icon: "none" });
-  },
-
-  onThemeTap(event) {
-    const theme = event.currentTarget.dataset.theme;
-    if (theme !== "light" && theme !== "dark" && theme !== "system") {
-      return;
-    }
-    if (theme === this.data.theme) {
-      return;
-    }
-    runtime.writeAgentsMpStoredString(runtime.AGENTS_MP_THEME_STORAGE_KEY, theme);
+  applyShellPreferences() {
+    const { theme, locale } = runtime.readAgentsMpSettingsShellValues(this.settingsRuntime);
     const resolved = runtime.applyAgentsMpTheme(theme);
-    this.setData({ theme, themeClass: resolved === "dark" ? "theme-dark" : "" });
-    wx.showToast({ title: this.data.t.saved, icon: "none" });
+    runtime.applyAgentsMpLocale(locale);
+    this.setData({ themeClass: resolved === "dark" ? "theme-dark" : "" });
+  },
+
+  applyModel(model) {
+    this.setData({
+      status: model.status,
+      view: model.view,
+      navigation: model.navigation,
+      activeSection: model.activeSection,
+      query: model.query,
+      dirtyCount: model.dirtyCount,
+      savebarVisible: model.savebarVisible,
+      readOnly: model.readOnly,
+    });
+  },
+
+  onSearch(event) {
+    this.binding.onSearch(event.detail.value);
+  },
+
+  onSelectSection(event) {
+    this.binding.onSelectSection(event.currentTarget.dataset.sectionId);
+  },
+
+  onToggle(event) {
+    this.binding.onToggle(event.currentTarget.dataset.settingId, Boolean(event.detail.value));
+    this.onPreferenceChanged();
+  },
+
+  onPickOption(event) {
+    const settingId = event.currentTarget.dataset.settingId;
+    const row = this.findRow(settingId);
+    const option = row && row.options ? row.options[Number(event.detail.value)] : undefined;
+    if (!option) return;
+    this.binding.onChoice(settingId, option.value);
+    this.onPreferenceChanged();
+  },
+
+  onSliderChange(event) {
+    this.binding.onInput(event.currentTarget.dataset.settingId, event.detail.value);
+  },
+
+  onActionTap(event) {
+    const settingId = event.currentTarget.dataset.settingId;
+    this.handleAction(settingId);
+  },
+
+  handleAction(settingId) {
+    switch (settingId) {
+      case "session.sign-out":
+        this.settingsRuntime.save().finally(() => {
+          runtime.clearAgentsMpSessionTokens();
+          wx.reLaunch({ url: "/pages/conversation/index" });
+        });
+        return;
+      case "storage.clear-cache":
+        wx.clearStorageSync();
+        wx.showToast({ title: this.copy.saved, icon: "none" });
+        return;
+      case "advanced.reset":
+        void this.settingsRuntime.reset();
+        return;
+      default:
+        return;
+    }
+  },
+
+  onPreferenceChanged() {
+    this.applyShellPreferences();
+    this.setData({ t: buildCopy() });
+  },
+
+  onSave() {
+    void this.settingsRuntime.save().then(() => {
+      this.applyShellPreferences();
+      wx.showToast({ title: this.copy.saved, icon: "none" });
+    });
+  },
+
+  onDiscard() {
+    this.binding.onDiscard();
   },
 
   onBack() {
+    if (this.data.view === "detail") {
+      this.binding.onBack();
+      return;
+    }
     if (getCurrentPages().length > 1) {
       wx.navigateBack();
       return;
     }
     wx.switchTab({ url: "/pages/conversation/index" });
+  },
+
+  findRow(settingId) {
+    const rows = this.data.activeSection ? this.data.activeSection.rows : [];
+    return rows.find((row) => row.settingId === settingId) || null;
   },
 });

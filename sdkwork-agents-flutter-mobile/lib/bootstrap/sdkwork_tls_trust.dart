@@ -194,20 +194,23 @@ class SdkworkTlsTrustConfig {
 
   /// One-line description used by startup diagnostics.
   String describe() {
-    final hosts =
-        allowedHosts.isEmpty ? '<any-host>' : allowedHosts.join('|');
+    final hosts = allowedHosts.isEmpty ? '<any-host>' : allowedHosts.join('|');
     return 'mode=${mode.name} release=$isReleaseMode hosts=$hosts '
         'extraCa=${extraCaPem == null ? 'none' : 'configured'} source=$modeSource';
   }
 
-  static const String _compiledTrustMode =
-      String.fromEnvironment('SDKWORK_TLS_TRUST_MODE');
-  static const String _compiledTrustHosts =
-      String.fromEnvironment('SDKWORK_TLS_TRUST_HOSTS');
-  static const String _compiledTrustCaPem =
-      String.fromEnvironment('SDKWORK_TLS_TRUST_CA_PEM');
-  static const String _compiledTrustCaFile =
-      String.fromEnvironment('SDKWORK_TLS_TRUST_CA_FILE');
+  static const String _compiledTrustMode = String.fromEnvironment(
+    'SDKWORK_TLS_TRUST_MODE',
+  );
+  static const String _compiledTrustHosts = String.fromEnvironment(
+    'SDKWORK_TLS_TRUST_HOSTS',
+  );
+  static const String _compiledTrustCaPem = String.fromEnvironment(
+    'SDKWORK_TLS_TRUST_CA_PEM',
+  );
+  static const String _compiledTrustCaFile = String.fromEnvironment(
+    'SDKWORK_TLS_TRUST_CA_FILE',
+  );
 }
 
 /// Installs the process-wide HTTPS trust policy.
@@ -241,7 +244,9 @@ abstract final class SdkworkTlsTrust {
   ///
   /// Kept Flutter-free so the application entrypoint only needs one line and
   /// one relative import.
-  static SdkworkTlsTrustConfig installForApp({Map<String, String>? environment}) {
+  static SdkworkTlsTrustConfig installForApp({
+    Map<String, String>? environment,
+  }) {
     return installFromEnvironment(
       isReleaseMode: const bool.fromEnvironment('dart.vm.product'),
       environment: environment,
@@ -277,19 +282,19 @@ abstract final class SdkworkTlsTrust {
     }
     client.badCertificateCallback =
         (X509Certificate certificate, String host, int port) {
-      if (!config.isHostAllowed(host)) {
-        _log(
-          'rejected untrusted certificate for $host:$port '
-          '(host is not in SDKWORK_TLS_TRUST_HOSTS).',
-        );
-        return false;
-      }
-      _log(
-        'accepted untrusted certificate for $host:$port '
-        '(subject="${certificate.subject}", issuer="${certificate.issuer}").',
-      );
-      return true;
-    };
+          if (!config.isHostAllowed(host)) {
+            _log(
+              'rejected untrusted certificate for $host:$port '
+              '(host is not in SDKWORK_TLS_TRUST_HOSTS).',
+            );
+            return false;
+          }
+          _log(
+            'accepted untrusted certificate for $host:$port '
+            '(subject="${certificate.subject}", issuer="${certificate.issuer}").',
+          );
+          return true;
+        };
     return client;
   }
 
@@ -304,7 +309,8 @@ abstract final class SdkworkTlsTrust {
   }) {
     final pem = config.extraCaPem;
     if (pem == null) {
-      return _securityContext ??= baseContext ?? SecurityContext(withTrustedRoots: true);
+      return _securityContext ??=
+          baseContext ?? SecurityContext(withTrustedRoots: true);
     }
     if (baseContext != null) {
       baseContext.setTrustedCertificatesBytes(utf8.encode(pem));
@@ -332,8 +338,10 @@ class _SdkworkTlsHttpOverrides extends HttpOverrides {
 
   @override
   HttpClient createHttpClient(SecurityContext? context) {
-    final securityContext =
-        SdkworkTlsTrust.buildSecurityContext(_config, baseContext: context);
+    final securityContext = SdkworkTlsTrust.buildSecurityContext(
+      _config,
+      baseContext: context,
+    );
     final client = super.createHttpClient(securityContext);
     return SdkworkTlsTrust.configureClient(client, _config);
   }

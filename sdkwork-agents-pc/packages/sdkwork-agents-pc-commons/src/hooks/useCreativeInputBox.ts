@@ -1,4 +1,12 @@
-import { useState, useRef, useEffect, useMemo } from 'react';
+import {
+  useState,
+  useRef,
+  useEffect,
+  useMemo,
+  type Dispatch,
+  type RefObject,
+  type SetStateAction,
+} from 'react';
 
 import {
   readAccountScopedItem,
@@ -14,8 +22,12 @@ import {
   supportedVideoResolutions,
   supportedVideoSettingsModes,
   useCreativeModelCatalog,
+  type CreativeModelDefinition,
+  type CreativeModelDuration,
+  type CreativeModelVoiceOption,
   type CreativeVideoSettingsMode,
 } from '../creative-model-catalog';
+import type { AgentLlmModel } from '../creative-model-catalog/agentLlmModels';
 import { useAgentLlmModels } from './useAgentLlmModels';
 import { imageDimensionsFor } from '../components/creative/imageDimensions';
 
@@ -51,12 +63,159 @@ export interface CreativeInputSettings {
   imageHeight?: number;
 }
 
+export type CreativeInputBoxPlacement = 'top' | 'bottom';
+export type CreativeInputBoxVideoSettingsMode = 'all_around' | 'first_last' | 'smart_multi';
+export type CreativeInputBoxAgentModelTab = 'llm' | 'image' | 'video';
+
+export interface CreativeInputBoxState {
+  input: string;
+  setInput: Dispatch<SetStateAction<string>>;
+  creationType: string;
+  setCreationType: Dispatch<SetStateAction<string>>;
+  imageModels: CreativeModelDefinition[];
+  videoModels: CreativeModelDefinition[];
+  musicModels: CreativeModelDefinition[];
+  voiceModels: CreativeModelDefinition[];
+  soundEffectsModels: CreativeModelDefinition[];
+  avatarModels: CreativeModelDefinition[];
+  actionModels: CreativeModelDefinition[];
+  selectedImageModel: string;
+  setSelectedImageModel: (modelId: string) => void;
+  selectedVideoModel: string;
+  setSelectedVideoModel: (modelId: string) => void;
+  selectedMusicModel: string;
+  setSelectedMusicModel: (modelId: string) => void;
+  selectedVoiceModel: string;
+  setSelectedVoiceModel: (modelId: string) => void;
+  selectedSfxModel: string;
+  setSelectedSfxModel: (modelId: string) => void;
+  selectedAvatarModel: string;
+  setSelectedAvatarModel: (modelId: string) => void;
+  selectedActionModel: string;
+  setSelectedActionModel: (modelId: string) => void;
+  isCreationMenuOpen: boolean;
+  setIsCreationMenuOpen: Dispatch<SetStateAction<boolean>>;
+  isModelMenuOpen: boolean;
+  setIsModelMenuOpen: Dispatch<SetStateAction<boolean>>;
+  isVideoSettingsOpen: boolean;
+  setIsVideoSettingsOpen: Dispatch<SetStateAction<boolean>>;
+  isMusicSettingsOpen: boolean;
+  setIsMusicSettingsOpen: Dispatch<SetStateAction<boolean>>;
+  isVoiceSettingsOpen: boolean;
+  setIsVoiceSettingsOpen: Dispatch<SetStateAction<boolean>>;
+  isSfxSettingsOpen: boolean;
+  setIsSfxSettingsOpen: Dispatch<SetStateAction<boolean>>;
+  isImageSettingsOpen: boolean;
+  setIsImageSettingsOpen: Dispatch<SetStateAction<boolean>>;
+  creationMenuPlacement: CreativeInputBoxPlacement;
+  modelMenuPlacement: CreativeInputBoxPlacement;
+  videoSettingsPlacement: CreativeInputBoxPlacement;
+  musicSettingsPlacement: CreativeInputBoxPlacement;
+  voiceSettingsPlacement: CreativeInputBoxPlacement;
+  sfxSettingsPlacement: CreativeInputBoxPlacement;
+  imageSettingsPlacement: CreativeInputBoxPlacement;
+  videoSettingsMode: CreativeInputBoxVideoSettingsMode;
+  setVideoSettingsMode: Dispatch<SetStateAction<CreativeInputBoxVideoSettingsMode>>;
+  videoRatio: string;
+  setVideoRatio: Dispatch<SetStateAction<string>>;
+  videoResolution: string;
+  setVideoResolution: Dispatch<SetStateAction<string>>;
+  videoDuration: number;
+  setVideoDuration: Dispatch<SetStateAction<number>>;
+  videoSettingsModeOptions: CreativeVideoSettingsMode[] | undefined;
+  videoAspectRatioOptions: string[] | undefined;
+  videoResolutionOptions: string[] | undefined;
+  videoGenerationMode: string | undefined;
+  videoOutputAudio: boolean | undefined;
+  videoDurationRange: CreativeModelDuration | null;
+  videoAudio: boolean;
+  setVideoAudio: Dispatch<SetStateAction<boolean>>;
+  imageAspectRatioOptions: string[] | undefined;
+  imageResolutionOptions: readonly string[] | undefined;
+  imageMaxCount: number;
+  imageCustomSize: boolean | undefined;
+  musicDurationRange: CreativeModelDuration | null;
+  musicSmartDurationAllowed: boolean;
+  voiceOptions: readonly CreativeModelVoiceOption[] | undefined;
+  imageRatio: string;
+  setImageRatio: Dispatch<SetStateAction<string>>;
+  imageResolution: string;
+  setImageResolution: Dispatch<SetStateAction<string>>;
+  imageWidth: number;
+  setImageWidth: Dispatch<SetStateAction<number>>;
+  imageHeight: number;
+  setImageHeight: Dispatch<SetStateAction<number>>;
+  imageCount: number;
+  setImageCount: Dispatch<SetStateAction<number>>;
+  imageAspectRatioLocked: boolean;
+  setImageAspectRatioLocked: Dispatch<SetStateAction<boolean>>;
+  musicSmartDuration: boolean;
+  setMusicSmartDuration: Dispatch<SetStateAction<boolean>>;
+  musicDuration: number;
+  setMusicDuration: Dispatch<SetStateAction<number>>;
+  sfxDuration: number;
+  setSfxDuration: Dispatch<SetStateAction<number>>;
+  sfxLoop: boolean;
+  setSfxLoop: Dispatch<SetStateAction<boolean>>;
+  sfxDurationRange: CreativeModelDuration | null;
+  sfxSupportsLoop: boolean;
+  selectedVoice: string;
+  setSelectedVoice: Dispatch<SetStateAction<string>>;
+  activeVoiceCategory: string;
+  setActiveVoiceCategory: Dispatch<SetStateAction<string>>;
+  playingVoiceId: string | null;
+  setPlayingVoiceId: Dispatch<SetStateAction<string | null>>;
+  agentModelTab: CreativeInputBoxAgentModelTab;
+  setAgentModelTab: Dispatch<SetStateAction<CreativeInputBoxAgentModelTab>>;
+  agentAutoMatch: boolean;
+  setAgentAutoMatch: Dispatch<SetStateAction<boolean>>;
+  agentSelectedModels: string[];
+  setAgentSelectedModels: Dispatch<SetStateAction<string[]>>;
+  agentLlmModels: AgentLlmModel[];
+  agentLlmModelsLoading: boolean;
+  agentLlmModelId: string | undefined;
+  setAgentLlmModelId: (modelId: string) => void;
+  textareaRef: RefObject<HTMLTextAreaElement | null>;
+  creationWrapperRef: RefObject<HTMLDivElement | null>;
+  modelWrapperRef: RefObject<HTMLDivElement | null>;
+  videoSettingsRef: RefObject<HTMLDivElement | null>;
+  musicSettingsRef: RefObject<HTMLDivElement | null>;
+  voiceSettingsRef: RefObject<HTMLDivElement | null>;
+  sfxSettingsRef: RefObject<HTMLDivElement | null>;
+  imageSettingsRef: RefObject<HTMLDivElement | null>;
+  creationDropdownRef: RefObject<HTMLDivElement | null>;
+  modelDropdownRef: RefObject<HTMLDivElement | null>;
+  videoSettingsDropdownRef: RefObject<HTMLDivElement | null>;
+  musicSettingsDropdownRef: RefObject<HTMLDivElement | null>;
+  voiceSettingsDropdownRef: RefObject<HTMLDivElement | null>;
+  sfxSettingsDropdownRef: RefObject<HTMLDivElement | null>;
+  imageSettingsDropdownRef: RefObject<HTMLDivElement | null>;
+  toggleCreationMenu: () => void;
+  toggleModelMenu: () => void;
+  toggleVideoSettings: () => void;
+  toggleMusicSettings: () => void;
+  toggleVoiceSettings: () => void;
+  toggleSfxSettings: () => void;
+  toggleImageSettings: () => void;
+  uploadedImages: string[];
+  setUploadedImages: Dispatch<SetStateAction<string[]>>;
+  isVideo: boolean;
+  isImage: boolean;
+  isAgent: boolean;
+  isMusic: boolean;
+  isVoice: boolean;
+  isSfx: boolean;
+  isDigitalHuman: boolean;
+  isAction: boolean;
+  selectedModelId: string;
+}
+
 export function useCreativeInputBox(
   defaultValue: string = '', 
   initialMode?: string, 
   initialSettings?: CreativeInputSettings, 
   onSettingsChange?: (settings: any) => void
-) {
+): CreativeInputBoxState {
   const [input, setInput] = useState(() => {
     if (defaultValue) return defaultValue;
     return readAccountScopedItem(CREATIVE_INPUT_DRAFT_KEY) ?? '';

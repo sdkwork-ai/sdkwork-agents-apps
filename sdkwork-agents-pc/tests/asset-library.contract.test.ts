@@ -102,3 +102,25 @@ test('children libraries render distinct loading, error, and empty states', () =
   assert.match(speakerView, /LibraryErrorState/u);
   assert.match(speakerView, /cloneMode/u);
 });
+
+test('library controls live in one header toolbar', () => {
+  const header = read('components/AssetsHeader.tsx');
+  assert.match(header, /type="search"/u);
+  assert.match(header, /formatAssetsCount/u);
+  assert.match(header, /action\.onClick/u);
+  // Refresh sits between the count and the create action, so the action is the
+  // rightmost control and the filter is its left neighbor.
+  assert.ok(
+    header.indexOf('onRefresh') < header.indexOf('action.onClick'),
+    'the create action renders after refresh',
+  );
+
+  const view = read('AssetsView.tsx');
+  assert.match(view, /onCountChange/u);
+  assert.match(view, /CloneVoiceDialog/u);
+  assert.match(view, /EntityEditorDialog/u);
+
+  for (const path of ['views/LibraryView.tsx', 'views/SpeakerLibraryView.tsx']) {
+    assert.doesNotMatch(read(path), /<h2/u, `${path} renders its own heading`);
+  }
+});

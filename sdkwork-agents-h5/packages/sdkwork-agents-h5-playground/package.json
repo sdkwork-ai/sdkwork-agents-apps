@@ -11,8 +11,8 @@
     }
   },
   "dependencies": {
-    "@sdkwork/agents-app-sdk": "workspace:*",
     "@sdkwork/agents-h5-agents": "workspace:*",
+    "@sdkwork/agents-h5-core": "workspace:*",
     "@sdkwork/agents-h5-conversation": "workspace:*",
     "react": "catalog:"
   },

@@ -3,6 +3,7 @@ export const WORKBENCH_TABS = [
   'inspiration',
   'creative',
   'assets',
+  'discover',
   'canvas',
   'agents',
 ] as const;

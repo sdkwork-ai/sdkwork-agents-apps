@@ -23,6 +23,11 @@ export const AGENTS_PAGE_IDS = {
   creativeStudio: 'app.agents.creative.studio',
   assetsList: 'app.agents.assets.list',
   assetsDetail: 'app.agents.assets.detail',
+  discoverIndex: 'app.agents.discover.index',
+  knowledgeBrowse: 'app.agents.knowledge.browse',
+  expertBrowse: 'app.agents.expert.browse',
+  skillBrowse: 'app.agents.skill.browse',
+  connectorBrowse: 'app.agents.connector.browse',
   canvasBoard: 'app.agents.canvas.board',
   membershipCatalog: 'app.agents.membership.catalog',
   profileIndex: 'app.agents.profile.index',
@@ -41,6 +46,7 @@ export const WORKBENCH_PAGE_BY_TAB: Record<WorkbenchTab, AgentsPageId> = {
   inspiration: AGENTS_PAGE_IDS.inspirationDiscover,
   creative: AGENTS_PAGE_IDS.creativeStudio,
   assets: AGENTS_PAGE_IDS.assetsList,
+  discover: AGENTS_PAGE_IDS.discoverIndex,
   canvas: AGENTS_PAGE_IDS.canvasBoard,
 };
 

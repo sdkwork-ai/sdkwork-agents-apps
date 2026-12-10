@@ -71,11 +71,12 @@ class SdkworkAgentsFlutterTokens {
   // one (`specs/client-theme.spec.json` -> `dark`).
   // ---------------------------------------------------------------------------
 
-  static const int darkBackground = 0xFF0A1224;
-  static const int darkSurface = 0xFF111C33;
-  static const int darkSurfaceMuted = 0xFF17233D;
-  static const int darkSurfaceStrong = 0xFF1F2E4D;
-  static const int darkRail = 0xFF060E1E;
+  /// Neutral near-black canvas (`THEME_DARKMODE_SPEC.md` section 2.2).
+  static const int darkBackground = 0xFF151517;
+  static const int darkSurface = 0xFF1B1B1E;
+  static const int darkSurfaceMuted = 0xFF202024;
+  static const int darkSurfaceStrong = 0xFF26262A;
+  static const int darkRail = 0xFF101012;
 
   static const int darkPrimary = 0xFF4080FF;
   static const int darkPrimaryHover = 0xFF6AA0FF;
@@ -83,9 +84,9 @@ class SdkworkAgentsFlutterTokens {
   static const int darkPrimarySubtle = 0xFF16305C;
   static const int darkPrimaryOn = 0xFFFFFFFF;
 
-  static const int darkText = 0xFFEAF1FB;
-  static const int darkTextSecondary = 0xFFA9B7D0;
-  static const int darkTextTertiary = 0xFF7F91B0;
+  static const int darkText = 0xFFF2F3F5;
+  static const int darkTextSecondary = 0xFFB4B7BE;
+  static const int darkTextTertiary = 0xFF8A8E96;
 
   static const int darkSuccess = 0xFF23C343;
   static const int darkWarning = 0xFFFF9A2E;
@@ -95,8 +96,8 @@ class SdkworkAgentsFlutterTokens {
   static const int darkScrim = 0x99000000;
 
   static const int darkBorder = 0x00000000;
-  static const int darkOutline = 0xFF7F91B0;
-  static const int darkOutlineVariant = 0xFF24344F;
+  static const int darkOutline = 0xFF8A8E96;
+  static const int darkOutlineVariant = 0xFF2C2C30;
 
   // ---------------------------------------------------------------------------
   // Icon semantics (`iconColors` in the spec). Values are duplicated as named

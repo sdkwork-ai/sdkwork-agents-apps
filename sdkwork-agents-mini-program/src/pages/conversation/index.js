@@ -101,6 +101,41 @@ Page({
     if (tabBar) {
       tabBar.setActive("chat");
     }
+    this.consumeExpertHandoff();
+  },
+
+  /**
+   * Applies the expert hand-off written by the 发现 expert page.
+   *
+   * A tab page cannot receive query parameters, so the expert page stores the
+   * chosen agent and this page applies it once (`ConversationService.setAgent`),
+   * then restores the built-in assistant when the user re-enters the tab without
+   * a new hand-off.
+   */
+  consumeExpertHandoff() {
+    const key = runtime.AGENTS_MP_EXPERT_CONVERSATION_AGENT_STORAGE_KEY;
+    let agentId = "";
+    try {
+      const stored = wx.getStorageSync(key);
+      agentId = typeof stored === "string" ? stored : "";
+      if (agentId) {
+        wx.removeStorageSync(key);
+      }
+    } catch {
+      agentId = "";
+    }
+    if (agentId) {
+      this.services.conversation.setAgent(agentId);
+      this.expertAgentId = agentId;
+      this.setData({ sessionId: "", sessionTitle: "", errorMessage: "" });
+      this.applyMessages([]);
+      this.loadSessions();
+      return;
+    }
+    if (this.expertAgentId) {
+      this.expertAgentId = "";
+      this.services.conversation.setAgent(null);
+    }
   },
 
   /** Avatar entry: every tab page reaches the profile hub the same way. */

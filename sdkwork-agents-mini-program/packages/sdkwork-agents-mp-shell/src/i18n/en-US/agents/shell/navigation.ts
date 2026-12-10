@@ -16,6 +16,10 @@ export const agentsMpShellNavigationEnUs = {
   "agents.mobile.link.automation": "Automation",
   "agents.mobile.link.history": "Conversation history",
   "agents.mobile.link.settings": "Settings",
+  "agents.mobile.link.inspiration": "Inspiration",
+  "agents.mobile.link.assets": "Assets",
+  "agents.discover.inspiration.hint": "Browse inspiration",
+  "agents.discover.open": "Open",
 } as const;
 
 export type AgentsMpShellNavigationMessageKey = keyof typeof agentsMpShellNavigationEnUs;

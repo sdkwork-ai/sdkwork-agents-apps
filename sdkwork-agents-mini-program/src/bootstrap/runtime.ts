@@ -6,7 +6,19 @@ import {
   configureAgentsMpConversationLocale,
   type AgentsMpConversationLocale,
 } from "@sdkwork/agents-mp-conversation";
+import {
+  configureAgentsMpConnectorLocale,
+  type AgentsMpConnectorLocale,
+} from "@sdkwork/agents-mp-connector";
 import { initDriveAppSdkClient } from "@sdkwork/agents-mp-core/sdk";
+import {
+  configureAgentsMpExpertLocale,
+  type AgentsMpExpertLocale,
+} from "@sdkwork/agents-mp-expert";
+import {
+  configureAgentsMpKnowledgeLocale,
+  type AgentsMpKnowledgeLocale,
+} from "@sdkwork/agents-mp-knowledge";
 import {
   configureAgentsMpLibraryLocale,
   type AgentsMpLibraryLocale,
@@ -16,12 +28,17 @@ import {
   type AgentsMpProjectsLocale,
 } from "@sdkwork/agents-mp-projects";
 import {
+  configureAgentsMpSkillLocale,
+  type AgentsMpSkillLocale,
+} from "@sdkwork/agents-mp-skill";
+import {
   configureAgentsMpShellLocale,
   normalizeAgentsMpShellLocale,
   type AgentsMpShellLocale,
 } from "@sdkwork/agents-mp-shell";
 
 import { registerHostAdapters } from "./hostAdapters";
+import { readAgentsMpPlatformSettingValue } from "./platformSettingsSnapshot";
 import { bootstrapSdkClients } from "./sdkClients";
 
 export interface AgentsMiniProgramBootstrapOptions {
@@ -42,7 +59,11 @@ function resolveAgentsMiniProgramLocale(
   override: string | undefined,
   hostLocaleTag: string | undefined,
 ): AgentsMpShellLocale {
-  return normalizeAgentsMpShellLocale(override ?? hostLocaleTag);
+  // Single source: the platform settings value `language.locale` wins over the
+  // host locale tag (APP_IDENTITY_SETTINGS_COMPOSITION_SPEC.md section 3).
+  const stored = readAgentsMpPlatformSettingValue("language.locale");
+  const storedLocale = typeof stored === "string" ? stored : undefined;
+  return normalizeAgentsMpShellLocale(override ?? storedLocale ?? hostLocaleTag);
 }
 
 /**
@@ -58,6 +79,10 @@ export function applyAgentsMiniProgramLocale(locale: AgentsMpShellLocale): void 
   configureAgentsMpLibraryLocale(locale as AgentsMpLibraryLocale);
   configureAgentsMpProjectsLocale(locale as AgentsMpProjectsLocale);
   configureAgentsMpAutomationLocale(locale as AgentsMpAutomationLocale);
+  configureAgentsMpKnowledgeLocale(locale as AgentsMpKnowledgeLocale);
+  configureAgentsMpExpertLocale(locale as AgentsMpExpertLocale);
+  configureAgentsMpSkillLocale(locale as AgentsMpSkillLocale);
+  configureAgentsMpConnectorLocale(locale as AgentsMpConnectorLocale);
 }
 
 /**

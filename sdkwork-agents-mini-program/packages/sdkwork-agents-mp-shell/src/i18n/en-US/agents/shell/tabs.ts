@@ -12,6 +12,7 @@ export const agentsMpShellTabsEnUs = {
   "agents.mobile.tab.creative": "Create",
   "agents.mobile.tab.assets": "Assets",
   "agents.mobile.tab.experts": "Agent",
+  "agents.mobile.tab.discover": "Discover",
   "agents.mobile.tab.library": "Library",
   "agents.mobile.tab.automation": "Automation",
   "agents.mobile.tab.projects": "Projects",
@@ -23,6 +24,7 @@ export const agentsMpShellTabsEnUs = {
   "agents.creative.canvas.open": "Open canvas",
   "agents.mobile.tab.market": "Market",
   "agents.mobile.tab.myAgents": "My agents",
+  "agents.discover.group.capabilities": "Capabilities",
 } as const;
 
 export type AgentsMpShellTabMessageKey = keyof typeof agentsMpShellTabsEnUs;

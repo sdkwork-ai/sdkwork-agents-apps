@@ -1,32 +1,32 @@
 /**
  * Bottom tab descriptors for the Agents mini program shell.
  *
- * The tab set and the route id behind each tab are identical to the PC
- * workbench sidebar's primary surfaces and to the H5 and Flutter mobile roots;
- * only the physical page path differs
+ * The tab set and the route id behind each tab are identical to the H5 and
+ * Flutter mobile roots; only the physical page path differs
  * (`APP_CLIENT_ARCHITECTURE_ALIGNMENT_SPEC.md` sections 4 and 7,
  * `specs/client-page-parity.spec.json` `navigation.mobileBottomTabs`).
  *
- * Secondary surfaces (projects, library, automation, history, settings,
- * membership) stay registered as normal pages and are reached from the profile
- * surface instead of consuming a tab slot.
+ * The 发现 hub owns the discovery entries (knowledge bases, experts, skills,
+ * connectors, inspiration) and 我的 owns the content library plus every
+ * secondary surface (assets, membership, projects, library, automation,
+ * history, settings), so neither consumes a second tab slot.
  */
 
 import {
-  AGENTS_MP_ASSETS_LIST_ROUTE_ID,
-  AGENTS_MP_ASSETS_PAGE,
   AGENTS_MP_CATALOG_LIST_ROUTE_ID,
   AGENTS_MP_CONVERSATION_CHAT_ROUTE_ID,
   AGENTS_MP_CONVERSATION_PAGE,
   AGENTS_MP_CREATIVE_PAGE,
   AGENTS_MP_CREATIVE_STUDIO_ROUTE_ID,
+  AGENTS_MP_DISCOVER_INDEX_ROUTE_ID,
+  AGENTS_MP_DISCOVER_PAGE,
   AGENTS_MP_EXPERTS_PAGE,
-  AGENTS_MP_INSPIRATION_DISCOVER_ROUTE_ID,
-  AGENTS_MP_INSPIRATION_PAGE,
+  AGENTS_MP_PROFILE_INDEX_ROUTE_ID,
+  AGENTS_MP_PROFILE_PAGE,
 } from "./routeRegistry";
 
 /** Stable tab identifiers shared by every mobile root. */
-export type AgentsMpTabId = "chat" | "inspiration" | "creative" | "assets" | "agents";
+export type AgentsMpTabId = "chat" | "agents" | "creative" | "discover" | "profile";
 
 export interface AgentsMpTabDescriptor {
   readonly tab: AgentsMpTabId;
@@ -52,10 +52,7 @@ function toTab(
   return { tab, routeId, pagePath, url: `/${pagePath}`, labelKey, glyph };
 }
 
-/**
- * The five PC-primary surfaces, in the contract's order:
- * 对话, 灵感, 生成, 资产, Agent.
- */
+/** The five mobile destinations, in the contract's order: 对话, Agent, 生成, 发现, 我的. */
 export const AGENTS_MP_TABS: readonly AgentsMpTabDescriptor[] = [
   toTab(
     "chat",
@@ -65,11 +62,11 @@ export const AGENTS_MP_TABS: readonly AgentsMpTabDescriptor[] = [
     "message-square",
   ),
   toTab(
-    "inspiration",
-    AGENTS_MP_INSPIRATION_DISCOVER_ROUTE_ID,
-    AGENTS_MP_INSPIRATION_PAGE,
-    "agents.mobile.tab.inspiration",
-    "sparkles",
+    "agents",
+    AGENTS_MP_CATALOG_LIST_ROUTE_ID,
+    AGENTS_MP_EXPERTS_PAGE,
+    "agents.mobile.tab.experts",
+    "infinity",
   ),
   toTab(
     "creative",
@@ -79,18 +76,18 @@ export const AGENTS_MP_TABS: readonly AgentsMpTabDescriptor[] = [
     "palette",
   ),
   toTab(
-    "assets",
-    AGENTS_MP_ASSETS_LIST_ROUTE_ID,
-    AGENTS_MP_ASSETS_PAGE,
-    "agents.mobile.tab.assets",
-    "image",
+    "discover",
+    AGENTS_MP_DISCOVER_INDEX_ROUTE_ID,
+    AGENTS_MP_DISCOVER_PAGE,
+    "agents.mobile.tab.discover",
+    "compass",
   ),
   toTab(
-    "agents",
-    AGENTS_MP_CATALOG_LIST_ROUTE_ID,
-    AGENTS_MP_EXPERTS_PAGE,
-    "agents.mobile.tab.experts",
-    "infinity",
+    "profile",
+    AGENTS_MP_PROFILE_INDEX_ROUTE_ID,
+    AGENTS_MP_PROFILE_PAGE,
+    "agents.mobile.tab.profile",
+    "user-round",
   ),
 ];
 
@@ -114,6 +111,8 @@ const TAB_GLYPH_SYMBOLS: Record<string, string> = {
   palette: "◒",
   image: "▨",
   infinity: "∞",
+  compass: "◎",
+  "user-round": "◍",
   "book-open": "▤",
   timer: "◷",
   "share-2": "◈",

@@ -1,0 +1,27 @@
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 8rpx;
+}
+
+.tag-pill {
+  margin: 0 12rpx 8rpx 0;
+  padding: 4rpx 16rpx;
+  border-radius: var(--radius-pill);
+  background: var(--muted);
+  color: var(--text-muted);
+  font-size: 22rpx;
+}
+
+.connector-more {
+  margin: 16rpx 0 32rpx;
+}
+
+/* Server mount row: grouped by fill, never a table border. */
+.connector-server {
+  margin-top: 12rpx;
+  padding: 16rpx 20rpx;
+  border-radius: var(--radius-md);
+  background: var(--muted);
+}

@@ -5,7 +5,12 @@ import '../theme/tech_blue_theme.dart';
 /// Domain-neutral screen/list state primitives.
 ///
 /// Capability packages map their own data onto these payload-free primitives.
-enum SdkworkAgentsScreenStatus { loading, ready, empty, error }
+///
+/// [unavailable] is the honest "this client has no transport for the
+/// capability" state; it is never produced by
+/// [resolveSdkworkAgentsScreenStatus] because only the capability service knows
+/// whether the injected source exists at all.
+enum SdkworkAgentsScreenStatus { loading, ready, empty, error, unavailable }
 
 SdkworkAgentsScreenStatus resolveSdkworkAgentsScreenStatus(
   int itemCount,

@@ -44,6 +44,22 @@ import {
   configureAgentsAutomationLocale,
   type AgentsAutomationLocale,
 } from "@sdkwork/agents-h5-automation";
+import {
+  configureAgentsConnectorLocale,
+  type AgentsConnectorLocale,
+} from "@sdkwork/agents-h5-connector";
+import {
+  configureAgentsExpertLocale,
+  type AgentsExpertLocale,
+} from "@sdkwork/agents-h5-expert";
+import {
+  configureAgentsKnowledgeLocale,
+  type AgentsKnowledgeLocale,
+} from "@sdkwork/agents-h5-knowledge";
+import {
+  configureAgentsSkillLocale,
+  type AgentsSkillLocale,
+} from "@sdkwork/agents-h5-skill";
 import { configureAgentsLibraryLocale, type AgentsLibraryLocale } from "@sdkwork/agents-h5-library";
 import { configureAgentsProjectsLocale, type AgentsProjectsLocale } from "@sdkwork/agents-h5-projects";
 import { configureAgentsShellLocale, normalizeAgentsShellLocale } from "@sdkwork/agents-h5-shell";
@@ -85,12 +101,20 @@ export function configureAgentsH5Locale(tag: string = detectAgentsH5Locale()): v
     AgentsInspirationLocale &
     AgentsMembershipLocale &
     AgentsProfileLocale &
-    AgentsSettingsLocale = normalizeAgentsShellLocale(tag);
+    AgentsSettingsLocale &
+    AgentsKnowledgeLocale &
+    AgentsExpertLocale &
+    AgentsSkillLocale &
+    AgentsConnectorLocale = normalizeAgentsShellLocale(tag);
   configureAgentsShellLocale(locale);
   configureAgentsConversationLocale(locale);
   configureAgentsLibraryLocale(locale);
   configureAgentsProjectsLocale(locale);
   configureAgentsAutomationLocale(locale);
+  configureAgentsKnowledgeLocale(locale);
+  configureAgentsExpertLocale(locale);
+  configureAgentsSkillLocale(locale);
+  configureAgentsConnectorLocale(locale);
   configureAgentsAssetsLocale(locale);
   configureAgentsCanvasLocale(locale);
   configureAgentsCreativeLocale(locale);

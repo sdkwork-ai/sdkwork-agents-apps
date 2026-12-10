@@ -8,40 +8,113 @@
         aria-label="{{t.back}}"
       >‹</view>
       <view class="app-bar-titles app-bar-titles-left">
-        <text class="app-bar-title">{{t.title}}</text>
+        <text class="app-bar-title">
+          {{view === 'detail' && activeSection ? activeSection.title : t.title}}
+        </text>
       </view>
     </view>
   </view>
 
   <view class="content" style="margin-top: {{headerHeight}}px;">
-    <view class="section">
-      <text class="section-title">{{t.languageTitle}}</text>
-      <view class="chip-row">
-        <view
-          wx:for="{{languages}}"
-          wx:key="id"
-          class="chip {{locale === item.id ? 'is-active' : ''}}"
-          data-locale="{{item.id}}"
-          bindtap="onLanguageTap"
-          aria-role="button"
-        >{{item.label}}</view>
-      </view>
+    <view wx:if="{{status === 'error'}}" class="settings-state" bindtap="onBack">
+      ‹ {{t.back}}
     </view>
 
-    <view class="section">
-      <text class="section-title">{{t.themeTitle}}</text>
-      <view class="chip-row">
-        <view
-          wx:for="{{themes}}"
-          wx:key="id"
-          class="chip {{theme === item.id ? 'is-active' : ''}}"
-          data-theme="{{item.id}}"
-          bindtap="onThemeTap"
-          aria-role="button"
-        >{{item.label}}</view>
+    <!-- List view: platform navigation projection (groups + sections). -->
+    <block wx:elif="{{view === 'list'}}">
+      <view class="settings-search">
+        <input
+          class="settings-search-input"
+          value="{{query}}"
+          placeholder="{{t.search}}"
+          bindinput="onSearch"
+        />
       </view>
-    </view>
 
-    <text class="field-note">{{t.localNote}}</text>
+      <view wx:for="{{navigation}}" wx:key="id" class="settings-group">
+        <text class="settings-group-title">{{item.title}}</text>
+        <view
+          wx:for="{{item.items}}"
+          wx:for-item="section"
+          wx:key="id"
+          class="settings-link"
+          data-section-id="{{section.id}}"
+          bindtap="onSelectSection"
+          aria-role="button"
+        >
+          <view class="settings-link-copy">
+            <text class="settings-link-title">{{section.title}}</text>
+            <text wx:if="{{section.description}}" class="settings-link-desc">{{section.description}}</text>
+          </view>
+          <text wx:if="{{section.dirty}}" class="settings-dot">•</text>
+          <text class="settings-chevron">›</text>
+        </view>
+      </view>
+      <view wx:if="{{navigation.length === 0}}" class="settings-empty">{{t.search}}</view>
+    </block>
+
+    <!-- Detail view: platform rows projected by kind. -->
+    <block wx:else>
+      <view wx:if="{{activeSection && activeSection.description}}" class="settings-section-desc">
+        {{activeSection.description}}
+      </view>
+      <view
+        wx:for="{{activeSection.rows}}"
+        wx:key="settingId"
+        class="settings-row"
+      >
+        <view class="settings-row-copy">
+          <text class="settings-row-title">{{item.title}}</text>
+          <text wx:if="{{item.description}}" class="settings-row-desc">{{item.description}}</text>
+          <text wx:if="{{item.errors && item.errors.length}}" class="settings-row-error">{{item.errors[0]}}</text>
+        </view>
+
+        <switch
+          wx:if="{{item.kind === 'toggle'}}"
+          checked="{{item.value === true}}"
+          disabled="{{item.disabled || readOnly}}"
+          data-setting-id="{{item.settingId}}"
+          bindchange="onToggle"
+        />
+
+        <picker
+          wx:elif="{{item.kind === 'select' || item.kind === 'radio'}}"
+          range="{{item.options}}"
+          range-key="label"
+          disabled="{{item.disabled || readOnly}}"
+          data-setting-id="{{item.settingId}}"
+          bindchange="onPickOption"
+        >
+          <view class="settings-row-value">{{item.valueText}}<text class="settings-chevron">›</text></view>
+        </picker>
+
+        <slider
+          wx:elif="{{item.kind === 'slider'}}"
+          class="settings-row-slider"
+          min="{{item.min}}"
+          max="{{item.max}}"
+          step="{{item.step}}"
+          value="{{item.value}}"
+          disabled="{{item.disabled || readOnly}}"
+          data-setting-id="{{item.settingId}}"
+          bindchange="onSliderChange"
+        />
+
+        <view
+          wx:elif="{{item.kind === 'action'}}"
+          class="settings-row-value settings-row-action"
+          data-setting-id="{{item.settingId}}"
+          bindtap="onActionTap"
+          aria-role="button"
+        >{{item.valueText}}<text class="settings-chevron">›</text></view>
+
+        <text wx:else class="settings-row-value">{{item.valueText}}</text>
+      </view>
+    </block>
+  </view>
+
+  <view wx:if="{{savebarVisible && dirtyCount > 0}}" class="settings-savebar">
+    <view class="settings-savebar-discard" bindtap="onDiscard">{{t.discard}}</view>
+    <view class="settings-savebar-save" bindtap="onSave">{{t.save}}</view>
   </view>
 </view>
