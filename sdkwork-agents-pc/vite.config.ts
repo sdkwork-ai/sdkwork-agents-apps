@@ -1,4 +1,5 @@
 import { resolveBrowserDistOutDir } from '../../../sdkwork-specs/tools/browser-dist-layout.mjs';
+import { DEV_SERVER_WATCH_IGNORED, createDevApiProxy } from '../../tools/dev-server-config.mjs';
 function resolveViteEnvironment(mode: string | undefined, processEnv = process.env) {
   const profileMatch = /^(standalone|cloud)\.(development|test|staging|production)$/u.exec(mode ?? '');
   return profileMatch?.[2]
@@ -72,18 +73,16 @@ export default defineConfig(({ mode }) => {
       host: '0.0.0.0',
       hmr: process.env.DISABLE_HMR !== 'true',
       port: 5195,
-      proxy: {
-        '/app/v3/api': 'http://127.0.0.1:8095',
-        '/healthz': 'http://127.0.0.1:8095',
-        '/livez': 'http://127.0.0.1:8095',
-        '/readyz': 'http://127.0.0.1:8095',
-      },
-      // Editor/agent atomic writes create short-lived `.tmpdir` directories
-      // inside `src/`; watching a locked temp file makes the dev server die
-      // with EBUSY, so the watcher only follows real sources.
+      // Server-side fan-out for the agent API prefixes. `pnpm dev` keeps the
+      // loopback standalone gateway; `pnpm prod` points the same table at the
+      // deployed edge declared by its topology profile (PNPM_SCRIPT_SPEC §3.1).
+      proxy: createDevApiProxy(),
+      // Editor/agent atomic writes create short-lived `.tmpdir` directories and
+      // rename siblings (`*.TMP`); watching a locked temp file makes the dev
+      // server die with EBUSY, so the watcher only follows real sources.
       watch: process.env.DISABLE_HMR === 'true'
         ? null
-        : { ignored: ['**/*.tmpdir/**', '**/*.tmp'] },
+        : { ignored: [...DEV_SERVER_WATCH_IGNORED] },
     },
   };
 });

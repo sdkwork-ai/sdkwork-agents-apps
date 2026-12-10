@@ -1,4 +1,5 @@
 import { resolveBrowserDistOutDir } from '../../../sdkwork-specs/tools/browser-dist-layout.mjs';
+import { DEV_SERVER_WATCH_IGNORED, createDevApiProxy } from '../../tools/dev-server-config.mjs';
 function resolveViteEnvironment(mode: string | undefined, processEnv = process.env) {
   const profileMatch = /^(standalone|cloud)\.(development|test|staging|production)$/u.exec(mode ?? '');
   return profileMatch?.[2]
@@ -43,6 +44,12 @@ export default defineConfig(({ mode }) => {
       alias: {
       },
     },
-    server: { port: 5196 },
+    server: {
+      port: 5196,
+      // Same fan-out contract as the PC surface: `pnpm prod` proxies the agent
+      // API prefixes to the deployed edge it declares (PNPM_SCRIPT_SPEC §3.1).
+      proxy: createDevApiProxy(),
+      watch: { ignored: [...DEV_SERVER_WATCH_IGNORED] },
+    },
   };
 });
