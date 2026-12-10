@@ -1,5 +1,12 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { CreativeInputBox, consumeCreativeHandoff, creativeModelCatalogService } from '@sdkwork/agents-pc-commons';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type MouseEvent,
+} from 'react';
+import { CreativeInputBox, consumeCreativeHandoff } from '@sdkwork/agents-pc-commons';
 import { resolveCreativeCreationType } from '@sdkwork/agents-pc-core/sdk/creationTypes';
 import {
   readAccountScopedItem,
@@ -7,27 +14,58 @@ import {
   writeAccountScopedItem,
 } from '@sdkwork/agents-pc-core/session';
 import { ImageDetailModal } from '@sdkwork/agents-pc-inspiration';
-import { VideoDetailModal } from '@sdkwork/agents-pc-inspiration';
-import { useTranslation } from 'react-i18next';
-import { SidebarOpen, Sparkles } from 'lucide-react';
-import { cn } from '@sdkwork/agents-pc-commons';
+import { ArrowDown, SidebarOpen, Sparkles } from 'lucide-react';
+import { uuid } from '@sdkwork/utils';
 
-import { CreativeSession, CreativeMessage } from './types';
+import type { CreativeMediaItem, CreativeMessage, CreativeSession } from './types';
 import { CreativeSidebar } from './components/CreativeSidebar';
 import { CreativeEmptyState } from './components/CreativeEmptyState';
 import { CreativeToolbar } from './components/CreativeToolbar';
-import { CreativeMessageItem } from './components/CreativeMessageItem';
-import { PromptHistoryItem } from './components/CreativeHistoryLog';
+import { CreativeConversation } from './components/CreativeConversation';
+import type { PromptHistoryItem } from './components/CreativeHistoryLog';
+import { formatCreativeTime, resolveCreativeMedia, splitCreativeMedia } from './presentation';
 
 import { CreativeService, CreativeSessionStore } from './services/CreativeService';
 import { buildCreativeCommandOptions } from './services/creativeCommandOptions';
-import { uuid } from '@sdkwork/utils';
 
 /** Account-scoped prompt history (see `@sdkwork/agents-pc-core/session`). */
 const CREATIVE_PROMPT_HISTORY_KEY = 'creative_prompt_history_logs';
+/** Maximum stored prompt-history entries. */
+const PROMPT_HISTORY_LIMIT = 50;
+
+/** Composer settings shape, owned by the shared creative input box. */
+type CreativeComposerInitialSettings = ComponentProps<typeof CreativeInputBox>['initialSettings'];
 
 function createDefaultCreativeSession(): CreativeSession {
   return { id: 'default', title: '默认创作', messages: [] };
+}
+
+function isPromptHistoryItem(value: unknown): value is PromptHistoryItem {
+  if (!value || typeof value !== 'object') return false;
+  const item = value as Partial<PromptHistoryItem>;
+  return typeof item.id === 'string'
+    && typeof item.prompt === 'string'
+    && typeof item.mode === 'string'
+    && typeof item.timestamp === 'number';
+}
+
+/**
+ * Reads the persisted prompt history.
+ *
+ * The previous initializer seeded two demo prompts for every account, so the
+ * 历史记录 panel presented content the user never generated. A missing or
+ * malformed store now starts empty.
+ */
+function readPromptHistory(): PromptHistoryItem[] {
+  const saved = readAccountScopedItem(CREATIVE_PROMPT_HISTORY_KEY);
+  if (!saved) return [];
+  try {
+    const parsed: unknown = JSON.parse(saved);
+    return Array.isArray(parsed) ? parsed.filter(isPromptHistoryItem) : [];
+  } catch (error) {
+    console.error('Failed to read the creative prompt history.', error);
+    return [];
+  }
 }
 
 export interface CreativeViewProps {
@@ -36,50 +74,17 @@ export interface CreativeViewProps {
 }
 
 export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProps) => {
-  const { t } = useTranslation('chat');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
   const [sessions, setSessions] = useState<CreativeSession[]>(() => [createDefaultCreativeSession()]);
   const [activeSessionId, setActiveSessionId] = useState('default');
 
-  const [historyLogs, setHistoryLogs] = useState<PromptHistoryItem[]>(() => {
-    const saved = readAccountScopedItem(CREATIVE_PROMPT_HISTORY_KEY);
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch (e) {
-        console.error(e);
-      }
-      }
-    return [
-      {
-        id: 'demo-1',
-        prompt: '一只穿戴宇航服、手持激光剑的未来派赛博朋克风猫咪，深邃星空背景，色彩鲜艳，写实风格，8k 极致细节',
-        mode: 'image',
-        timestamp: Date.now() - 3600000 * 2,
-        settings: {
-          model: 'Flux 1.0 Ultra',
-          ratio: '16:9',
-          style: 'Cyberpunk'
-        }
-      },
-      {
-        id: 'demo-2',
-        prompt: '生成一首轻快欢跃、具有动感夏日海滩风情的电子尤克里里纯音乐',
-        mode: 'music',
-        timestamp: Date.now() - 3600000 * 24,
-        settings: {
-          model: 'Suno Music 3.5',
-          duration: 30
-        }
-        }
-    ];
-  });
+  const [historyLogs, setHistoryLogs] = useState<PromptHistoryItem[]>(readPromptHistory);
 
   const [inputKey, setInputKey] = useState(0);
   const [currentDefaultValue, setCurrentDefaultValue] = useState('');
   const [currentInitialMode, setCurrentInitialMode] = useState(defaultCreationMode);
-  const [currentInitialSettings, setCurrentInitialSettings] = useState<any>(undefined);
+  const [currentInitialSettings, setCurrentInitialSettings] = useState<CreativeComposerInitialSettings>(undefined);
 
   /**
    * Follows a host URL that names the creation sub-surface.
@@ -104,29 +109,29 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
   const onLoadConfig = (item: PromptHistoryItem) => {
     setCurrentDefaultValue(item.prompt);
     setCurrentInitialMode(item.mode);
-    setCurrentInitialSettings(item.settings);
-    setInputKey(prev => prev + 1);
-    showToast("已成功载入该历史 Prompts 及配置参数！");
+    setCurrentInitialSettings(item.settings as CreativeComposerInitialSettings);
+    setInputKey((prev) => prev + 1);
+    showToast('已载入该历史提示词及配置参数');
   };
 
   const onReRun = (item: PromptHistoryItem) => {
-    showToast("正在重新运行选定的历史配置...");
-    handleSend(item.prompt, item.mode, item.settings);
+    showToast('正在重新运行选定的历史配置');
+    void handleSend(item.prompt, item.mode, item.settings);
   };
 
   const onDeleteLog = (id: string) => {
-    setHistoryLogs(prev => {
-      const updated = prev.filter(x => x.id !== id);
+    setHistoryLogs((prev) => {
+      const updated = prev.filter((entry) => entry.id !== id);
       writeAccountScopedItem(CREATIVE_PROMPT_HISTORY_KEY, JSON.stringify(updated));
       return updated;
     });
-    showToast("已删除该条历史记录");
+    showToast('已删除该条历史记录');
   };
 
   const onClearLogs = () => {
     setHistoryLogs([]);
     removeAccountScopedItem(CREATIVE_PROMPT_HISTORY_KEY);
-    showToast("历史生成记录已清空");
+    showToast('历史生成记录已清空');
   };
 
   useEffect(() => {
@@ -136,9 +141,9 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
       // Merge instead of replace: a generation dispatched while the load was
       // in flight lives only in local state (the backend page predates it),
       // and a replace used to wipe the pending card and the typed prompt.
-      setSessions(prev => {
-        const byId = new Map(prev.map(s => [s.id, s] as const));
-        const merged: CreativeSession[] = data.map(loaded => {
+      setSessions((prev) => {
+        const byId = new Map(prev.map((session) => [session.id, session] as const));
+        const merged: CreativeSession[] = data.map((loaded) => {
           const existing = byId.get(loaded.id);
           if (!existing) return loaded;
           byId.delete(loaded.id);
@@ -159,109 +164,111 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
       });
       // Keep the conversation the user is looking at; only fall back to the
       // newest loaded session when the active one no longer exists.
-      const active = data.some(s => s.id === activeSessionId) ? activeSessionId : data[0].id;
+      const active = data.some((session) => session.id === activeSessionId)
+        ? activeSessionId
+        : data[0].id;
       setActiveSessionId(active);
       // The sidebar read defers per-turn media to the session load, so the
       // session the user is actually looking at resolves its media now.
       void CreativeService.loadSession(active).then((session) => {
         if (cancelled || !session) return;
-        setSessions(current => current.map(s => s.id === active
-          ? (
-            session.messages.length >= s.messages.length
-              ? { ...session, title: s.title, isPinned: s.isPinned }
-              : s
-          )
-          : s));
+        setSessions((current) => current.map((candidate) => (
+          candidate.id === active
+            ? (
+              session.messages.length >= candidate.messages.length
+                ? { ...session, title: candidate.title, isPinned: candidate.isPinned }
+                : candidate
+            )
+            : candidate
+        )));
       });
-      });
+    });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  // Interactive features
-  const [selectedImage, setSelectedImage] = useState<any | null>(null);
-  const [selectedVideo, setSelectedVideo] = useState<any | null>(null);
+  // Interactive state
+  const [selectedImage, setSelectedImage] = useState<{
+    src: string;
+    imageUrls?: string[];
+    currentIndex?: number;
+    prompt?: string;
+    author: string;
+    avatar: string;
+    date?: string;
+    likes: number;
+    aspectRatio?: string;
+    model?: string;
+  } | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [messageLayouts, setMessageLayouts] = useState<Record<string, 'grid' | 'masonry' | 'carousel'>>({});
   const [carouselIndices, setCarouselIndices] = useState<Record<string, number>>({});
 
+  const toastTimerRef = useRef<number | null>(null);
   const showToast = (msg: string) => {
     setToastMessage(msg);
-    setTimeout(() => {
+    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => {
       setToastMessage(null);
+      toastTimerRef.current = null;
     }, 3000);
   };
+  useEffect(() => () => {
+    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+  }, []);
 
   const handleTogglePin = (id: string) => {
-    setSessions(prev => prev.map(s => {
-      if (s.id === id) {
-        const nextPin = !s.isPinned;
-        CreativeSessionStore.setPinned(id, nextPin);
-        showToast(nextPin ? "已置顶会话" : "已取消置顶");
-        return { ...s, isPinned: nextPin };
-      }
-      return s;
+    setSessions((prev) => prev.map((session) => {
+      if (session.id !== id) return session;
+      const nextPin = !session.isPinned;
+      CreativeSessionStore.setPinned(id, nextPin);
+      showToast(nextPin ? '已置顶会话' : '已取消置顶');
+      return { ...session, isPinned: nextPin };
     }));
   };
 
   const handleSaveRename = (id: string, customTitle?: string) => {
     const finalTitle = (customTitle || '').trim();
     if (!finalTitle) return;
-    setSessions(prev => prev.map(s => {
-      if (s.id === id) {
-        return { ...s, title: finalTitle };
-      }
-      return s;
-    }));
+    setSessions((prev) => prev.map((session) => (
+      session.id === id ? { ...session, title: finalTitle } : session
+    )));
     // Titles are presentation-only; persist them so a reload keeps the name.
     CreativeSessionStore.rename(id, finalTitle);
-    showToast("会话重命名成功");
+    showToast('会话重命名成功');
   };
 
   const handleToggleLayout = (msgId: string) => {
-    setMessageLayouts(prev => {
+    setMessageLayouts((prev) => {
       const current = prev[msgId] || 'grid';
-      let next: 'grid' | 'masonry' | 'carousel' = 'grid';
-      if (current === 'grid') next = 'masonry';
-      else if (current === 'masonry') next = 'carousel';
-      else next = 'grid';
-
-      showToast(`已切换布局排版为: ${next === 'grid' ? '经典网格' : next === 'masonry' ? '海报拼图' : '焦点轮播'}`);
+      const next: 'grid' | 'masonry' | 'carousel' = current === 'grid'
+        ? 'masonry'
+        : current === 'masonry' ? 'carousel' : 'grid';
+      showToast(`已切换布局排版为：${next === 'grid' ? '经典网格' : next === 'masonry' ? '海报拼图' : '焦点轮播'}`);
       return { ...prev, [msgId]: next };
     });
   };
 
   const handleDeleteMessage = (msgId: string) => {
-    setSessions(prev => prev.map(s => {
-      if (s.id === activeSessionId) {
-        const index = s.messages.findIndex(m => m.id === msgId);
-        if (index === -1) return s;
-
-        let toRemoveIndices = [index];
-        if (index > 0 && s.messages[index - 1].role === 'user') {
-          toRemoveIndices.push(index - 1);
-        }
-
-        // Deletion is presentational; persist the record id so a reload (or
-        // the authoritative per-session reload) does not resurrect the turn.
-        for (const removed of toRemoveIndices) {
-          const removedId = s.messages[removed].id;
-          CreativeSessionStore.hideRecord(
-            removedId.endsWith('-prompt')
-              ? removedId.slice(0, -'-prompt'.length)
-              : removedId,
-          );
-        }
-
-        return {
-          ...s,
-          messages: s.messages.filter((_, idx) => !toRemoveIndices.includes(idx))
-        };
+    setSessions((prev) => prev.map((session) => {
+      if (session.id !== activeSessionId) return session;
+      const index = session.messages.findIndex((message) => message.id === msgId);
+      if (index === -1) return session;
+      const message = session.messages[index];
+      // The reply and the prompt it answers are removed together. Deletion is
+      // presentational (the generations surface has no record delete), so the
+      // server record id is hidden locally or a reload resurrects the turn.
+      if (message.generationId?.trim()) {
+        CreativeSessionStore.hideRecord(message.generationId.trim());
       }
-      return s;
+      const removeFrom = index > 0 && session.messages[index - 1].role === 'user' ? index - 1 : index;
+      return {
+        ...session,
+        messages: session.messages.filter((_, idx) => idx < removeFrom || idx > index),
+      };
     }));
-    showToast("已删除该条生成内容");
+    showToast('已删除这条生成记录');
   };
 
   // Asset catalog: the server auto-saves finished results; this is the manual
@@ -270,30 +277,74 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
   const handleSaveToAssets = async (message: CreativeMessage) => {
     try {
       await CreativeService.saveToAssets(message, (updated) => {
-        setSessions(prev => prev.map(s => (
-          s.messages.some(m => m.id === updated.id)
-            ? { ...s, messages: s.messages.map(m => (m.id === updated.id ? updated : m)) }
-            : s
+        setSessions((prev) => prev.map((session) => (
+          session.messages.some((candidate) => candidate.id === updated.id)
+            ? {
+              ...session,
+              messages: session.messages.map((candidate) => (
+                candidate.id === updated.id ? updated : candidate
+              )),
+            }
+            : session
         )));
       });
-      showToast("已保存到资产库");
+      showToast('已保存到资产库');
     } catch (error) {
       const detail = error instanceof Error ? error.message : '未知错误';
       showToast(`保存到资产失败：${detail}`);
     }
   };
 
-  const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const [showScrollToBottom, setShowScrollToBottom] = useState(false);
 
-  const currentSession = sessions.find(s => s.id === activeSessionId) || sessions[0];
+  const currentSession = sessions.find((session) => session.id === activeSessionId) || sessions[0];
 
-  // Scroll to bottom on new messages
+  /**
+   * Keeps the viewport pinned to the newest turn without hijacking reading.
+   *
+   * The old implementation called `scrollIntoView` on every message change,
+   * which scrolled enclosing portal containers, jumped smoothly from the top
+   * on every session switch, and yanked the user back down while they were
+   * reading older results. A session switch now lands at the bottom instantly;
+   * a new turn only follows while the user is already near the bottom.
+   */
+  const activeSessionRef = useRef(activeSessionId);
+  const lastMessageCountRef = useRef(0);
   useEffect(() => {
-    if (messagesEndRef.current) {
-      messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
+    const container = scrollContainerRef.current;
+    if (!container) return;
+    const messageCount = currentSession?.messages.length ?? 0;
+    if (activeSessionRef.current !== activeSessionId) {
+      activeSessionRef.current = activeSessionId;
+      lastMessageCountRef.current = messageCount;
+      container.scrollTop = container.scrollHeight;
+      setShowScrollToBottom(false);
+      return;
     }
-  }, [currentSession?.messages]);
+    const grew = messageCount > lastMessageCountRef.current;
+    lastMessageCountRef.current = messageCount;
+    if (!grew) return;
+    const distanceToBottom = container.scrollHeight - container.scrollTop - container.clientHeight;
+    if (distanceToBottom < 240) {
+      container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+    }
+  }, [activeSessionId, currentSession]);
+
+  const handleScroll = useCallback(() => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+    const distanceToBottom = container.scrollHeight - container.scrollTop - container.clientHeight;
+    const next = distanceToBottom > 180;
+    setShowScrollToBottom((previous) => (previous === next ? previous : next));
+  }, []);
+
+  const scrollToBottom = useCallback(() => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+    container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+    setShowScrollToBottom(false);
+  }, []);
 
   // Handle incoming prompt from InspirationView
   useEffect(() => {
@@ -301,25 +352,33 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
     if (handoff) {
       // The staged settings used to be dropped here, so every inspiration-page
       // submission arrived at `handleSend` with `settings === undefined`.
-      handleSend(handoff.prompt, handoff.mode, handoff.settings);
+      void handleSend(
+        handoff.prompt,
+        handoff.mode,
+        handoff.settings as PromptHistoryItem['settings'],
+      );
     }
   }, [activeSessionId]);
 
   const handleSelectSession = (id: string) => {
     setActiveSessionId(id);
+    setShowScrollToBottom(false);
     // Re-fetch the conversation's own turns: the sidebar list is assembled
     // from the newest global page and truncates conversations that fall
-    // outside it. Only replace when the authoritative list carries at least
-    // as many turns, so an in-flight generation never gets dropped.
+    // outside it, and it defers per-turn media. Only replace when the
+    // authoritative list carries at least as many turns, so an in-flight
+    // generation never gets dropped.
     void CreativeService.loadSession(id).then((session) => {
       if (!session) return;
-      setSessions(prev => prev.map(s => s.id === id
-        ? (
-          session.messages.length >= s.messages.length
-            ? { ...session, title: s.title, isPinned: s.isPinned }
-            : s
-        )
-        : s));
+      setSessions((prev) => prev.map((candidate) => (
+        candidate.id === id
+          ? (
+            session.messages.length >= candidate.messages.length
+              ? { ...session, title: candidate.title, isPinned: candidate.isPinned }
+              : candidate
+          )
+          : candidate
+      )));
     });
   };
 
@@ -327,14 +386,15 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
     // A stable uuid doubles as the backend conversation key; timestamp ids
     // collide when two sessions are created within the same millisecond.
     const newId = uuid();
-    setSessions(prev => [
+    setSessions((prev) => [
       { id: newId, title: '新对话', messages: [] },
-      ...prev
+      ...prev,
     ]);
     setActiveSessionId(newId);
+    setShowScrollToBottom(false);
   };
 
-  const handleDeleteSession = (e: React.MouseEvent, id: string) => {
+  const handleDeleteSession = (e: MouseEvent, id: string) => {
     e.stopPropagation();
     // Hide the conversation locally so a reload does not resurrect it; the
     // generation records themselves stay (the generations surface has no
@@ -346,111 +406,189 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
       setActiveSessionId(resetSession.id);
       return;
     }
-    const filtered = sessions.filter(s => s.id !== id);
+    const filtered = sessions.filter((session) => session.id !== id);
     setSessions(filtered);
     if (activeSessionId === id) {
       setActiveSessionId(filtered[0].id);
     }
   };
 
-  const handleSend = async (text: string, mode: string = 'agent', settings?: any) => {
-    if (!text.trim()) return;
+  /** Sessions with a generation in flight; a second send would duplicate turns. */
+  const inFlightSessionsRef = useRef<Set<string>>(new Set());
 
-    // Track/Sync in History Log
+  const handleSend = async (
+    text: string,
+    mode: string = 'agent',
+    settings?: PromptHistoryItem['settings'],
+  ) => {
+    const prompt = text.trim();
+    if (!prompt) return;
+    const sessionId = activeSessionId;
+    if (inFlightSessionsRef.current.has(sessionId)) {
+      showToast('当前会话正在生成中，请稍候');
+      return;
+    }
+
+    // Track/Sync in the prompt history panel
     const newLogItem: PromptHistoryItem = {
-      id: 'log-' + Date.now() + Math.random().toString(36).substr(2, 4),
-      prompt: text.trim(),
-      mode: mode,
+      id: `log-${Date.now()}${Math.random().toString(36).slice(2, 6)}`,
+      prompt,
+      mode,
       timestamp: Date.now(),
-      settings: settings || {
-        model: resolveCreativeCreationType(mode).label,
-        ratio: '1:1'
-      }
+      settings: settings ?? {
+        model: resolveCreationLabel(mode),
+        ratio: '1:1',
+      },
     };
-    setHistoryLogs(prev => {
-      const filtered = prev.filter(x => x.prompt.trim() !== text.trim());
-      const updated = [newLogItem, ...filtered].slice(0, 50);
+    setHistoryLogs((prev) => {
+      const filtered = prev.filter((entry) => entry.prompt.trim() !== prompt);
+      const updated = [newLogItem, ...filtered].slice(0, PROMPT_HISTORY_LIMIT);
       writeAccountScopedItem(CREATIVE_PROMPT_HISTORY_KEY, JSON.stringify(updated));
       return updated;
     });
 
-    const userMsgId = `user-${uuid()}`;
+    const createdAt = new Date().toISOString();
     const userMessage: CreativeMessage = {
-      id: userMsgId,
+      id: `user-${uuid()}`,
       role: 'user',
-      text: text
+      text: prompt,
+      createdAt,
     };
 
-    // Add user message to session & update title if default/new
-    setSessions(prev => prev.map(s => {
-      if (s.id === activeSessionId) {
-        const title = (s.title === '默认创作' || s.title === '新对话')
-          ? (text.length > 12 ? text.slice(0, 12) + '...' : text)
-          : s.title;
-        return {
-          ...s,
-          title,
-          messages: [...s.messages, userMessage]
-        };
-      }
-      return s;
+    // Add the user turn to the session & derive a readable title if needed
+    setSessions((prev) => prev.map((session) => {
+      if (session.id !== sessionId) return session;
+      const title = (session.title === '默认创作' || session.title === '新对话')
+        ? (prompt.length > 12 ? `${prompt.slice(0, 12)}...` : prompt)
+        : session.title;
+      return { ...session, title, messages: [...session.messages, userMessage] };
     }));
 
-    let assistantMessageId: string | null = null;
+    // Held in an object so the closure's assignment stays visible to the
+    // control-flow analysis after the awaited call (a local `let` narrowed to
+    // `null` and made every read of the pending turn a type error).
+    const generation: { pending: CreativeMessage | null } = { pending: null };
+    inFlightSessionsRef.current.add(sessionId);
     try {
-      await CreativeService.generateContent(text, mode, (assistantMsg) => {
-        assistantMessageId = assistantMsg.id;
-        setSessions(prev => prev.map(s => {
-          if (s.id === activeSessionId) {
-            const exists = s.messages.some(m => m.id === assistantMsg.id);
-            return {
-              ...s,
-              messages: exists
-                ? s.messages.map(m => m.id === assistantMsg.id ? assistantMsg : m)
-                : [...s.messages, assistantMsg]
-            };
-          }
-          return s;
+      await CreativeService.generateContent(prompt, mode, (assistantMessage) => {
+        generation.pending = assistantMessage;
+        setSessions((prev) => prev.map((session) => {
+          if (session.id !== sessionId) return session;
+          const exists = session.messages.some((message) => message.id === assistantMessage.id);
+          return {
+            ...session,
+            messages: exists
+              ? session.messages.map((message) => (
+                message.id === assistantMessage.id ? assistantMessage : message
+              ))
+              : [...session.messages, assistantMessage],
+          };
         }));
       }, mode === 'agent' ? undefined : settings?.model, {
         // Multi-turn continuity: every command of the active session rides the
         // same conversation key, so a reload reassembles the conversation.
-        conversationId: activeSessionId,
+        conversationId: sessionId,
         // Reference images change the operation (image_edit / image_to_video)
         // rather than only decorating it.
-        hasReferenceImages: Array.isArray(settings?.refImages) && settings.refImages.length > 0,
+        hasReferenceImages: Array.isArray(settings?.refImages)
+          && settings.refImages.length > 0,
         // Precise generation mode chosen by the model profile + composer mode.
-        ...(typeof settings?.generationMode === 'string' ? { generationMode: settings.generationMode } : {}),
+        ...(typeof settings?.generationMode === 'string'
+          ? { generationMode: settings.generationMode }
+          : {}),
         // Agent mode: the orchestration model plus the media models the agent
         // may call, carried to the command parameters.
         ...(mode === 'agent' && typeof settings?.agentLlmModel === 'string'
           ? { agentLlmModel: settings.agentLlmModel }
           : {}),
-        ...(mode === 'agent' && Array.isArray(settings?.agentImageModels) && settings.agentImageModels.length > 0
+        ...(mode === 'agent' && Array.isArray(settings?.agentImageModels)
+          && settings.agentImageModels.length > 0
           ? { agentImageModels: settings.agentImageModels }
           : {}),
-        ...(mode === 'agent' && Array.isArray(settings?.agentVideoModels) && settings.agentVideoModels.length > 0
+        ...(mode === 'agent' && Array.isArray(settings?.agentVideoModels)
+          && settings.agentVideoModels.length > 0
           ? { agentVideoModels: settings.agentVideoModels }
           : {}),
         ...buildCreativeCommandOptions(settings),
         // The first upload previews on the pending card while the command runs.
-        previewImageUrl: (Array.isArray(settings?.mediaResources) ? settings.mediaResources : [])
-          .map((resource: { url?: string; uri?: string }) => resource.url || resource.uri)
-          .find((url: string | undefined): url is string => Boolean(url)),
+        previewImageUrl: (Array.isArray(settings?.mediaResources)
+          ? settings.mediaResources : [])
+          .map((resource) => resource.url || resource.uri)
+          .find((url): url is string => Boolean(url)),
       });
     } catch (error) {
-      if (assistantMessageId) {
-        setSessions(prev => prev.map(s => s.id === activeSessionId
-          ? { ...s, messages: s.messages.filter(message => message.id !== assistantMessageId) }
-          : s));
-      }
-      const message = error instanceof Error ? error.message : '未知错误';
-      showToast(`生成失败：${message}`);
+      const reason = error instanceof Error ? error.message : '未知错误';
+      // The reply used to be deleted on failure, leaving a conversation with a
+      // prompt and no answer. Keep the turn and render the failure in place, so
+      // the transcript stays complete and the retry action has a home.
+      const failedMessage: CreativeMessage = {
+        id: generation.pending?.id ?? `failed-${uuid()}`,
+        role: 'assistant',
+        text: prompt,
+        createdAt: generation.pending?.createdAt ?? new Date().toISOString(),
+        stage: 'failed',
+        errorText: reason ? `生成失败：${reason}` : '生成失败',
+        mode: generation.pending?.mode ?? mode,
+        modelInfo: generation.pending?.modelInfo,
+      };
+      setSessions((prev) => prev.map((session) => {
+        if (session.id !== sessionId) return session;
+        const exists = session.messages.some((message) => message.id === failedMessage.id);
+        return {
+          ...session,
+          messages: exists
+            ? session.messages.map((message) => (
+              message.id === failedMessage.id ? failedMessage : message
+            ))
+            : [...session.messages, failedMessage],
+        };
+      }));
+      showToast('生成失败，提示词已保留，可在对话中重新生成');
+    } finally {
+      inFlightSessionsRef.current.delete(sessionId);
     }
   };
 
+  /**
+   * Opens the full-resolution viewer for an image result.
+   *
+   * `index` addresses the turn's visual media list (images and videos), while
+   * the image viewer pages through images only, so the index is remapped.
+   */
+  const handlePreviewMedia = (message: CreativeMessage, index: number) => {
+    const visual = splitCreativeMedia(resolveCreativeMedia(message)).visual;
+    const item: CreativeMediaItem | undefined = visual[index];
+    if (!item || item.kind !== 'image') return;
+    const imageUrls = visual
+      .filter((candidate) => candidate.kind === 'image')
+      .map((candidate) => candidate.url);
+    setSelectedImage({
+      src: item.url,
+      imageUrls,
+      currentIndex: Math.max(imageUrls.indexOf(item.url), 0),
+      prompt: message.text || '',
+      author: '我',
+      avatar: '',
+      date: formatCreativeTime(message.createdAt),
+      likes: 0,
+      model: message.modelInfo,
+    });
+  };
+
+  const userTurnCount = currentSession
+    ? currentSession.messages.filter((message) => message.role === 'user').length
+    : 0;
+  const lastUpdatedAt = currentSession
+    ? [...currentSession.messages].reverse().find((message) => message.createdAt)?.createdAt
+    : undefined;
+
+  const openAssetLibrary = () => {
+    // The workbench owns surface switching; the creative page only asks for it.
+    window.dispatchEvent(new CustomEvent('switch-tab', { detail: { tab: 'assets' } }));
+  };
+
   return (
-    <div className="flex h-full w-full bg-[var(--ag-color-background,#F4F7FC)] text-[var(--ag-color-text-primary,#0A1B3D)] overflow-hidden font-sans">
+    <div className="flex h-full w-full overflow-hidden bg-[var(--ag-color-background,#F4F7FC)] font-sans text-[var(--ag-color-text-primary,#0A1B3D)]">
       <style>{`
         @keyframes scan {
           0% { transform: translateY(-100%); }
@@ -460,6 +598,11 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
         .scanner-bar {
           animation: scan 3s ease-in-out infinite;
         }
+        /* User prompts are markdown; keep them at body size without the chat
+           surface's article typography taking over the bubble. */
+        .creative-prompt-markdown .markdown-body { font-size: inherit; }
+        .creative-prompt-markdown .markdown-body p:first-child { margin-top: 0; }
+        .creative-prompt-markdown .markdown-body p:last-child { margin-bottom: 0; }
       `}</style>
 
       {/* Sidebar */}
@@ -468,7 +611,7 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
         setIsSidebarOpen={setIsSidebarOpen}
         sessions={sessions}
         activeSessionId={activeSessionId}
-        setActiveSessionId={setActiveSessionId}
+        onSelectSession={handleSelectSession}
         handleNewChat={handleNewChat}
         handleSaveRename={handleSaveRename}
         handleTogglePin={handleTogglePin}
@@ -481,20 +624,22 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
       />
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col relative min-w-0 bg-[var(--ag-color-surface,#FFFFFF)]">
+      <div className="relative flex min-w-0 flex-1 flex-col bg-[var(--ag-color-surface,#FFFFFF)]">
         {/* Toggle Sidebar Button */}
         {!isSidebarOpen && (
           <button
             onClick={() => setIsSidebarOpen(true)}
-            className="absolute top-4 left-4 p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200 transition-colors z-50 bg-white/80 dark:bg-[#141414] cursor-pointer"
+            title="展开创作会话"
+            aria-label="展开创作会话"
+            className="absolute left-4 top-4 z-50 cursor-pointer rounded-lg bg-white/80 p-2 text-zinc-600 transition-colors hover:bg-black/5 hover:text-zinc-900 dark:bg-[#141414] dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-zinc-200"
           >
             <SidebarOpen size={18} />
           </button>
         )}
 
         {!currentSession ? (
-          <div className="flex-1 flex flex-col items-center justify-center h-full text-[var(--ag-color-text-tertiary,#8A97AD)] bg-[var(--ag-color-surface,#FFFFFF)]">
-            <div className="w-8 h-8 border-2 border-[#165DFF]/30 border-t-[#4080FF] rounded-full animate-spin mb-4" />
+          <div className="flex h-full flex-1 flex-col items-center justify-center bg-[var(--ag-color-surface,#FFFFFF)] text-[var(--ag-color-text-tertiary,#8A97AD)]">
+            <div className="mb-4 size-8 animate-spin rounded-full border-2 border-[#165DFF]/30 border-t-[#4080FF]" />
             <p className="text-sm">加载中...</p>
           </div>
         ) : currentSession.messages.length === 0 ? (
@@ -505,107 +650,97 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
             initialMode={defaultCreationMode}
           />
         ) : (
-          /* Message Flow Dialog View */
-          <div className="flex-1 flex flex-col overflow-hidden w-full relative">
-            {/* Header / Filter Toolbar */}
-            <CreativeToolbar title={currentSession.title} />
+          /* Conversation View */
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            <CreativeToolbar
+              title={currentSession.title}
+              turnCount={userTurnCount}
+              lastUpdatedAt={lastUpdatedAt}
+              onOpenAssets={openAssetLibrary}
+            />
 
-            {/* Scrollable conversation history */}
+            {/* Scrollable conversation transcript */}
             <div
               ref={scrollContainerRef}
-              className="flex-1 overflow-y-auto px-6 py-6 space-y-8 custom-scrollbar bg-[var(--ag-color-background,#F4F7FC)]"
+              onScroll={handleScroll}
+              className="custom-scrollbar flex-1 overflow-y-auto bg-[var(--ag-color-background,#F4F7FC)] px-6 py-6"
             >
-              <div className="max-w-[1056px] mx-auto w-full space-y-8">
-                {currentSession.messages.filter(m => m.role === 'assistant').map((m) => (
-                  <CreativeMessageItem
-                    key={m.id}
-                    message={m}
-                    layout={messageLayouts[m.id] || 'grid'}
-                    carouselIndex={carouselIndices[m.id] || 0}
-                    onPreviewImage={(message, idx) => {
-                      if (message.mode === 'video') {
-                        setSelectedVideo({
-                          id: message.id + '-' + idx,
-                          title: message.text || 'AI 智能创作视频',
-                          author: '我',
-                          avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&q=80',
-                          likes: 88,
-                          duration: '00:05',
-                          desc: message.text || '通过 AI 智能生成的创意视频片段。',
-                          cover: message.imageUrls?.[idx] || message.imageUrl || '',
-                          videoUrl: message.videoUrls?.[idx] || message.videoUrl || ''
-                        });
-                      } else {
-                        setSelectedImage({
-                          src: message.imageUrls?.[idx] || '',
-                          imageUrls: message.imageUrls || [message.imageUrl || ''],
-                          currentIndex: idx,
-                          prompt: message.text || '',
-                          author: '我',
-                          avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&q=80',
-                          date: '刚刚',
-                          likes: 120,
-                          aspectRatio: message.modelInfo?.includes('1:1') ? '1:1' : '16:9',
-                          model: message.modelInfo || '图片 5.0 Ultra'
-                        });
-                      }
-                    }}
-                    onSetCarouselIndex={(idx) => setCarouselIndices(prev => ({ ...prev, [m.id]: idx }))}
-                    onToggleLayout={() => handleToggleLayout(m.id)}
-                    onSend={handleSend}
-                    onSaveToAssets={handleSaveToAssets}
-                    onDelete={() => handleDeleteMessage(m.id)}
-                  />
-                ))}
-                <div ref={messagesEndRef} className="h-4" />
+              <div className="mx-auto w-full max-w-[1056px]">
+                <CreativeConversation
+                  messages={currentSession.messages}
+                  messageLayouts={messageLayouts}
+                  carouselIndices={carouselIndices}
+                  onPreviewMedia={handlePreviewMedia}
+                  onSetCarouselIndex={(messageId, index) => {
+                    setCarouselIndices((prev) => ({ ...prev, [messageId]: index }));
+                  }}
+                  onToggleLayout={handleToggleLayout}
+                  onSend={(value, creationMode) => { void handleSend(value, creationMode); }}
+                  onSaveToAssets={handleSaveToAssets}
+                  onDelete={handleDeleteMessage}
+                />
               </div>
-              </div>
+            </div>
 
-            {/* Bottom floating input box */}
-            <div className="p-6 bg-[var(--ag-color-background,#F4F7FC)] w-full">
-              <div className="max-w-[1056px] mx-auto relative">
+            {showScrollToBottom && (
+              <button
+                type="button"
+                onClick={scrollToBottom}
+                className="absolute bottom-28 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-full border border-[var(--ag-color-border,#E5EDF9)] bg-[var(--ag-color-surface,#FFFFFF)] px-3 py-1.5 text-[11px] font-medium text-[var(--ag-color-text-secondary,#5B6B88)] shadow-md transition-colors hover:text-[var(--ag-color-text-primary,#0A1B3D)] dark:border-[#2a2a2a] dark:bg-[#1a1a1c] dark:text-zinc-300"
+              >
+                <ArrowDown size={12} />
+                回到底部
+              </button>
+            )}
+
+            {/* Bottom input box */}
+            <div className="w-full bg-[var(--ag-color-background,#F4F7FC)] p-6">
+              <div className="relative mx-auto max-w-[1056px]">
                 <CreativeInputBox
-                  key={activeSessionId + "-bottom-" + inputKey}
+                  key={`${activeSessionId}-bottom-${inputKey}`}
                   defaultValue={currentDefaultValue}
                   initialMode={currentInitialMode}
                   initialSettings={currentInitialSettings}
                   onSubmit={(val, mode, settings) => {
-                    handleSend(val, mode, settings);
+                    void handleSend(val, mode, settings);
                     setCurrentDefaultValue('');
                   }}
                   className="w-full"
                 />
 
                 {/* Floating footer text */}
-                <div className="text-center mt-3 text-[10px] text-zinc-400 font-medium dark:text-[var(--ag-color-text-tertiary,#8A97AD)]">
+                <div className="mt-3 text-center text-[10px] font-medium text-zinc-400 dark:text-[var(--ag-color-text-tertiary,#8A97AD)]">
                   创作内容由 AI 生成，请注意甄别其真实性与合规性
                 </div>
-                </div>
-                </div>
-                </div>
+              </div>
+            </div>
+          </div>
         )}
       </div>
 
       {/* Global Toast Notification */}
       {toastMessage && (
-        <div className="sdkwork-agents-creative-toast fixed left-1/2 -translate-x-1/2 bg-[#E8F0FF] text-[#0E42D2] px-4 py-2 rounded-lg text-xs font-medium z-[100] flex items-center gap-2 animate-in slide-in-from-top-4 fade-in duration-300 dark:bg-[#0A1B3D] dark:text-[#4080FF]">
+        <div className="sdkwork-agents-creative-toast fixed left-1/2 z-[100] flex -translate-x-1/2 animate-in items-center gap-2 rounded-lg bg-[#E8F0FF] px-4 py-2 text-xs font-medium text-[#0E42D2] fade-in slide-in-from-top-4 duration-300 dark:bg-[#0A1B3D] dark:text-[#4080FF]">
           <Sparkles size={14} className="text-[#165DFF] dark:text-[#4080FF]" />
           {toastMessage}
         </div>
       )}
 
-      {/* Reusable Image/Video Detail Modal for High-Res View */}
+      {/* High-resolution image viewer */}
       <ImageDetailModal
         isOpen={!!selectedImage}
         onClose={() => setSelectedImage(null)}
         image={selectedImage}
       />
-
-      <VideoDetailModal
-        isOpen={!!selectedVideo}
-        onClose={() => setSelectedVideo(null)}
-        video={selectedVideo}
-      />
     </div>
   );
 };
+
+/** Localized fallback label for a creation mode, used before the catalog resolves. */
+function resolveCreationLabel(mode: string): string {
+  try {
+    return resolveCreativeCreationType(mode).label;
+  } catch {
+    return mode;
+  }
+}

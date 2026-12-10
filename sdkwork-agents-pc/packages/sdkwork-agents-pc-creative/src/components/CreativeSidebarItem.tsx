@@ -6,7 +6,7 @@ import { CreativeSession } from '../types';
 interface CreativeSidebarItemProps {
   session: CreativeSession;
   activeSessionId: string;
-  setActiveSessionId: (id: string) => void;
+  onSelectSession: (id: string) => void;
   editingSessionId: string | null;
   setEditingSessionId: (id: string | null) => void;
   editingTitle: string;
@@ -22,7 +22,7 @@ interface CreativeSidebarItemProps {
 export const CreativeSidebarItem: React.FC<CreativeSidebarItemProps> = ({
   session,
   activeSessionId,
-  setActiveSessionId,
+  onSelectSession,
   editingSessionId,
   setEditingSessionId,
   editingTitle,
@@ -36,7 +36,8 @@ export const CreativeSidebarItem: React.FC<CreativeSidebarItemProps> = ({
 }) => {
   return (
     <div
-      onClick={() => setActiveSessionId(session.id)}
+      onClick={() => onSelectSession(session.id)}
+      title={session.title}
       className={cn(
         "w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition-all text-left group cursor-pointer select-none relative",
         editingSessionId === session.id

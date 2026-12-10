@@ -1,6 +1,19 @@
 export type CreativeMediaKind = 'image' | 'video' | 'audio';
 
 /**
+ * One renderable result of a generation, in the order the vendor returned it.
+ *
+ * The per-kind arrays (`imageUrls`, `videoUrls`, `audioUrls`) are retained for
+ * callers that only need one family, but they lose the interleaved order of a
+ * mixed result set and made it impossible to render video/audio at all. The
+ * ordered list is what the conversation surface renders.
+ */
+export interface CreativeMediaItem {
+  kind: CreativeMediaKind;
+  url: string;
+}
+
+/**
  * Asset-catalog state of one generation result behind an assistant turn.
  * `assetId` is set once the result lives in the caller's `sdkwork-assets`
  * catalog (server auto-save on completion, or the manual save action).
@@ -15,6 +28,8 @@ export interface CreativeMessage {
   id: string;
   role: 'user' | 'assistant';
   text?: string;
+  /** ISO timestamp of the record (or of the local turn while it is in flight). */
+  createdAt?: string;
   stage?: 'thinking' | 'loading' | 'completed' | 'failed';
   progress?: number;
   /** Status chip text while generating ("排队中" / "生成中"); replaces the
@@ -22,9 +37,24 @@ export interface CreativeMessage {
   stageLabel?: string;
   /** Terminal failure copy for a reloaded failed/canceled record. */
   errorText?: string;
+  /**
+   * The user turn carried no prompt preview. The generations record only
+   * exposes `promptPreview` (capped by the server), so a legacy or direct-API
+   * record can have none; the transcript says so instead of showing the raw
+   * operation type as if it were the user's words.
+   */
+  promptMissing?: boolean;
   /** First reference upload, shown dimmed as the generation preview while
    * the command is running. The vendor result replaces it on completion. */
   previewUrl?: string;
+  /** Ordered image/video/audio results of a completed turn. */
+  media?: CreativeMediaItem[];
+  /**
+   * A completed turn whose result URLs were deliberately deferred by the
+   * sidebar read. The conversation shows a loading state for it instead of the
+   * "no results" notice until the per-session load resolves the media.
+   */
+  mediaPending?: boolean;
   imageUrl?: string;
   imageUrls?: string[];
   videoUrl?: string;

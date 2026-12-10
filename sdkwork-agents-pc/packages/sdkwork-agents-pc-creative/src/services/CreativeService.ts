@@ -74,6 +74,7 @@ function toAssistantMessage(
   record: GenerationRecord,
   media: readonly GenerationMediaResult[],
   messageId = record.id,
+  prompt = record.promptPreview || record.operationType,
 ): CreativeMessage {
   const mode = toMode(record);
   const imageUrls = media.filter((item) => item.kind === 'image').map((item) => item.url);
@@ -85,7 +86,8 @@ function toAssistantMessage(
   return {
     id: messageId,
     role: 'assistant',
-    text: record.promptPreview || record.operationType,
+    text: prompt,
+    createdAt: record.createdAt,
     stage: record.status === 'succeeded' ? 'completed' : failed ? 'failed' : 'loading',
     errorText: failed
       ? record.status === 'canceled' ? '本次生成已取消' : '本次生成失败，可重新生成'
@@ -93,6 +95,11 @@ function toAssistantMessage(
     progress: toProgress(record),
     mode,
     modelInfo: toModelInfo(record),
+    // Ordered results: the per-kind arrays below lose the vendor order and
+    // only ever rendered images, so video and audio turns looked empty.
+    media: media
+      .filter((item) => Boolean(item.url))
+      .map((item) => ({ kind: item.kind, url: item.url })),
     imageUrl: imageUrls[0],
     imageUrls,
     videoUrl: videoUrls[0],
@@ -187,6 +194,9 @@ const SESSION_TITLE_PREFIX = 'creative_session_title:';
 const SESSION_PINNED_PREFIX = 'creative_session_pinned:';
 const SESSION_HIDDEN_PREFIX = 'creative_session_hidden:';
 const HIDDEN_RECORD_IDS_KEY = 'creative_hidden_record_ids';
+const RECORD_PROMPTS_KEY = 'creative_record_prompts';
+/** Kept prompts are only a display/replay cache; cap the account-scoped map. */
+const RECORD_PROMPTS_LIMIT = 200;
 /** Sidebar history read ceiling: 5 keyset pages of 100 records. */
 const GET_SESSIONS_MAX_PAGES = 5;
 
@@ -237,6 +247,50 @@ export const CreativeSessionStore = {
     ids.add(recordId);
     writeAccountScopedItem(HIDDEN_RECORD_IDS_KEY, JSON.stringify([...ids]));
   },
+  /**
+   * Full prompt of one generation record.
+   *
+   * The generations record only exposes `promptPreview`, which the server caps
+   * (200 chars), so a reloaded conversation showed a cut-off prompt and the
+   * "重新生成" action replayed that cut-off text. The browser keeps the prompt
+   * it actually submitted, keyed by record id, so the transcript and the redo
+   * action use the user's words. This is the same account-scoped local storage
+   * the prompt history already uses.
+   */
+  promptFor(recordId: string): string | null {
+    const entry = CreativeSessionStore.readPromptCache()[recordId];
+    return typeof entry?.prompt === 'string' && entry.prompt.trim() ? entry.prompt : null;
+  },
+  rememberPrompt(recordId: string, prompt: string): void {
+    const trimmed = prompt.trim();
+    if (!recordId.trim() || !trimmed) return;
+    const cache = CreativeSessionStore.readPromptCache();
+    cache[recordId] = { prompt: trimmed, savedAt: Date.now() };
+    const entries = Object.entries(cache)
+      .sort(([, left], [, right]) => left.savedAt - right.savedAt)
+      .slice(-RECORD_PROMPTS_LIMIT);
+    writeAccountScopedItem(RECORD_PROMPTS_KEY, JSON.stringify(Object.fromEntries(entries)));
+  },
+  readPromptCache(): Record<string, { prompt: string; savedAt: number }> {
+    try {
+      const raw = readAccountScopedItem(RECORD_PROMPTS_KEY);
+      const parsed: unknown = raw ? JSON.parse(raw) : {};
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+      const cache: Record<string, { prompt: string; savedAt: number }> = {};
+      for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
+        if (!value || typeof value !== 'object') continue;
+        const entry = value as { prompt?: unknown; savedAt?: unknown };
+        if (typeof entry.prompt !== 'string') continue;
+        cache[key] = {
+          prompt: entry.prompt,
+          savedAt: typeof entry.savedAt === 'number' ? entry.savedAt : 0,
+        };
+      }
+      return cache;
+    } catch {
+      return {};
+    }
+  },
 };
 
 export class CreativeService {
@@ -277,13 +331,22 @@ export class CreativeService {
     const messages: CreativeMessage[] = [];
     for (const record of turns) {
       const media = mediaByRecord.get(record.id) ?? [];
-      const prompt = record.promptPreview || record.operationType;
+      const storedPrompt = CreativeSessionStore.promptFor(record.id);
+      const promptPreview = record.promptPreview?.trim();
+      const prompt = storedPrompt || promptPreview || record.operationType;
       messages.push({
         id: `${record.id}-prompt`,
         role: 'user',
         text: prompt,
+        createdAt: record.createdAt,
+        promptMissing: !storedPrompt && !promptPreview,
       });
-      messages.push(toAssistantMessage(record, media));
+      const assistantMessage = toAssistantMessage(record, media, record.id, prompt);
+      messages.push(
+        options.resolveMedia === false && assistantMessage.stage === 'completed'
+          ? { ...assistantMessage, mediaPending: true }
+          : assistantMessage,
+      );
     }
     const firstPrompt = turns[0]?.promptPreview || '';
     const storedTitle = CreativeSessionStore.title(conversationId);
@@ -485,7 +548,10 @@ export class CreativeService {
     if (media.length === 0) {
       throw new Error('Generation completed without a renderable media result.');
     }
-    const finalMessage = toAssistantMessage(record, media, pendingMessage.id);
+    // Keep the submitted prompt: the record only stores a capped preview, and
+    // a reloaded turn must show (and be able to replay) what the user wrote.
+    CreativeSessionStore.rememberPrompt(record.id, prompt);
+    const finalMessage = toAssistantMessage(record, media, pendingMessage.id, prompt);
     onUpdate(finalMessage);
     return finalMessage;
   }

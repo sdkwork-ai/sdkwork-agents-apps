@@ -10,7 +10,16 @@ interface CreativeSidebarProps {
   setIsSidebarOpen: (isOpen: boolean) => void;
   sessions: CreativeSession[];
   activeSessionId: string;
-  setActiveSessionId: (id: string) => void;
+  /**
+   * Switches the visible conversation.
+   *
+   * This must be the view's selection handler, not the raw state setter: the
+   * sidebar list is assembled from the newest global record page and defers
+   * per-turn media, so selecting a session has to re-fetch that conversation's
+   * own turns. Wiring the state setter directly left older sessions showing
+   * result cards with no media at all.
+   */
+  onSelectSession: (id: string) => void;
   handleNewChat: () => void;
   handleSaveRename: (id: string, customTitle?: string) => void;
   handleTogglePin: (id: string) => void;
@@ -29,7 +38,7 @@ export const CreativeSidebar: React.FC<CreativeSidebarProps> = ({
   setIsSidebarOpen,
   sessions,
   activeSessionId,
-  setActiveSessionId,
+  onSelectSession,
   handleNewChat,
   handleSaveRename,
   handleTogglePin,
@@ -122,7 +131,7 @@ export const CreativeSidebar: React.FC<CreativeSidebarProps> = ({
                 key={session.id}
                 session={session}
                 activeSessionId={activeSessionId}
-                setActiveSessionId={setActiveSessionId}
+                onSelectSession={onSelectSession}
                 editingSessionId={editingSessionId}
                 setEditingSessionId={setEditingSessionId}
                 editingTitle={editingTitle}
@@ -149,7 +158,7 @@ export const CreativeSidebar: React.FC<CreativeSidebarProps> = ({
                 key={session.id}
                 session={session}
                 activeSessionId={activeSessionId}
-                setActiveSessionId={setActiveSessionId}
+                onSelectSession={onSelectSession}
                 editingSessionId={editingSessionId}
                 setEditingSessionId={setEditingSessionId}
                 editingTitle={editingTitle}

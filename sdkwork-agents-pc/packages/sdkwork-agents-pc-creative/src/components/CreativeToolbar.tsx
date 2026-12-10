@@ -1,36 +1,58 @@
 import React from 'react';
-import { ChevronDown, SquarePen } from 'lucide-react';
+import { FolderOpen } from 'lucide-react';
+import { formatCreativeTime } from '../presentation';
 
 interface CreativeToolbarProps {
   title: string;
+  /** Number of prompt turns in the session. */
+  turnCount: number;
+  /** Timestamp of the newest turn, when known. */
+  lastUpdatedAt?: string;
+  /** Switches the workbench to the asset catalog. */
+  onOpenAssets: () => void;
 }
 
-export const CreativeToolbar: React.FC<CreativeToolbarProps> = ({ title }) => {
+/**
+ * Session header.
+ *
+ * This used to render four dropdown-looking controls (时间 / 生成模式 /
+ * 操作类型 / 自资库) that were plain divs: none of them filtered or navigated,
+ * so the page promised controls it never implemented. It now reports the real
+ * session state and links to the asset catalog the results are saved into.
+ */
+export const CreativeToolbar: React.FC<CreativeToolbarProps> = ({
+  title,
+  turnCount,
+  lastUpdatedAt,
+  onOpenAssets,
+}) => {
+  const updated = formatCreativeTime(lastUpdatedAt);
   return (
-    <div className="h-14 flex items-center px-6 shrink-0 justify-between">
-      <div className="text-[14px] font-medium text-[var(--ag-color-text-primary,#0A1B3D)] truncate max-w-[300px]">
+    <div className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-[var(--ag-color-border,#E5EDF9)] px-6 dark:border-[#262626]">
+      <h1
+        className="max-w-[min(48%,420px)] truncate text-[14px] font-medium text-[var(--ag-color-text-primary,#0A1B3D)] dark:text-gray-100"
+        title={title}
+      >
         {title}
-      </div>
+      </h1>
 
-      {/* Filter controls matching screenshot */}
-      <div className="flex items-center gap-4 text-[12px] text-[var(--ag-color-text-secondary,#5B6B88)] font-medium select-none">
-        <div className="flex items-center gap-1 hover:text-[var(--ag-color-text-primary,#0A1B3D)] cursor-pointer py-1 px-2 rounded-lg hover:bg-[var(--ag-color-surface-muted,#EAF1FB)] transition-colors">
-          <span>时间</span>
-          <ChevronDown size={13} className="text-[var(--ag-color-icon-default,#5B6B88)]" />
-        </div>
-        <div className="flex items-center gap-1 hover:text-[var(--ag-color-text-primary,#0A1B3D)] cursor-pointer py-1 px-2 rounded-lg hover:bg-[var(--ag-color-surface-muted,#EAF1FB)] transition-colors">
-          <span>生成模式</span>
-          <ChevronDown size={13} className="text-[var(--ag-color-icon-default,#5B6B88)]" />
-        </div>
-        <div className="flex items-center gap-1 hover:text-[var(--ag-color-text-primary,#0A1B3D)] cursor-pointer py-1 px-2 rounded-lg hover:bg-[var(--ag-color-surface-muted,#EAF1FB)] transition-colors">
-          <span>操作类型</span>
-          <ChevronDown size={13} className="text-[var(--ag-color-icon-default,#5B6B88)]" />
-        </div>
-        <div className="w-[1px] h-3.5 bg-[var(--ag-color-surface-strong,#DCE8F9)]" />
-        <div className="flex items-center gap-1.5 text-[var(--ag-color-primary,#165DFF)] hover:text-[var(--ag-color-primary-hover,#4080FF)] cursor-pointer py-1 px-2 rounded-lg hover:bg-[var(--ag-color-primary-subtle,#E8F0FF)] transition-colors">
-          <SquarePen size={12} className="text-[var(--ag-color-icon-active,#165DFF)]" />
-          <span>自资库</span>
-        </div>
+      <div className="flex shrink-0 items-center gap-3 text-[11px] text-[var(--ag-color-text-secondary,#5B6B88)]">
+        <span>
+          {turnCount > 0 ? `${turnCount} 轮创作` : '还没有生成记录'}
+        </span>
+        {updated && (
+          <span className="hidden sm:inline text-[var(--ag-color-text-tertiary,#8A97AD)]">
+            更新于 {updated}
+          </span>
+        )}
+        <button
+          type="button"
+          onClick={onOpenAssets}
+          className="flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--ag-color-primary,#165DFF)] transition-colors hover:bg-[var(--ag-color-primary-subtle,#E8F0FF)] hover:text-[var(--ag-color-primary-hover,#4080FF)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4080FF]"
+        >
+          <FolderOpen size={13} />
+          资产库
+        </button>
       </div>
     </div>
   );

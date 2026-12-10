@@ -6,6 +6,7 @@ import type { GenerationRecord } from '@sdkwork/agents-pc-core/sdk/generationsAp
 
 import {
   CreativeService,
+  CreativeSessionStore,
 } from '../packages/sdkwork-agents-pc-creative/src/services/CreativeService';
 import {
   hasUnsavedResults,
@@ -124,8 +125,19 @@ test('media resolution is deferred unless the caller asks for it', async () => {
       return [];
     },
   };
-  await CreativeService.buildConversationSession(countingService, 'conv-media', records, { resolveMedia: false });
+  const deferred = await CreativeService.buildConversationSession(
+    countingService,
+    'conv-media',
+    records,
+    { resolveMedia: false },
+  );
   assert.equal(mediaCalls, 0, 'the sidebar read pays list queries only');
+  assert.ok(deferred);
+  assert.equal(
+    deferred.messages[1].mediaPending,
+    true,
+    'a deferred completed turn shows a loading state instead of "no results"',
+  );
   await CreativeService.buildConversationSession(countingService, 'conv-media', records);
   assert.equal(mediaCalls, 2, 'an opened session resolves every turn');
 });
@@ -187,6 +199,82 @@ test('a conversation longer than the sidebar page still loads fully per session'
   assert.equal(session.messages.length, 24, 'every turn contributes prompt + result');
   assert.equal(session.messages[0].text, '第1轮');
   assert.equal(session.messages.at(-1)?.text, '第12轮');
+});
+
+test('a turn carries ordered media and timestamps for the transcript', async () => {
+  const session = await CreativeService.buildConversationSession(
+    fakeMediaService({
+      'g-media': [
+        mediaResult('res-video', 'video', 'https://cdn.example/clip.mp4'),
+        mediaResult('res-audio', 'audio', 'https://cdn.example/score.mp3'),
+      ],
+    }),
+    'conv-media',
+    [record({
+      id: 'g-media',
+      conversationId: 'conv-media',
+      promptPreview: '一段海浪慢镜头',
+      createdAt: '2026-12-11T02:00:00Z',
+    })],
+  );
+
+  assert.ok(session);
+  const [prompt, reply] = session.messages;
+  assert.equal(prompt.createdAt, '2026-12-11T02:00:00Z');
+  assert.equal(prompt.promptMissing, false);
+  assert.equal(reply.createdAt, '2026-12-11T02:00:00Z');
+  assert.deepEqual(reply.media, [
+    { kind: 'video', url: 'https://cdn.example/clip.mp4' },
+    { kind: 'audio', url: 'https://cdn.example/score.mp3' },
+  ], 'vendor result order survives, so video/audio turns stay renderable');
+});
+
+test('a record without a prompt preview is marked instead of passing off the operation type', async () => {
+  const session = await CreativeService.buildConversationSession(
+    fakeMediaService({}),
+    'conv-no-prompt',
+    [record({
+      id: 'g-no-prompt',
+      conversationId: 'conv-no-prompt',
+      promptPreview: undefined,
+      operationType: 'text_to_image',
+    })],
+  );
+
+  assert.ok(session);
+  assert.equal(session.messages[0].promptMissing, true);
+  assert.equal(session.messages[0].text, 'text_to_image');
+});
+
+test('the submitted prompt is kept locally so a reload does not show the capped preview', async () => {
+  const fullPrompt = `${'超长提示词'.repeat(80)}——结束`;
+  assert.ok(fullPrompt.length > 200);
+  const backingStore = new Map<string, string>();
+  const previousLocalStorage = (globalThis as { localStorage?: unknown }).localStorage;
+  (globalThis as { localStorage?: unknown }).localStorage = {
+    getItem: (key: string) => backingStore.get(key) ?? null,
+    setItem: (key: string, value: string) => { backingStore.set(key, value); },
+    removeItem: (key: string) => { backingStore.delete(key); },
+  };
+  try {
+    CreativeSessionStore.rememberPrompt('g-long', fullPrompt);
+    assert.equal(CreativeSessionStore.promptFor('g-long'), fullPrompt);
+
+    const session = await CreativeService.buildConversationSession(
+      fakeMediaService({}),
+      'conv-long-prompt',
+      [record({
+        id: 'g-long',
+        conversationId: 'conv-long-prompt',
+        promptPreview: fullPrompt.slice(0, 200),
+      })],
+    );
+    assert.ok(session);
+    assert.equal(session.messages[0].text, fullPrompt, 'the user turn keeps the full prompt');
+    assert.equal(session.messages[1].text, fullPrompt, 'the redo action replays the full prompt');
+  } finally {
+    (globalThis as { localStorage?: unknown }).localStorage = previousLocalStorage;
+  }
 });
 
 // ---------------------------------------------------------------------------

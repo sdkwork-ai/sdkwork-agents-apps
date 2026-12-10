@@ -47,6 +47,7 @@ const MODE_META: Record<string, { label: string; icon: any; color: string; bg: s
   video: { label: '视频生成', icon: PlaySquare, color: 'text-indigo-400', bg: 'bg-indigo-500/10' },
   music: { label: '音乐生成', icon: Music, color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
   voice: { label: '配音生成', icon: AudioLines, color: 'text-fuchsia-400', bg: 'bg-fuchsia-500/10' },
+  sfx: { label: '音效生成', icon: AudioLines, color: 'text-teal-400', bg: 'bg-teal-500/10' },
   digital_human: { label: '数字人', icon: Smile, color: 'text-sky-400', bg: 'bg-sky-500/10' },
   action: { label: '动作模仿', icon: Accessibility, color: 'text-orange-400', bg: 'bg-orange-500/10' }
 };

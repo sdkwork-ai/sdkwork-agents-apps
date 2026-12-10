@@ -1,16 +1,36 @@
 import React from 'react';
-import { Sparkles, RotateCcw, LayoutGrid, Trash2, FolderCheck, Save } from 'lucide-react';
-import { cn } from '@sdkwork/agents-pc-commons';
-import { CreativeMessage, hasUnsavedResults, isSavedToAssets } from '../types';
+import {
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  FolderCheck,
+  Info,
+  LayoutGrid,
+  RotateCcw,
+  Save,
+  Sparkles,
+  TriangleAlert,
+  Trash2,
+} from 'lucide-react';
+import type { CreativeMessage } from '../types';
+import { hasUnsavedResults, isSavedToAssets } from '../types';
+import {
+  creativeModeLabel,
+  formatCreativeTime,
+  resolveCreativeMedia,
+  splitCreativeMedia,
+} from '../presentation';
 import { GridLayout } from './GridLayout';
 import { MasonryLayout } from './MasonryLayout';
 import { CarouselLayout } from './CarouselLayout';
+import { CreativeAudioList } from './CreativeAudioList';
 
 interface CreativeMessageItemProps {
   message: CreativeMessage;
   layout: 'grid' | 'masonry' | 'carousel';
   carouselIndex: number;
-  onPreviewImage: (message: CreativeMessage, index: number) => void;
+  /** Opens a visual result of this turn (index inside the visual media list). */
+  onPreviewMedia: (message: CreativeMessage, index: number) => void;
   onSetCarouselIndex: (index: number) => void;
   onToggleLayout: () => void;
   onSend: (text: string, mode: string) => void;
@@ -19,18 +39,41 @@ interface CreativeMessageItemProps {
   onDelete: () => void;
 }
 
+const ACTION_CLASS =
+  'flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4080FF]';
+const MUTED_ACTION_CLASS =
+  `${ACTION_CLASS} text-[var(--ag-color-text-secondary,#5B6B88)] hover:bg-black/5 hover:text-[var(--ag-color-text-primary,#0A1B3D)] dark:hover:bg-white/10 dark:hover:text-gray-100`;
+
+/**
+ * One generation reply.
+ *
+ * The block owns the result, not the prompt: the prompt is rendered once by
+ * the user turn, so a reloaded conversation no longer shows the same text as a
+ * card title and every state (queued / running / failed / empty / completed)
+ * has an explicit, honest presentation.
+ */
 export const CreativeMessageItem: React.FC<CreativeMessageItemProps> = ({
   message: m,
   layout,
-  carouselIndex: activeIdx,
-  onPreviewImage,
+  carouselIndex,
+  onPreviewMedia,
   onSetCarouselIndex,
   onToggleLayout,
   onSend,
   onSaveToAssets,
-  onDelete
+  onDelete,
 }) => {
   const [savingAssets, setSavingAssets] = React.useState(false);
+  const [detailsOpen, setDetailsOpen] = React.useState(false);
+
+  const media = React.useMemo(() => resolveCreativeMedia(m), [m]);
+  const { visual, audio } = React.useMemo(() => splitCreativeMedia(media), [media]);
+  const pending = m.stage === 'thinking' || m.stage === 'loading';
+  const failed = m.stage === 'failed';
+  const completed = !pending && !failed;
+  const modeLabel = creativeModeLabel(m.mode);
+  const timestamp = formatCreativeTime(m.createdAt);
+  const prompt = (m.text ?? '').trim();
 
   const handleSaveToAssets = async () => {
     if (savingAssets) return;
@@ -43,114 +86,217 @@ export const CreativeMessageItem: React.FC<CreativeMessageItemProps> = ({
     }
   };
 
+  const renderLayout = () => {
+    if (layout === 'masonry') {
+      return <MasonryLayout media={visual} onPreview={(index) => onPreviewMedia(m, index)} />;
+    }
+    if (layout === 'carousel') {
+      return (
+        <CarouselLayout
+          media={visual}
+          activeIdx={carouselIndex}
+          onSetCarouselIndex={onSetCarouselIndex}
+          onPreview={(index) => onPreviewMedia(m, index)}
+        />
+      );
+    }
+    return <GridLayout media={visual} onPreview={(index) => onPreviewMedia(m, index)} />;
+  };
+
   return (
-    <div className="w-full flex flex-col gap-3 group pb-8 last:pb-0 animate-in fade-in duration-300">
-
-      {/* Prompt Title & Model Info */}
-      <div className="flex items-center justify-between gap-4 w-full select-none">
-        <div className="text-[14px] font-medium text-zinc-800 leading-relaxed dark:text-zinc-200">
-          {m.text}
-        </div>
-        <div className="flex items-center gap-1.5 text-[var(--ag-color-text-secondary,#5B6B88)] text-[11px] font-medium shrink-0">
-          <span>{m.modelInfo || '图片 5.0 Lite | 1:1 | 2K'}</span>
-          <span className="cursor-pointer hover:text-[var(--ag-color-text-primary,#0A1B3D)] transition-colors flex items-center gap-0.5">
-            详细信息 ⓘ
+    <article className="group/message flex w-full flex-col gap-3 pb-1 animate-in fade-in duration-300">
+      {/* Author / model / time line */}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[11px] text-[var(--ag-color-text-secondary,#5B6B88)]">
+        <span className="flex items-center gap-1 rounded-md bg-[#165DFF]/10 px-1.5 py-0.5 font-medium text-[#0E42D2] dark:bg-[#4080FF]/15 dark:text-[#4080FF]">
+          <Sparkles size={11} />
+          {modeLabel}
+        </span>
+        {m.modelInfo && (
+          <span className="font-medium text-[var(--ag-color-text-primary,#0A1B3D)] dark:text-gray-200">
+            {m.modelInfo}
           </span>
-        </div>
-        </div>
+        )}
+        {timestamp && (
+          <span className="flex items-center gap-1 text-[var(--ag-color-text-tertiary,#8A97AD)]">
+            <Clock size={10} />
+            {timestamp}
+          </span>
+        )}
+        <button
+          type="button"
+          onClick={() => setDetailsOpen((open) => !open)}
+          aria-expanded={detailsOpen}
+          className="ml-auto flex items-center gap-0.5 rounded px-1 py-0.5 transition-colors hover:bg-black/5 hover:text-[var(--ag-color-text-primary,#0A1B3D)] dark:hover:bg-white/10 dark:hover:text-gray-100"
+        >
+          <Info size={11} />
+          详细信息
+          {detailsOpen ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
+        </button>
+      </div>
 
-      {/* Rendering stage styles */}
-      {m.stage === 'failed' ? (
+      {detailsOpen && (
+        <dl className="grid max-w-[560px] grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-xl bg-[var(--ag-color-surface-muted,#EAF1FB)] px-3 py-2 text-[11px] dark:bg-white/5">
+          <dt className="text-[var(--ag-color-text-tertiary,#8A97AD)]">生成模式</dt>
+          <dd className="text-[var(--ag-color-text-primary,#0A1B3D)] dark:text-gray-200">{modeLabel}</dd>
+          <dt className="text-[var(--ag-color-text-tertiary,#8A97AD)]">模型</dt>
+          <dd className="break-all text-[var(--ag-color-text-primary,#0A1B3D)] dark:text-gray-200">
+            {m.modelInfo || '未返回模型信息'}
+          </dd>
+          <dt className="text-[var(--ag-color-text-tertiary,#8A97AD)]">结果</dt>
+          <dd className="text-[var(--ag-color-text-primary,#0A1B3D)] dark:text-gray-200">
+            {pending
+              ? (m.stageLabel || '生成中')
+              : failed
+                ? '生成失败'
+                : media.length > 0
+                  ? `${media.length} 个`
+                  : '没有可展示的结果'}
+          </dd>
+          {m.generationId && (
+            <>
+              <dt className="text-[var(--ag-color-text-tertiary,#8A97AD)]">记录 ID</dt>
+              <dd className="break-all font-mono text-[var(--ag-color-text-secondary,#5B6B88)]">
+                {m.generationId}
+              </dd>
+            </>
+          )}
+        </dl>
+      )}
+
+      {failed ? (
         /* Terminal failure card: honest state, with a one-click redo */
-        <div className="w-full min-h-[120px] bg-rose-500/5 rounded-2xl flex flex-col items-center justify-center gap-2 p-6 dark:bg-rose-400/5">
-          <span className="text-rose-600 dark:text-rose-400 text-[13px] font-medium">
-            {m.errorText || '本次生成失败'}
-          </span>
-          {m.text ? (
+        <div
+          role="alert"
+          className="flex w-full max-w-[720px] flex-col gap-3 rounded-2xl border border-rose-200/70 bg-rose-50/70 p-4 dark:border-rose-500/25 dark:bg-rose-500/10"
+        >
+          <div className="flex items-start gap-2">
+            <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300">
+              <TriangleAlert size={13} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[13px] font-medium text-rose-700 dark:text-rose-300">
+                {m.errorText || '本次生成失败'}
+              </p>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-rose-600/80 dark:text-rose-300/80">
+                提示词已保留，可以直接重新生成；如果连续失败，请稍后再试或更换模型。
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-1">
+            {prompt && (
+              <button
+                type="button"
+                onClick={() => onSend(prompt, m.mode || 'image')}
+                className={`${MUTED_ACTION_CLASS} text-rose-700 hover:bg-rose-100/70 hover:text-rose-800 dark:text-rose-300 dark:hover:bg-rose-500/15 dark:hover:text-rose-200`}
+              >
+                <RotateCcw size={13} />
+                重新生成
+              </button>
+            )}
             <button
-              onClick={() => onSend(m.text || '', m.mode || 'image')}
-              className="px-3 py-1.5 rounded-lg text-zinc-600 hover:text-zinc-900 hover:bg-black/5 transition-colors text-xs font-medium cursor-pointer dark:text-zinc-300 dark:hover:text-white dark:hover:bg-[#2a2a2a]"
+              type="button"
+              onClick={onDelete}
+              className={`${MUTED_ACTION_CLASS} text-rose-600/80 hover:bg-rose-100/70 dark:text-rose-300/80 dark:hover:bg-rose-500/15`}
             >
-              <RotateCcw size={13} className="inline mr-1 -mt-0.5" />
-              重新生成
+              <Trash2 size={13} />
+              删除记录
             </button>
-          ) : null}
+          </div>
         </div>
-      ) : m.stage === 'thinking' || m.stage === 'loading' ? (
-        /* Progress thinking / loading card */
-        <div className="w-full aspect-[2.39/1] min-h-[220px] bg-zinc-100 rounded-2xl flex flex-col items-center justify-center relative overflow-hidden dark:bg-[#222222]">
-          {/* Reference preview: the upload the command is generating from,
-              dimmed under the scan animation until the vendor result replaces it. */}
+      ) : pending ? (
+        /* Progress card: the real stage, not a fabricated percentage */
+        <div className="relative flex aspect-[2.39/1] min-h-[200px] w-full max-w-[720px] flex-col items-center justify-center overflow-hidden rounded-2xl bg-[var(--ag-color-surface-muted,#EAF1FB)] dark:bg-[#222222]">
           {m.previewUrl ? (
             <img
               src={m.previewUrl}
               alt=""
               referrerPolicy="no-referrer"
-              className="absolute inset-0 w-full h-full object-cover opacity-25 blur-sm scale-105 select-none pointer-events-none"
+              className="absolute inset-0 size-full scale-105 object-cover opacity-25 blur-sm select-none pointer-events-none"
             />
           ) : null}
           {m.stage === 'thinking' ? (
-            <div className="flex flex-col items-center gap-2 relative z-10">
-              <div className="w-6 h-6 rounded-full border-2 border-[#4080FF] border-t-transparent animate-spin shrink-0" />
-              <span className="text-zinc-500 dark:text-zinc-300 text-xs font-medium animate-pulse bg-black/30 dark:bg-black/40 px-2 py-0.5 rounded-md">
+            <div className="relative z-10 flex flex-col items-center gap-2">
+              <div className="size-6 shrink-0 animate-spin rounded-full border-2 border-[#4080FF] border-t-transparent" />
+              <span className="rounded-md bg-black/30 px-2 py-0.5 text-xs font-medium text-zinc-700 dark:bg-black/40 dark:text-zinc-200">
                 {m.stageLabel || '排队中'}
+              </span>
+              <span className="text-[11px] text-[var(--ag-color-text-tertiary,#8A97AD)]">
+                已提交，正在等待生成服务
               </span>
             </div>
           ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center p-4">
-              {/* Status Badge: real stage, not a fabricated percentage */}
-              <div className="absolute top-4 left-4 bg-black/60 backdrop-blur-md text-white text-[10px] font-bold px-2 py-0.5 rounded-md flex items-center gap-1 z-10">
-                <div className="w-1.5 h-1.5 rounded-full bg-[#4080FF] animate-pulse" />
+            <div className="relative z-10 flex size-full flex-col items-center justify-center p-4">
+              <div className="absolute left-4 top-4 z-10 flex items-center gap-1 rounded-md bg-black/60 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-md">
+                <span className="size-1.5 animate-pulse rounded-full bg-[#4080FF]" />
                 <span>{m.stageLabel || '生成中'}</span>
               </div>
-
-              {/* Scanning bar animation */}
-              <div className="absolute inset-x-0 h-0.5 bg-[#165DFF]/50 scanner-bar z-10" />
-
-              <Sparkles size={20} className="text-zinc-600 dark:text-zinc-300 animate-pulse mb-2 relative z-10" />
-              <span className="text-zinc-600 dark:text-zinc-300 text-[11px] font-medium relative z-10 bg-black/30 dark:bg-black/40 px-2 py-0.5 rounded-md">
-                {m.stageLabel || '生成中'}
+              <div className="scanner-bar absolute inset-x-0 z-10 h-0.5 bg-[#165DFF]/50" />
+              <Sparkles size={20} className="relative z-10 mb-2 animate-pulse text-zinc-500 dark:text-zinc-300" />
+              <span className="relative z-10 text-[11px] font-medium text-[var(--ag-color-text-secondary,#5B6B88)] dark:text-zinc-300">
+                通常需要十几秒，请稍候
               </span>
               {m.previewUrl ? (
-                <span className="text-zinc-500 dark:text-zinc-400 text-[10px] mt-1 relative z-10">
-                  预览参考 · 生成完成后展示结果
+                <span className="relative z-10 mt-1 text-[10px] text-[var(--ag-color-text-tertiary,#8A97AD)]">
+                  参考图预览 · 完成后展示结果
                 </span>
               ) : null}
             </div>
           )}
         </div>
       ) : (
-        /* Completed Stage: Dynamic Layout Modes */
-        <div className="w-full">
-          {layout === 'masonry' ? (
-            <MasonryLayout message={m} onPreviewImage={onPreviewImage} />
-          ) : layout === 'carousel' ? (
-            <CarouselLayout message={m} activeIdx={activeIdx} onSetCarouselIndex={onSetCarouselIndex} onPreviewImage={onPreviewImage} />
-          ) : (
-            <GridLayout message={m} onPreviewImage={onPreviewImage} />
+        /* Completed: results, then actions */
+        <div className="flex w-full flex-col gap-2">
+          {visual.length > 0 && renderLayout()}
+          {audio.length > 0 && <CreativeAudioList items={audio} />}
+          {media.length === 0 && m.mediaPending && (
+            <div className="flex w-full max-w-[720px] items-center gap-2 rounded-2xl border border-[var(--ag-color-border,#E5EDF9)] bg-[var(--ag-color-surface-muted,#EAF1FB)] px-4 py-3 dark:border-[#2a2a2a] dark:bg-white/5">
+              <span className="size-3.5 shrink-0 animate-spin rounded-full border-2 border-[#4080FF] border-t-transparent" />
+              <div>
+                <p className="text-[13px] font-medium text-[var(--ag-color-text-primary,#0A1B3D)] dark:text-gray-100">
+                  正在加载生成结果…
+                </p>
+                <p className="mt-0.5 text-[11px] text-[var(--ag-color-text-secondary,#5B6B88)]">
+                  历史记录按会话读取，结果链接加载完成后会自动展示。
+                </p>
+              </div>
+            </div>
+          )}
+          {media.length === 0 && !m.mediaPending && (
+            <div className="flex w-full max-w-[720px] items-start gap-2 rounded-2xl border border-[var(--ag-color-border,#E5EDF9)] bg-[var(--ag-color-surface-muted,#EAF1FB)] px-4 py-3 dark:border-[#2a2a2a] dark:bg-white/5">
+              <Info size={14} className="mt-0.5 shrink-0 text-[var(--ag-color-text-tertiary,#8A97AD)]" />
+              <div>
+                <p className="text-[13px] font-medium text-[var(--ag-color-text-primary,#0A1B3D)] dark:text-gray-100">
+                  本次生成没有返回可展示的结果
+                </p>
+                <p className="mt-0.5 text-[11px] text-[var(--ag-color-text-secondary,#5B6B88)]">
+                  生成记录已完成，但结果链接为空或加载失败；可以重新生成一次。
+                </p>
+              </div>
+            </div>
           )}
 
-          {/* Action buttons row below images */}
-          <div className="flex items-center gap-2 mt-4 select-none relative">
-            <button
-              onClick={() => onSend(m.text || '', m.mode || 'agent')}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-zinc-600 hover:text-zinc-900 hover:bg-black/5 transition-colors text-xs font-medium cursor-pointer dark:text-zinc-300 dark:hover:text-white dark:hover:bg-[#2a2a2a]"
-            >
-              <RotateCcw size={13} />
-              重新生成
-            </button>
-            <button
-              onClick={onToggleLayout}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-zinc-600 hover:text-zinc-900 hover:bg-black/5 transition-colors text-xs font-medium cursor-pointer dark:text-zinc-300 dark:hover:text-white dark:hover:bg-[#2a2a2a]"
-            >
-              <LayoutGrid size={13} />
-              切换排版
-            </button>
+          <div className="flex flex-wrap items-center gap-1">
+            {prompt && (
+              <button
+                type="button"
+                onClick={() => onSend(prompt, m.mode || 'image')}
+                className={MUTED_ACTION_CLASS}
+              >
+                <RotateCcw size={13} />
+                重新生成
+              </button>
+            )}
+            {visual.length > 1 && (
+              <button type="button" onClick={onToggleLayout} className={MUTED_ACTION_CLASS}>
+                <LayoutGrid size={13} />
+                切换排版
+              </button>
+            )}
             {/* Asset catalog state: the server auto-saves finished results; the
                 button only appears for results that still need a manual save. */}
             {isSavedToAssets(m) ? (
               <span
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-emerald-700 dark:text-emerald-400 text-xs font-medium select-none"
+                className="flex select-none items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400"
                 title="生成结果已保存到资产库"
               >
                 <FolderCheck size={13} />
@@ -158,41 +304,46 @@ export const CreativeMessageItem: React.FC<CreativeMessageItemProps> = ({
               </span>
             ) : hasUnsavedResults(m) ? (
               <button
+                type="button"
                 onClick={handleSaveToAssets}
                 disabled={savingAssets}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[#165DFF] hover:text-[#0E42D2] hover:bg-[#165DFF]/5 transition-colors text-xs font-medium cursor-pointer disabled:cursor-default disabled:opacity-60 dark:text-[#4080FF] dark:hover:bg-[#4080FF]/10"
+                className={`${ACTION_CLASS} text-[#165DFF] hover:bg-[#165DFF]/5 hover:text-[#0E42D2] disabled:cursor-default disabled:opacity-60 dark:text-[#4080FF] dark:hover:bg-[#4080FF]/10`}
               >
                 <Save size={13} />
                 {savingAssets ? '保存中...' : '保存到资产'}
               </button>
             ) : null}
             <button
+              type="button"
               onClick={onDelete}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-rose-600 hover:text-rose-700 hover:bg-rose-50 transition-colors text-xs font-medium cursor-pointer dark:text-rose-400 dark:hover:text-rose-300 dark:hover:bg-rose-500/5"
+              className={`${MUTED_ACTION_CLASS} text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:text-rose-400 dark:hover:bg-rose-500/10 dark:hover:text-rose-300`}
             >
               <Trash2 size={13} />
               删除记录
             </button>
           </div>
 
-          {/* Creative Suggestions (Inspired by Octo / MJ style prompt hints) */}
+          {/* Creative suggestions (follow-up prompt hints) */}
           {m.suggestions && m.suggestions.length > 0 && (
-            <div className="mt-4 flex flex-wrap gap-2">
-              <span className="text-zinc-500 text-[11px] font-medium py-1.5 mr-1 select-none">试试：</span>
-              {m.suggestions.map((sug, idx) => (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="mr-1 select-none py-1.5 text-[11px] font-medium text-[var(--ag-color-text-secondary,#5B6B88)]">
+                试试：
+              </span>
+              {m.suggestions.map((suggestion, index) => (
                 <button
-                  key={idx}
-                  onClick={() => onSend(sug, 'agent')}
-                  className="bg-zinc-100 hover:bg-zinc-200 rounded-full px-3 py-1.5 text-[11px] text-zinc-600 hover:text-zinc-900 transition-colors flex items-center gap-1.5 group cursor-pointer dark:bg-[#2a2a2a] dark:hover:bg-[#333333] dark:text-zinc-300 dark:hover:text-white"
+                  key={`${suggestion}-${index}`}
+                  type="button"
+                  onClick={() => onSend(suggestion, 'agent')}
+                  className="flex cursor-pointer items-center gap-1.5 rounded-full bg-[var(--ag-color-surface-muted,#EAF1FB)] px-3 py-1.5 text-[11px] text-[var(--ag-color-text-secondary,#5B6B88)] transition-colors hover:bg-[var(--ag-color-surface-strong,#DCE8F9)] hover:text-[var(--ag-color-text-primary,#0A1B3D)] dark:bg-[#2a2a2a] dark:text-zinc-300 dark:hover:bg-[#333333]"
                 >
-                  <Sparkles size={10} className="text-[#165DFF] group-hover:text-[#4080FF]" />
-                  {sug}
+                  <Sparkles size={10} className="text-[#165DFF] dark:text-[#4080FF]" />
+                  {suggestion}
                 </button>
               ))}
             </div>
           )}
         </div>
       )}
-    </div>
+    </article>
   );
 };
