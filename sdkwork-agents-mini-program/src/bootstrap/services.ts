@@ -31,7 +31,36 @@ import {
   createAgentsMpConversationService,
   type AgentsMpConversationService,
 } from "@sdkwork/agents-mp-conversation";
-import { getAgentsAppSdkClient, getDriveAppSdkClient } from "@sdkwork/agents-mp-core/sdk";
+import {
+  createAgentsMpConnectorService,
+  createUnavailableAgentsMpConnectorService,
+  type AgentsMpConnectorService,
+} from "@sdkwork/agents-mp-connector";
+import {
+  createAgentsMpExpertService,
+  createUnavailableAgentsMpExpertService,
+  type AgentsMpExpertService,
+} from "@sdkwork/agents-mp-expert";
+import {
+  createAgentsMpKnowledgeService,
+  createUnavailableAgentsMpKnowledgeService,
+  type AgentsMpKnowledgeService,
+} from "@sdkwork/agents-mp-knowledge";
+import {
+  createAgentsMpSkillService,
+  createUnavailableAgentsMpSkillService,
+  type AgentsMpSkillService,
+} from "@sdkwork/agents-mp-skill";
+import {
+  getAgentsAppSdkClient,
+  getDriveAppSdkClient,
+  getKnowledgebaseAppSdkClient,
+  getMcpAppSdkClient,
+  getSkillsAppSdkClient,
+  isKnowledgebaseAppSdkConfigured,
+  isMcpAppSdkConfigured,
+  isSkillsAppSdkConfigured,
+} from "@sdkwork/agents-mp-core/sdk";
 import {
   getFeedsOpenSdkClient,
   getMembershipAppSdkClient,
@@ -194,6 +223,56 @@ function createMembershipCatalogPort(): AgentsMpMembershipCatalogPort {
   };
 }
 
+/**
+ * Composes the 发现 capability services.
+ *
+ * Each capability reads its own owning App SDK through the root-injected client
+ * (`specs/discovery-capabilities.spec.json`). When a client root has no transport
+ * for a capability — the app-api ingress is not configured — the service reports
+ * `unavailable` and the page renders the explicit unavailable state instead of
+ * inventing catalog data.
+ */
+function createKnowledgeService(): AgentsMpKnowledgeService {
+  if (!isKnowledgebaseAppSdkConfigured()) {
+    return createUnavailableAgentsMpKnowledgeService();
+  }
+  try {
+    return createAgentsMpKnowledgeService(getKnowledgebaseAppSdkClient());
+  } catch {
+    return createUnavailableAgentsMpKnowledgeService();
+  }
+}
+
+function createExpertService(client: ReturnType<typeof getAgentsAppSdkClient>): AgentsMpExpertService {
+  try {
+    return createAgentsMpExpertService(client);
+  } catch {
+    return createUnavailableAgentsMpExpertService();
+  }
+}
+
+function createSkillService(): AgentsMpSkillService {
+  if (!isSkillsAppSdkConfigured()) {
+    return createUnavailableAgentsMpSkillService();
+  }
+  try {
+    return createAgentsMpSkillService(getSkillsAppSdkClient());
+  } catch {
+    return createUnavailableAgentsMpSkillService();
+  }
+}
+
+function createConnectorService(): AgentsMpConnectorService {
+  if (!isMcpAppSdkConfigured()) {
+    return createUnavailableAgentsMpConnectorService();
+  }
+  try {
+    return createAgentsMpConnectorService(getMcpAppSdkClient());
+  } catch {
+    return createUnavailableAgentsMpConnectorService();
+  }
+}
+
 export interface AgentsMpRuntimeServices {
   readonly catalog: AgentCatalogService;
   readonly conversation: AgentsMpConversationService;
@@ -206,6 +285,11 @@ export interface AgentsMpRuntimeServices {
   readonly membership: AgentsMpMembershipService;
   readonly profile: AgentsMpProfileService;
   readonly usage: AgentsMpUsageService;
+  /** 发现 hub capabilities; each reads its own owning App SDK. */
+  readonly knowledge: AgentsMpKnowledgeService;
+  readonly expert: AgentsMpExpertService;
+  readonly skill: AgentsMpSkillService;
+  readonly connector: AgentsMpConnectorService;
 }
 
 let cachedServices: AgentsMpRuntimeServices | null = null;
@@ -260,5 +344,9 @@ export function createAgentsMpRuntimeServices(): AgentsMpRuntimeServices {
     membership: createAgentsMpMembershipService(createMembershipCatalogPort()),
     profile: createAgentsMpProfileService(createProfilePort()),
     usage: createAgentsMpUsageService(client),
+    knowledge: createKnowledgeService(),
+    expert: createExpertService(client),
+    skill: createSkillService(),
+    connector: createConnectorService(),
   };
 }

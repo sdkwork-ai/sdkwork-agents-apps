@@ -173,6 +173,7 @@ class AgentsConversationTurnInput {
   const AgentsConversationTurnInput({
     required this.sessionId,
     required this.content,
+    this.agentId,
     this.model,
     this.systemPrompt,
     this.wireProtocol,
@@ -180,6 +181,10 @@ class AgentsConversationTurnInput {
 
   final String sessionId;
   final String content;
+
+  /// Existing agent that owns the session; `null` targets the built-in
+  /// assistant.
+  final String? agentId;
   final String? model;
   final String? systemPrompt;
   final String? wireProtocol;

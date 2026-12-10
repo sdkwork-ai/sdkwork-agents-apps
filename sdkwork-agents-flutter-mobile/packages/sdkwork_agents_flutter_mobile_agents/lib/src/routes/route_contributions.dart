@@ -18,7 +18,7 @@ const List<AgentsRouteContribution> agentsCatalogRouteContributions =
     permissionHint: 'ai.agents.read',
     flutter: AgentsFlutterRoutePlacement(
       routeName: agentsCatalogRouteName,
-      tab: AgentsMobileTabId.experts,
+      tab: AgentsMobileTabId.agents,
       rootTab: true,
     ),
   ),

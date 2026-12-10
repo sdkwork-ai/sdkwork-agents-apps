@@ -20,6 +20,6 @@ export const profileRouteContributions: readonly AgentsH5RouteContribution[] = [
     path: PROFILE_PATH,
     titleKey: "agents.mobile.tab.profile",
     auth: "required",
-    presentation: { h5Mobile: "stack" },
+    presentation: { h5Mobile: "tab" },
   },
 ];

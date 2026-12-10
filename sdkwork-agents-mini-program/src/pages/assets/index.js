@@ -1,7 +1,11 @@
 const runtime = require("../../runtime/agents-app");
 const { createAudioPlayer, openRemoteFile } = require("../common/media");
 
-/** Tab id of this page in the shared shell tab set. */
+/**
+ * Tab id this page used before the 发现 restructure. Assets are now a stack page
+ * reached from 我的, so `getTabBar()` returns nothing and the tab sync below is a
+ * defensive no-op.
+ */
 const TAB_ID = "assets";
 
 /** Kind filters, in the order the chips render. */
@@ -52,6 +56,7 @@ function buildCopy() {
     kindVideo: translate("agents.assets.kind.video"),
     kindAudio: translate("agents.assets.kind.audio"),
     kindOther: translate("agents.assets.kind.other"),
+    back: translate("agents.mobile.nav.back"),
   };
 }
 
@@ -282,6 +287,15 @@ Page({
 
   onRetry() {
     this.loadAssets();
+  },
+
+  /** Stack page: 我的 opens it, so it carries a back affordance. */
+  onBack() {
+    if (getCurrentPages().length > 1) {
+      wx.navigateBack();
+      return;
+    }
+    wx.switchTab({ url: "/pages/discover/index" });
   },
 
   onOpenProfile() {

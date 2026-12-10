@@ -56,6 +56,13 @@
   height: 36rpx;
 }
 
+/* Fallback affordance for a tab whose glyph ships no PNG pair. */
+.tab-symbol-text {
+  font-size: 34rpx;
+  line-height: 40rpx;
+  color: inherit;
+}
+
 .tab-label {
   font-size: 22rpx;
   line-height: 28rpx;

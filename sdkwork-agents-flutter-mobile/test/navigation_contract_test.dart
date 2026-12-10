@@ -13,20 +13,20 @@ void main() {
       routes.tabs.map((AgentsMobileTabDescriptor tab) => tab.routeId).toList(),
       <String>[
         agentsConversationChatRouteId,
-        agentsInspirationDiscoverRouteId,
-        agentsCreativeStudioRouteId,
-        agentsAssetsListRouteId,
         agentsCatalogListRouteId,
+        agentsCreativeStudioRouteId,
+        agentsDiscoverIndexRouteId,
+        agentsProfileIndexRouteId,
       ],
     );
     expect(
       routes.tabs.map((AgentsMobileTabDescriptor tab) => tab.labelKey).toList(),
       <String>[
         'agents.mobile.tab.tasks',
-        'agents.mobile.tab.inspiration',
-        'agents.mobile.tab.creative',
-        'agents.mobile.tab.assets',
         'agents.mobile.tab.experts',
+        'agents.mobile.tab.creative',
+        'agents.mobile.tab.discover',
+        'agents.mobile.tab.profile',
       ],
     );
   });
@@ -39,6 +39,11 @@ void main() {
     const required = <String>[
       agentsConversationChatRouteId,
       agentsCatalogListRouteId,
+      agentsDiscoverIndexRouteId,
+      agentsKnowledgeBrowseRouteId,
+      agentsExpertBrowseRouteId,
+      agentsSkillBrowseRouteId,
+      agentsConnectorBrowseRouteId,
       agentsInspirationDiscoverRouteId,
       agentsCreativeStudioRouteId,
       agentsAssetsListRouteId,
@@ -77,7 +82,6 @@ void main() {
         .toSet();
     expect(stackNames, agentsStackRouteNames);
     expect(stackNames, <String>{
-      agentsProfileRouteName,
       agentsMembershipRouteName,
       agentsProjectsRouteName,
       agentsLibraryRouteName,
@@ -87,6 +91,12 @@ void main() {
       agentsAssetsDetailRouteName,
       agentsCanvasRouteName,
       agentsCatalogEditorRouteName,
+      agentsInspirationRouteName,
+      agentsAssetsRouteName,
+      agentsKnowledgeBrowseRouteName,
+      agentsExpertBrowseRouteName,
+      agentsSkillBrowseRouteName,
+      agentsConnectorBrowseRouteName,
     });
   });
 
@@ -97,5 +107,7 @@ void main() {
     expect(tabIds.contains(agentsLibraryListRouteId), isFalse);
     expect(tabIds.contains(agentsAutomationIndexRouteId), isFalse);
     expect(tabIds.contains(agentsProjectsListRouteId), isFalse);
+    expect(tabIds.contains(agentsInspirationDiscoverRouteId), isFalse);
+    expect(tabIds.contains(agentsAssetsListRouteId), isFalse);
   });
 }

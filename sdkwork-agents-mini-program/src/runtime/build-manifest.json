@@ -6,6 +6,11 @@
   "platform": "MP_WEIXIN",
   "pages": [
     "pages/conversation/index",
+    "pages/discover/index",
+    "pages/discover/knowledge/index",
+    "pages/discover/expert/index",
+    "pages/discover/skill/index",
+    "pages/discover/connector/index",
     "pages/inspiration/index",
     "pages/creative/index",
     "pages/assets/index",
@@ -32,9 +37,9 @@
   ],
   "tabBarPages": [
     "pages/conversation/index",
-    "pages/inspiration/index",
+    "pages/agents/index",
     "pages/creative/index",
-    "pages/assets/index",
-    "pages/agents/index"
+    "pages/discover/index",
+    "pages/profile/index"
   ]
 }

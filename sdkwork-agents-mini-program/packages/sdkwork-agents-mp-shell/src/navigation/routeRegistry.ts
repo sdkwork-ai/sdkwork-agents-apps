@@ -26,6 +26,12 @@ export const AGENTS_MP_CANVAS_BOARD_ROUTE_ID = "app.agents.canvas.board" as cons
 export const AGENTS_MP_MEMBERSHIP_CATALOG_ROUTE_ID = "app.agents.membership.catalog" as const;
 export const AGENTS_MP_PROFILE_INDEX_ROUTE_ID = "app.agents.profile.index" as const;
 export const AGENTS_MP_SETTINGS_INDEX_ROUTE_ID = "app.agents.settings.index" as const;
+/** 发现 hub and the four discovery capabilities (`M3` navigation restructure). */
+export const AGENTS_MP_DISCOVER_INDEX_ROUTE_ID = "app.agents.discover.index" as const;
+export const AGENTS_MP_KNOWLEDGE_BROWSE_ROUTE_ID = "app.agents.knowledge.browse" as const;
+export const AGENTS_MP_EXPERT_BROWSE_ROUTE_ID = "app.agents.expert.browse" as const;
+export const AGENTS_MP_SKILL_BROWSE_ROUTE_ID = "app.agents.skill.browse" as const;
+export const AGENTS_MP_CONNECTOR_BROWSE_ROUTE_ID = "app.agents.connector.browse" as const;
 
 /** Physical mini program page paths. */
 export const AGENTS_MP_CONVERSATION_PAGE = "pages/conversation/index" as const;
@@ -43,6 +49,12 @@ export const AGENTS_MP_CANVAS_PAGE = "pages/canvas/index" as const;
 export const AGENTS_MP_MEMBERSHIP_PAGE = "pages/membership/index" as const;
 export const AGENTS_MP_PROFILE_PAGE = "pages/profile/index" as const;
 export const AGENTS_MP_SETTINGS_PAGE = "pages/settings/index" as const;
+/** 发现 hub page and the four discovery capability pages. */
+export const AGENTS_MP_DISCOVER_PAGE = "pages/discover/index" as const;
+export const AGENTS_MP_KNOWLEDGE_PAGE = "pages/discover/knowledge/index" as const;
+export const AGENTS_MP_EXPERT_PAGE = "pages/discover/expert/index" as const;
+export const AGENTS_MP_SKILL_PAGE = "pages/discover/skill/index" as const;
+export const AGENTS_MP_CONNECTOR_PAGE = "pages/discover/connector/index" as const;
 
 /**
  * Verifies that a contribution id decomposes into its own segment fields.

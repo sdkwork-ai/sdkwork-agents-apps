@@ -42,7 +42,7 @@ export const PPTView = () => {
   };
 
   return (
-    <div className="flex flex-col h-full bg-white dark:bg-[#0d0d0d]">
+    <div className="flex flex-col h-full bg-white dark:bg-[#151517]">
       <PPTHeader
         layout={layout}
         setLayout={setLayout}

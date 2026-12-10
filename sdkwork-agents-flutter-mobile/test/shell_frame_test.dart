@@ -25,10 +25,10 @@ void main() {
           tabs: agentsMobileTabs,
           destinations: const <Widget>[
             Center(child: Text('chat')),
-            Center(child: Text('inspiration')),
-            Center(child: Text('creative')),
-            Center(child: Text('assets')),
             Center(child: Text('agents')),
+            Center(child: Text('creative')),
+            Center(child: Text('discover')),
+            Center(child: Text('profile')),
           ],
           currentIndex: 0,
           onSelectTab: (_) {},
@@ -38,10 +38,10 @@ void main() {
     );
 
     expect(find.text('Chat'), findsOneWidget);
-    expect(find.text('Inspiration'), findsOneWidget);
-    expect(find.text('Create'), findsOneWidget);
-    expect(find.text('Assets'), findsOneWidget);
     expect(find.text('Agent'), findsOneWidget);
+    expect(find.text('Create'), findsOneWidget);
+    expect(find.text('Discover'), findsOneWidget);
+    expect(find.text('Profile'), findsOneWidget);
     expect(find.text('chat'), findsOneWidget);
   });
 
@@ -57,10 +57,10 @@ void main() {
               tabs: agentsMobileTabs,
               destinations: const <Widget>[
                 Center(child: Text('chat')),
-                Center(child: Text('inspiration')),
-                Center(child: Text('creative')),
-                Center(child: Text('assets')),
                 Center(child: Text('agents')),
+                Center(child: Text('creative')),
+                Center(child: Text('discover')),
+                Center(child: Text('profile')),
               ],
               currentIndex: selected,
               onSelectTab: (int index) => setState(() => selected = index),
@@ -71,9 +71,9 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Assets'));
+    await tester.tap(find.text('Discover'));
     await tester.pumpAndSettle();
     expect(selected, 3);
-    expect(find.text('assets'), findsOneWidget);
+    expect(find.text('discover'), findsOneWidget);
   });
 }

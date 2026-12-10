@@ -23,6 +23,8 @@ export const agentsSettingsIndexZhCn = {
   "agents.settings.cache.clear": "清除本地缓存",
   "agents.settings.cache.cleared": "本地缓存已清除。",
   "agents.settings.signOut": "退出登录",
+  "agents.settings.signOut.section": "会话",
+  "agents.settings.signOut.section.description": "当前设备上的登录会话",
   "agents.settings.signOut.confirm": "确定退出当前账号？",
   "agents.settings.signOut.action": "退出",
   "agents.settings.cancel": "取消",

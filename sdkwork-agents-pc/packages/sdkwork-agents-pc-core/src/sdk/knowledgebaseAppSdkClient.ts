@@ -85,4 +85,7 @@ export function resetKnowledgebaseAppSdkClient(): void {
   knowledgebaseAppSdkClient = null;
 }
 
-export type { KnowledgeMarketCatalogItem } from "@sdkwork/knowledgebase-app-sdk";
+export type {
+  KnowledgeMarketCatalogItem,
+  KnowledgeSpace,
+} from "@sdkwork/knowledgebase-app-sdk";

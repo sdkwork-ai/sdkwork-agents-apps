@@ -1,5 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Terminal, Code, PenTool, Sparkles, Image as ImageIcon, Plus, Bot, Zap, Globe, Compass, Edit2, Trash2 } from 'lucide-react';
+import {
+  Terminal,
+  Code,
+  PenTool,
+  Sparkles,
+  Globe,
+  Zap,
+  Bot,
+  Search,
+  ChevronRight,
+} from 'lucide-react';
 import { cn } from '@sdkwork/agents-h5-commons';
 import { agentService } from '../services/AgentService';
 import type { AgentConfig } from '../services/AgentService';
@@ -19,32 +29,62 @@ export interface Agent {
 
 interface AgentViewProps {
   onStartChat: (agent: Agent) => void;
+  /** Host-navigated create entry; when omitted the empty-state CTA is hidden. */
   onCreateAgent?: () => void;
-  onEditAgent?: (id: string) => void;
 }
 
-export const AgentView: React.FC<AgentViewProps> = ({ onStartChat, onCreateAgent, onEditAgent }) => {
-  const [activeCategory, setActiveCategory] = useState<string>('market');
+/** One catalog category plus the backend tokens it also covers. */
+interface AgentCategory {
+  readonly id: string;
+  readonly name: string;
+  readonly aliases?: readonly string[];
+}
+
+/**
+ * Catalog categories shown as the page's tab strip.
+ *
+ * `id` is the curated token; `aliases` are the older marketplace tokens the
+ * same category used to be stored under, so a record keeps matching the tab
+ * after the catalog token was renamed.
+ */
+const AGENT_CATEGORIES: readonly AgentCategory[] = [
+  { id: 'all', name: '全部智能体' },
+  { id: 'tech', name: '技术开发', aliases: ['coding'] },
+  { id: 'writing', name: '文案创作', aliases: ['create'] },
+  { id: 'design', name: 'UI/UX 设计', aliases: ['drawing'] },
+  { id: 'office', name: '效率办公', aliases: ['work'] },
+  { id: 'device', name: '硬件管理' },
+];
+
+const PAGE_SIZE = 20;
+
+function matchesCategory(agent: AgentConfig, categoryId: string): boolean {
+  if (categoryId === 'all') {
+    return true;
+  }
+  const category = AGENT_CATEGORIES.find((item) => item.id === categoryId);
+  const tokens = category ? [category.id, ...(category.aliases ?? [])] : [categoryId];
+  return Boolean(agent.categoryId && tokens.includes(agent.categoryId));
+}
+
+/**
+ * Agents catalog page body.
+ *
+ * The page navbar (title, create action, overflow menu) is owned by the shell
+ * route, so this screen only renders the category tab strip and the catalog
+ * list below it — tabs sit directly under the navbar instead of inside a
+ * desktop two-column layout.
+ */
+export const AgentView: React.FC<AgentViewProps> = ({ onStartChat, onCreateAgent }) => {
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [marketAgents, setMarketAgents] = useState<AgentConfig[]>([]);
-  const [myAgents, setMyAgents] = useState<AgentConfig[]>([]);
   const [marketHasMore, setMarketHasMore] = useState(false);
-  const [myHasMore, setMyHasMore] = useState(false);
   const [marketPage, setMarketPage] = useState(1);
-  const [myPage, setMyPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [loadingMoreMarket, setLoadingMoreMarket] = useState(false);
-  const [loadingMoreMy, setLoadingMoreMy] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
-  const categories = [
-    { id: 'all', name: '全部智能体' },
-    { id: 'tech', name: '技术开发' },
-    { id: 'writing', name: '文案创作' },
-    { id: 'design', name: 'UI/UX 设计' },
-    { id: 'office', name: '效率办公' },
-    { id: 'device', name: '硬件管理' }
-  ];
-  const [selectedMarketCategory, setSelectedMarketCategory] = useState<string>('all');
+  const tabStripRef = useRef<HTMLDivElement>(null);
 
   const loadMarketPage = async (page: number, append: boolean, q?: string) => {
     if (page === 1 && !append) {
@@ -55,6 +95,7 @@ export const AgentView: React.FC<AgentViewProps> = ({ onStartChat, onCreateAgent
     try {
       const result = await agentService.listAgentsPage({
         page,
+        pageSize: PAGE_SIZE,
         scope: 'market',
         ...(q?.trim() ? { q: q.trim() } : {}),
       });
@@ -72,30 +113,8 @@ export const AgentView: React.FC<AgentViewProps> = ({ onStartChat, onCreateAgent
     }
   };
 
-  const loadMyPage = async (page: number, append: boolean) => {
-    if (page === 1) {
-      setLoading(true);
-    } else {
-      setLoadingMoreMy(true);
-    }
-    try {
-      const result = await agentService.listAgentsPage({ page });
-      setMyAgents((prev) => (append ? [...prev, ...result.items] : result.items));
-      setMyHasMore(result.pageInfo.hasMore);
-      setMyPage(page);
-    } catch {
-      toast('加载智能体失败', 'error');
-    } finally {
-      if (page === 1) {
-        setLoading(false);
-      } else {
-        setLoadingMoreMy(false);
-      }
-    }
-  };
-
   useEffect(() => {
-    void Promise.all([loadMarketPage(1, false), loadMyPage(1, false)]);
+    void loadMarketPage(1, false);
   }, []);
 
   const skipInitialSearchReload = useRef(true);
@@ -134,184 +153,181 @@ export const AgentView: React.FC<AgentViewProps> = ({ onStartChat, onCreateAgent
     welcomeMessage: config.welcomeMessage,
   });
 
-  const filteredMarketAgents = marketAgents.filter((agent) =>
-    selectedMarketCategory === 'all' || agent.categoryId === selectedMarketCategory,
+  const visibleAgents = marketAgents.filter((agent) =>
+    matchesCategory(agent, selectedCategory),
   );
 
-  const handleDeleteAgent = async (e: React.MouseEvent, id: string) => {
-    e.stopPropagation();
-    if (window.confirm('确定要删除这个智能体吗？')) {
-      try {
-        await agentService.deleteAgent(id);
-        setMyAgents(prev => prev.filter(a => a.id !== id));
-        toast('删除成功', 'success');
-      } catch (error) {
-        toast('删除失败', 'error');
-      }
+  /** Keep the active tab centred inside the scrollable strip. */
+  const selectCategory = (categoryId: string) => {
+    setSelectedCategory(categoryId);
+    const strip = tabStripRef.current;
+    const tab = strip?.querySelector(`[data-category="${categoryId}"]`);
+    if (strip && tab instanceof HTMLElement) {
+      strip.scrollTo({
+        left: tab.offsetLeft - strip.offsetWidth / 2 + tab.offsetWidth / 2,
+        behavior: 'smooth',
+      });
     }
   };
 
   return (
-    <div className="flex flex-1 min-h-0 flex-col md:flex-row">
-      {/* Left Category List */}
-      <div className="flex w-full max-h-[42%] shrink-0 flex-col bg-[var(--color-surface-color,#FFFFFF)] min-h-0 md:max-h-none md:w-[280px]">
-        <div className="flex-1 overflow-y-auto custom-scrollbar py-2">
-          <div className="px-4 py-2 text-xs text-[var(--color-text-secondary,#5B6B88)] font-medium tracking-wide">发现</div>
-          <div 
-            onClick={() => setActiveCategory('market')}
-            className={cn(
-              "flex items-center px-4 py-3 cursor-pointer transition-all hover:bg-[var(--color-surface-muted,#EAF1FB)]",
-              activeCategory === 'market' && "bg-[var(--color-primary-subtle,#E8F0FF)]   text-[var(--color-primary,#165DFF)]"
-            )}
-          >
-            <div className={cn("w-[28px] h-[28px] flex items-center justify-center shrink-0 mr-3", activeCategory === 'market' ? 'text-[var(--color-primary,#165DFF)]' : 'text-[var(--color-text-secondary,#5B6B88)]')}>
-              <Compass size={18} />
-            </div>
-            <span className={cn("text-[14px]", activeCategory === 'market' ? 'font-semibold text-[var(--color-primary,#165DFF)]' : 'text-[var(--color-text-primary,#0A1B3D)] font-medium')}>发现智能体</span>
-          </div>
-
-          <div className="px-4 py-2 mt-6 text-xs text-[var(--color-text-secondary,#5B6B88)] font-medium tracking-wide">我的智能体</div>
-          {loading ? (
-            <div className="px-4 py-3 text-sm text-[var(--color-text-secondary,#5B6B88)]">加载中...</div>
-          ) : myAgents.map(config => {
-            const agent = mapToAgent(config);
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--color-bg-color,#F4F7FC)]">
+      {/* Category tabs: directly under the page navbar. */}
+      <div
+        ref={tabStripRef}
+        role="tablist"
+        aria-label="智能体分类"
+        className="shrink-0 overflow-x-auto px-4 pt-1"
+        style={{ scrollbarWidth: 'none' }}
+      >
+        <div className="flex min-w-max items-center gap-6">
+          {AGENT_CATEGORIES.map((category) => {
+            const active = selectedCategory === category.id;
             return (
-              <div 
-                key={agent.id}
-                onClick={() => onStartChat(agent)}
-                className="flex items-center px-4 py-3 cursor-pointer transition-colors hover:bg-[var(--color-surface-muted,#EAF1FB)] group justify-between"
+              <button
+                key={category.id}
+                type="button"
+                role="tab"
+                data-category={category.id}
+                aria-selected={active}
+                onClick={() => selectCategory(category.id)}
+                className={cn(
+                  'relative shrink-0 whitespace-nowrap pb-2.5 pt-1.5 text-[15px] transition-colors',
+                  active
+                    ? 'font-semibold text-[var(--color-primary,#165DFF)]'
+                    : 'font-medium text-[var(--color-text-secondary,#5B6B88)]',
+                )}
               >
-                <div className="flex items-center flex-1 min-w-0 pr-2">
-                  <div className={cn("w-[28px] h-[28px] rounded-lg flex items-center justify-center text-white shrink-0 mr-3   group-hover:scale-105 transition-transform", agent.color)}>
-                    {React.isValidElement(agent.icon) ? React.cloneElement(agent.icon as React.ReactElement<any>, { size: 14 }) : agent.icon}
-                  </div>
-                  <span className="text-[14px] text-[var(--color-text-primary,#0A1B3D)] font-medium truncate group-hover:text-[var(--color-text-primary,#0A1B3D)] transition-colors flex-1">{agent.name}</span>
-                </div>
-                <div className="flex items-center gap-1 transition-opacity">
-                  <button 
-                    className="p-1.5 text-[var(--color-icon-default,#5B6B88)] hover:text-[var(--color-icon-active,#165DFF)] rounded transition-colors"
-                    onClick={(e) => { e.stopPropagation(); onEditAgent && onEditAgent(agent.id); }}
-                    title="编辑"
-                  >
-                    <Edit2 size={14} />
-                  </button>
-                  <button 
-                    className="p-1.5 text-[var(--color-icon-default,#5B6B88)] hover:text-[var(--color-icon-danger,#F53F3F)] rounded transition-colors"
-                    onClick={(e) => handleDeleteAgent(e, agent.id)}
-                    title="删除"
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                </div>
-              </div>
+                {category.name}
+                {active ? (
+                  <span
+                    aria-hidden
+                    className="absolute inset-x-0 bottom-0 mx-auto h-[3px] w-6 rounded-full bg-[var(--color-primary,#165DFF)]"
+                  />
+                ) : null}
+              </button>
             );
           })}
-          {myHasMore && !loading && (
-            <button
-              type="button"
-              className="mx-4 my-2 rounded-lg px-3 py-2 text-xs text-[var(--color-text-secondary,#5B6B88)] hover:text-[var(--color-primary,#165DFF)] hover:bg-[var(--color-surface-muted,#EAF1FB)]"
-              disabled={loadingMoreMy}
-              onClick={() => void loadMyPage(myPage + 1, true)}
-            >
-              {loadingMoreMy ? '加载中...' : '加载更多'}
-            </button>
-          )}
         </div>
       </div>
 
-      {/* Right Panel */}
-      <div className="flex-1 flex flex-col bg-[var(--color-bg-color,#F4F7FC)] min-w-0 p-6 lg:p-8 overflow-y-auto custom-scrollbar">
-        <div className="w-full h-full flex flex-col">
-          <div className="flex flex-col gap-6 mb-8 shrink-0">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-2xl font-bold text-[var(--color-text-primary,#0A1B3D)] mb-2">探索智能体生态体系</h2>
-                <p className="text-[var(--color-text-secondary,#5B6B88)] text-sm">发掘领域专家与效率工具，全方位提升协作能力。</p>
-              </div>
-              <div className="flex items-center gap-4">
-                <div className="relative hidden md:block">
-                  <input 
-                    type="text" 
-                    placeholder="搜索能力、名称或描述..." 
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-72 bg-[var(--color-bg-color,#F4F7FC)] rounded-xl pl-10 pr-4 py-2.5 text-sm text-[var(--color-text-primary,#0A1B3D)] outline-none focus:bg-[var(--color-input-bg,#EAF1FB)] transition-all"
-                  />
-                  <Globe className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-icon-default,#5B6B88)]" size={16} />
+      {/* Catalog list: the only scroll container on this route. */}
+      <div className="flex-1 overflow-y-auto overscroll-contain px-4 pb-6">
+        <div className="flex min-h-full flex-col">
+          <div className="relative pt-3">
+            <Search
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-icon-default,#5B6B88)]"
+              size={16}
+              aria-hidden
+            />
+            <input
+              type="search"
+              aria-label="搜索智能体"
+              placeholder="搜索能力、名称或描述..."
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              className="h-10 w-full rounded-full bg-[var(--color-surface-color,#FFFFFF)] pl-10 pr-4 text-[14px] text-[var(--color-text-primary,#0A1B3D)] outline-none placeholder:text-[var(--color-text-tertiary,#8A97AD)]"
+            />
+          </div>
+          {loading ? (
+            <div className="space-y-3 pt-3" aria-busy="true">
+              {Array.from({ length: 4 }, (_, index) => (
+                <div
+                  key={index}
+                  className="flex items-center gap-3 rounded-2xl bg-[var(--color-surface-color,#FFFFFF)] p-4 animate-pulse"
+                >
+                  <div className="h-12 w-12 shrink-0 rounded-2xl bg-[var(--color-surface-muted,#EAF1FB)]" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-4 w-1/3 rounded bg-[var(--color-surface-muted,#EAF1FB)]" />
+                    <div className="h-3 w-4/5 rounded bg-[var(--color-surface-muted,#EAF1FB)]" />
+                  </div>
                 </div>
-                <button 
-                  onClick={onCreateAgent}
-                  className="flex items-center gap-2 px-5 py-2.5 bg-[var(--color-primary,#165DFF)] hover:bg-[var(--color-primary-hover,#4080FF)] text-white rounded-xl transition-colors text-sm font-semibold"
-                >
-                  <Plus size={18} />
-                  创建新智能体
-                </button>
-              </div>
-            </div>
-            
-            {/* Category Tabs */}
-            <div className="flex items-center gap-2 overflow-x-auto custom-scrollbar pb-2">
-              {categories.map(cat => (
-                <button
-                  key={cat.id}
-                  onClick={() => setSelectedMarketCategory(cat.id)}
-                  className={cn(
-                    "px-4 py-1.5 rounded-full text-sm font-medium transition-colors whitespace-nowrap ",
-                    selectedMarketCategory === cat.id 
-                      ? "bg-[var(--color-primary-subtle,#E8F0FF)] text-[var(--color-primary,#165DFF)] " 
-                      : "bg-[var(--color-surface-muted,#EAF1FB)] text-[var(--color-text-secondary,#5B6B88)]  hover:bg-[var(--color-surface-muted,#EAF1FB)] hover:text-[var(--color-text-primary,#0A1B3D)]"
-                  )}
-                >
-                  {cat.name}
-                </button>
               ))}
             </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6 pb-20">
-            {loading ? (
-              <div className="text-[var(--color-text-secondary,#5B6B88)] text-sm col-span-full py-20 text-center">正在加载智能体核心数据...</div>
-            ) : filteredMarketAgents.length === 0 ? (
-              <div className="text-[var(--color-text-secondary,#5B6B88)] text-sm col-span-full py-20 text-center">未找到符合条件的智能体</div>
-            ) : filteredMarketAgents.map(config => {
-              const agent = mapToAgent(config);
-              return (
-                <div 
-                  key={agent.id} 
-                  onClick={() => onStartChat(agent)}
-                  className="bg-[var(--color-surface-color,#FFFFFF)] rounded-2xl p-6 transition-all hover:-translate-y-1.5 cursor-pointer flex flex-col group relative overflow-hidden"
+          ) : visibleAgents.length === 0 ? (
+            <div className="flex flex-1 flex-col items-center justify-center px-8 py-10 text-center">
+              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-3xl bg-[var(--color-surface-color,#FFFFFF)]">
+                <Bot
+                  className="text-[var(--color-icon-default,#5B6B88)]"
+                  size={30}
+                  aria-hidden
+                />
+              </div>
+              <h3 className="mb-1 text-[16px] font-semibold text-[var(--color-text-primary,#0A1B3D)]">
+                {searchQuery.trim() ? '没有找到相关智能体' : '暂无智能体'}
+              </h3>
+              <p className="mb-6 max-w-[240px] text-[13px] leading-relaxed text-[var(--color-text-secondary,#5B6B88)]">
+                {searchQuery.trim()
+                  ? '换个关键词试试，或清空搜索查看全部智能体。'
+                  : '发现智能体生态，先从创建一个智能体开始。'}
+              </p>
+              {onCreateAgent && !searchQuery.trim() ? (
+                <button
+                  type="button"
+                  onClick={onCreateAgent}
+                  className="h-10 rounded-full bg-[var(--color-primary,#165DFF)] px-7 text-[14px] font-medium text-white transition-transform active:scale-95"
                 >
-                  <div className="flex items-start justify-between mb-5 relative z-10">
-                    <div className={cn("w-14 h-14 rounded-2xl flex items-center justify-center text-white group-hover:scale-105 transition-transform", agent.color)}>
-                      {React.isValidElement(agent.icon) ? React.cloneElement(agent.icon as React.ReactElement<any>, { size: 28 }) : agent.icon}
+                  创建智能体
+                </button>
+              ) : null}
+            </div>
+          ) : (
+            <div className="space-y-3 pt-3">
+              {visibleAgents.map((config) => {
+                const agent = mapToAgent(config);
+                return (
+                  <div
+                    key={agent.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => onStartChat(agent)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') onStartChat(agent);
+                    }}
+                    className="flex cursor-pointer flex-col rounded-2xl bg-[var(--color-surface-color,#FFFFFF)] p-4 transition-colors active:bg-[var(--color-surface-muted,#EAF1FB)]"
+                  >
+                    <div className="flex items-start gap-3">
+                      <div
+                        className={cn(
+                          'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white',
+                          agent.color,
+                        )}
+                      >
+                        {agent.icon}
+                      </div>
+                      <div className="min-w-0 flex-1 pt-0.5">
+                        <h3 className="truncate text-[16px] font-semibold text-[var(--color-text-primary,#0A1B3D)]">
+                          {agent.name}
+                        </h3>
+                        <p className="mt-0.5 truncate text-[12px] text-[var(--color-text-secondary,#5B6B88)]">
+                          {agent.author} · {agent.users} 次使用
+                        </p>
+                      </div>
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center self-center rounded-full bg-[var(--color-primary-subtle,#E8F0FF)] text-[var(--color-primary,#165DFF)]">
+                        <ChevronRight size={16} aria-hidden />
+                      </div>
                     </div>
-                    <button className="px-4 py-1.5 rounded-lg bg-[var(--color-primary-subtle,#E8F0FF)] hover:bg-[var(--color-primary,#165DFF)] hover:text-[var(--color-icon-on-primary,#FFFFFF)] text-[var(--color-primary,#165DFF)] text-xs font-semibold transition-all">
-                      唤醒对话
-                    </button>
+                    <p className="mt-2.5 line-clamp-2 text-[13px] leading-relaxed text-[var(--color-text-secondary,#5B6B88)]">
+                      {agent.desc}
+                    </p>
                   </div>
-                  <h3 className="text-lg font-bold text-[var(--color-text-primary,#0A1B3D)] mb-2 group-hover:text-[var(--color-primary,#165DFF)] transition-colors tracking-wide relative z-10">{agent.name}</h3>
-                  <p className="text-sm text-[var(--color-text-secondary,#5B6B88)] line-clamp-3 mb-6 flex-1 leading-relaxed relative z-10">{agent.desc}</p>
-                  
-                  <div className="flex items-center justify-between text-xs text-[var(--color-text-secondary,#5B6B88)] pt-4 mt-auto relative z-10">
-                    <span className="flex items-center gap-1.5 font-medium"><Bot size={14}/> {agent.author}</span>
-                    <span className="bg-[var(--color-input-bg,#EAF1FB)] px-2.5 py-1 rounded-md text-[var(--color-text-secondary,#5B6B88)] tracking-wider font-mono">{agent.users} USERS</span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-          {marketHasMore && !loading && (
-            <div className="flex justify-center pb-8">
+                );
+              })}
+            </div>
+          )}
+
+          {marketHasMore && !loading ? (
+            <div className="flex justify-center pt-4">
               <button
                 type="button"
-                className="rounded-xl px-5 py-2.5 text-sm text-[var(--color-text-primary,#0A1B3D)] hover:text-[var(--color-primary,#165DFF)] hover:bg-[var(--color-surface-muted,#EAF1FB)]"
+                className="rounded-full px-5 py-2 text-[13px] text-[var(--color-text-secondary,#5B6B88)] active:bg-[var(--color-surface-muted,#EAF1FB)]"
                 disabled={loadingMoreMarket}
                 onClick={() => void loadMarketPage(marketPage + 1, true)}
               >
                 {loadingMoreMarket ? '加载中...' : '加载更多智能体'}
               </button>
             </div>
-          )}
+          ) : null}
         </div>
       </div>
     </div>

@@ -5,8 +5,9 @@ const DEFAULT_TAB = "chat";
 /**
  * Outline / filled PNG pair for each shared tab glyph. The mini program cannot
  * inline the SVG components the H5 and Flutter roots use, so it ships the same
- * outline/filled pair as monochrome assets
- * (`ICON_SPEC.md` section 3.2).
+ * outline/filled pair as monochrome assets (`ICON_SPEC.md` section 3.2). Glyphs
+ * without a shipped asset fall back to the shell's text symbol, so adding a tab
+ * never requires inventing a binary asset.
  */
 const TAB_ICONS = {
   "message-square": {
@@ -34,11 +35,11 @@ const TAB_ICONS = {
 /**
  * Custom bottom tab bar.
  *
- * The five tabs come from the shell (`AGENTS_MP_TABS`): the PC workbench's
- * primary surfaces — chat, inspiration, creative, assets, agent catalog — so the
- * mini program, H5, and Flutter roots cannot drift apart; only the rendered glyph
- * differs per platform. Each tab page calls `setActive` from `onShow` so the bar
- * always reflects the page that is actually visible.
+ * The five tabs come from the shell (`AGENTS_MP_TABS`) — chat, agent catalog,
+ * creative, the 发现 hub, and 我的 — so the mini program, H5, and Flutter roots
+ * cannot drift apart; only the rendered glyph differs per platform. Each tab page
+ * calls `setActive` from `onShow` so the bar always reflects the page that is
+ * actually visible.
  */
 Component({
   data: {

@@ -14,10 +14,16 @@ import '../state/conversation_state.dart';
 class AgentsConversationController extends ChangeNotifier {
   AgentsConversationController({
     required this.service,
+    this.agentId,
     String localeTag = sdkworkAgentsDefaultLocaleTag,
   }) : translate = createAgentsConversationTranslator(localeTag);
 
   final AgentsConversationService service;
+
+  /// Existing agent that owns this transcript (an expert launched from 发现).
+  ///
+  /// `null` targets the built-in assistant the Agents runtime provisions.
+  final String? agentId;
 
   /// Resolves a copy key for the active locale.
   final String Function(String key) translate;
@@ -39,7 +45,7 @@ class AgentsConversationController extends ChangeNotifier {
     _state = _state.copyWith(loadingSessions: true, errorMessage: '');
     notifyListeners();
     try {
-      final sessions = await service.listSessions();
+      final sessions = await service.listSessions(agentId: agentId);
       _state = _state.copyWith(
           sessions: sessions, loadingSessions: false, errorMessage: '');
     } catch (_) {
@@ -72,7 +78,7 @@ class AgentsConversationController extends ChangeNotifier {
     );
     notifyListeners();
     try {
-      final page = await service.listMessages(session.id);
+      final page = await service.listMessages(session.id, agentId: agentId);
       _state = _state.copyWith(
         messages: page.items,
         loadingMessages: false,
@@ -94,7 +100,7 @@ class AgentsConversationController extends ChangeNotifier {
       return;
     }
     try {
-      await service.renameSession(sessionId, normalized);
+      await service.renameSession(sessionId, normalized, agentId: agentId);
     } catch (_) {
       _state = _state.copyWith(
         errorMessage: translate('agents.conversation.error.loadSessions'),
@@ -110,7 +116,7 @@ class AgentsConversationController extends ChangeNotifier {
 
   Future<void> deleteSession(String sessionId) async {
     try {
-      await service.deleteSession(sessionId);
+      await service.deleteSession(sessionId, agentId: agentId);
     } catch (_) {
       _state = _state.copyWith(
         errorMessage: translate('agents.conversation.error.loadSessions'),
@@ -134,7 +140,10 @@ class AgentsConversationController extends ChangeNotifier {
     String? sessionId = _state.activeSessionId;
     if (sessionId == null) {
       try {
-        final created = await service.createSession(_sessionTitleFor(trimmed));
+        final created = await service.createSession(
+          _sessionTitleFor(trimmed),
+          agentId: agentId,
+        );
         sessionId = created.id;
         _state = _state.copyWith(
             activeSessionId: created.id, activeSessionTitle: created.title);
@@ -171,7 +180,11 @@ class AgentsConversationController extends ChangeNotifier {
 
     try {
       final result = await service.streamTurn(
-        AgentsConversationTurnInput(sessionId: sessionId, content: trimmed),
+        AgentsConversationTurnInput(
+          sessionId: sessionId,
+          content: trimmed,
+          agentId: agentId,
+        ),
         AgentsConversationStreamHandlers(
           onDelta: _appendAssistantDelta,
           onReasoning: _appendAssistantReasoning,

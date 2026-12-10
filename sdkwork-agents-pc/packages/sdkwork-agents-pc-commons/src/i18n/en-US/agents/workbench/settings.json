@@ -89,5 +89,6 @@
   "visaEnding": "Visa ending in",
   "expires": "Expires",
   "usageEmptyTitle": "Usage statistics coming soon",
-  "usageEmptyDescription": "Token, message and image quotas are provided by the platform billing service. Real usage will appear here once the membership service is connected."
+  "usageEmptyDescription": "Token, message and image quotas are provided by the platform billing service. Real usage will appear here once the membership service is connected.",
+  "appearanceManagedInSettings": "Theme, language, and account settings live in the settings center"
 }

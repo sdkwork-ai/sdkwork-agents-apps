@@ -38,6 +38,22 @@ dependencies:
     path: packages/sdkwork_agents_flutter_mobile_membership
   sdkwork_agents_flutter_mobile_profile:
     path: packages/sdkwork_agents_flutter_mobile_profile
+  sdkwork_agents_flutter_mobile_knowledge:
+    path: packages/sdkwork_agents_flutter_mobile_knowledge
+  sdkwork_agents_flutter_mobile_expert:
+    path: packages/sdkwork_agents_flutter_mobile_expert
+  sdkwork_agents_flutter_mobile_skill:
+    path: packages/sdkwork_agents_flutter_mobile_skill
+  sdkwork_agents_flutter_mobile_connector:
+    path: packages/sdkwork_agents_flutter_mobile_connector
+  sdkwork_settings_flutter:
+    path: ../../../sdkwork-appbase/packages/mobile-flutter/system/sdkwork_settings_flutter
+  knowledgebase_app_sdk:
+    path: ../../../sdkwork-knowledgebase/sdks/sdkwork-knowledgebase-app-sdk/sdkwork-knowledgebase-app-sdk-flutter/generated/server-openapi
+  skills_app_sdk:
+    path: ../../../sdkwork-skills/sdks/sdkwork-skills-app-sdk/sdkwork-skills-app-sdk-flutter/generated/server-openapi
+  sdkwork_mcp_app_sdk_generated_flutter:
+    path: ../../../sdkwork-mcp/sdks/sdkwork-mcp-app-sdk/sdkwork-mcp-app-sdk-flutter/generated/server-openapi
   shared_preferences: ^2.5.6
 
 dev_dependencies:

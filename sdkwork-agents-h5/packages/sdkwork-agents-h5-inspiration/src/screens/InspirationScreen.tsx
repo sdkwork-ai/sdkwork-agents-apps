@@ -14,6 +14,9 @@ import type { InspirationChannel, InspirationItem } from "../types";
 type InspirationStatus = "loading" | "ready" | "empty" | "error" | "unavailable";
 
 export interface InspirationScreenProps {
+  /** Provided when the surface is pushed as a stack route. */
+  onBack?: () => void;
+  backLabel?: string;
   className?: string;
 }
 
@@ -26,7 +29,7 @@ const CHANNELS: readonly InspirationChannel[] = ["discover", "featured"];
  * composed feed transport renders the explicit unavailable state; no card,
  * author, or like count is fabricated.
  */
-export function InspirationScreen({ className }: InspirationScreenProps) {
+export function InspirationScreen({ onBack, backLabel, className }: InspirationScreenProps) {
   const [channel, setChannel] = useState<InspirationChannel>("discover");
   const [status, setStatus] = useState<InspirationStatus>("loading");
   const [items, setItems] = useState<InspirationItem[]>([]);
@@ -83,7 +86,11 @@ export function InspirationScreen({ className }: InspirationScreenProps) {
         className,
       )}
     >
-      <MobileScreenHeader title={translateAgentsInspirationText("agents.inspiration.title")} />
+      <MobileScreenHeader
+        title={translateAgentsInspirationText("agents.inspiration.title")}
+        {...(onBack ? { onBack } : {})}
+        {...(backLabel ? { backLabel } : {})}
+      />
 
       <div className="flex shrink-0 gap-1 px-4 pb-3" role="tablist" aria-label={translateAgentsInspirationText("agents.inspiration.title")}>
         {CHANNELS.map((entry) => {

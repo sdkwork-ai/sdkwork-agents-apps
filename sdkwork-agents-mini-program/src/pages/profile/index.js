@@ -62,6 +62,7 @@ Page({
     statusBarHeight: 24,
     headerHeight: 68,
     bottomInset: 0,
+    isRootTab: true,
     account: { signedIn: false, environment: "" },
     identity: { nickname: "", avatarUrl: "" },
     membership: { status: "loading", text: "" },
@@ -77,7 +78,8 @@ Page({
       t: copy,
       statusBarHeight: insets.statusBarHeight,
       headerHeight: insets.headerHeight,
-      bottomInset: insets.safeAreaBottom,
+      // The profile surface owns the fifth tab slot, so it clears the tab bar.
+      bottomInset: 52 + insets.safeAreaBottom,
       membership: { status: "loading", text: copy.membershipLoading },
       links: runtime.resolveAgentsMpProfileLinks((key) => runtime.translateAgentsMpShellText(key)),
     });
@@ -89,8 +91,13 @@ Page({
 
   onShow() {
     const copy = buildCopy();
+    const tabBar = this.getTabBar && this.getTabBar();
+    if (tabBar) {
+      tabBar.setActive("profile");
+    }
     this.setData({
       t: copy,
+      isRootTab: getCurrentPages().length <= 1,
       links: runtime.resolveAgentsMpProfileLinks((key) => runtime.translateAgentsMpShellText(key)),
       // Re-apply the stored theme so returning from Settings repaints this page.
       themeClass: runtime.resolveAgentsMpThemeClass(),

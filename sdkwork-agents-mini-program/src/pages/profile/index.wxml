@@ -2,6 +2,7 @@
   <view class="app-bar" style="padding-top: {{statusBarHeight}}px; height: {{headerHeight}}px;">
     <view class="app-bar-inner">
       <view
+        wx:if="{{!isRootTab}}"
         class="app-bar-back"
         bindtap="onBack"
         aria-role="button"

@@ -3,6 +3,7 @@ export * from "./driveAppSdkClient";
 export * from "./driveUploadService";
 export * from "./feedsOpenSdkClient";
 export * from "./knowledgebaseAppSdkClient";
+export * from "./mcpAppSdkClient";
 export * from "./membershipAppSdkClient";
 export * from "./orderAppService";
 export * from "./runtimeEnv";

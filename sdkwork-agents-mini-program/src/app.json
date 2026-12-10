@@ -1,6 +1,11 @@
 {
   "pages": [
     "pages/conversation/index",
+    "pages/discover/index",
+    "pages/discover/knowledge/index",
+    "pages/discover/expert/index",
+    "pages/discover/skill/index",
+    "pages/discover/connector/index",
     "pages/inspiration/index",
     "pages/creative/index",
     "pages/assets/index",
@@ -39,10 +44,10 @@
     "borderStyle": "white",
     "list": [
       { "pagePath": "pages/conversation/index", "text": "对话" },
-      { "pagePath": "pages/inspiration/index", "text": "灵感" },
+      { "pagePath": "pages/agents/index", "text": "Agent" },
       { "pagePath": "pages/creative/index", "text": "生成" },
-      { "pagePath": "pages/assets/index", "text": "资产" },
-      { "pagePath": "pages/agents/index", "text": "Agent" }
+      { "pagePath": "pages/discover/index", "text": "发现" },
+      { "pagePath": "pages/profile/index", "text": "我的" }
     ]
   },
   "style": "v2",

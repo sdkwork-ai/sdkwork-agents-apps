@@ -1,0 +1,23 @@
+/** Connector discovery copy (en-US). */
+export const agentsConnectorDiscoverEnUs = {
+  "agents.connector.title": "Connectors",
+  "agents.connector.searchPlaceholder": "Search connectors, vendors, or capabilities",
+  "agents.connector.searchLabel": "Search connectors",
+  "agents.connector.allCategories": "All",
+  "agents.connector.loading": "Loading connectors…",
+  "agents.connector.empty": "No connectors match your search.",
+  "agents.connector.loadFailed": "Connectors failed to load. Try again.",
+  "agents.connector.unavailable": "This client has no connector catalog composed.",
+  "agents.connector.retry": "Retry",
+  "agents.connector.loadMore": "Load more",
+  "agents.connector.detailTitle": "Connector details",
+  "agents.connector.detailClose": "Close",
+  "agents.connector.openHint": "View connector details",
+  "agents.connector.featured": "Featured",
+  "agents.connector.vendor": "By {{vendor}}",
+  "agents.connector.servers": "Server mounts",
+  "agents.connector.prompts": "{{count}} guided prompts",
+  "agents.connector.homepage": "Open homepage",
+  "agents.connector.transport": "Transport: {{transport}}",
+  "agents.connector.tagsLabel": "Tags",
+} as const;

@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.component.spec",
+  "component": {
+    "name": "sdkwork-agents-mp-skill",
+    "displayName": "SDKWork Agents Mini Program Skill Discovery",
+    "version": "0.1.0",
+    "type": "typescript-package",
+    "root": "apps/sdkwork-agents-mini-program/packages/sdkwork-agents-mp-skill",
+    "domain": "agents",
+    "capability": "skill",
+    "surface": "app",
+    "languages": [
+      "typescript"
+    ],
+    "generated": false,
+    "manifests": [
+      "package.json",
+      "specs/component.spec.json"
+    ]
+  },
+  "canonicalSpecs": [
+    {
+      "file": "MINI_PROGRAM_APP_ARCHITECTURE_SPEC.md",
+      "path": "../../../../../sdkwork-specs/MINI_PROGRAM_APP_ARCHITECTURE_SPEC.md",
+      "purpose": "Mini program application root architecture."
+    },
+    {
+      "file": "APP_CLIENT_ARCHITECTURE_ALIGNMENT_SPEC.md",
+      "path": "../../../../../sdkwork-specs/APP_CLIENT_ARCHITECTURE_ALIGNMENT_SPEC.md",
+      "purpose": "Cross-client package taxonomy and dependency direction."
+    },
+    {
+      "file": "APP_SDK_INTEGRATION_SPEC.md",
+      "path": "../../../../../sdkwork-specs/APP_SDK_INTEGRATION_SPEC.md",
+      "purpose": "Port-injected generated app SDK integration."
+    },
+    {
+      "file": "PAGINATION_SPEC.md",
+      "path": "../../../../../sdkwork-specs/PAGINATION_SPEC.md",
+      "purpose": "Interactive list pagination."
+    },
+    {
+      "file": "I18N_SPEC.md",
+      "path": "../../../../../sdkwork-specs/I18N_SPEC.md",
+      "purpose": "Authored fragment layout and locale injection."
+    }
+  ],
+  "contracts": {
+    "layerRole": "frontend-feature",
+    "publicExports": [
+      "."
+    ],
+    "sdkClients": [],
+    "sdkDependencies": [
+      "sdkwork-skills-app-sdk"
+    ],
+    "dependencyApiExports": [],
+    "dependencyApiSurfaces": [
+      {
+        "workspace": "sdkwork-skills",
+        "sdkFamily": "sdkwork-skills-app-sdk",
+        "surface": "app-api",
+        "apiPrefix": "/app/v3/api",
+        "runtimeMode": "client-sdk"
+      }
+    ],
+    "runtimeEntrypoints": [
+      "src/services/SkillService.ts"
+    ],
+    "routeManifest": "src/routes/routeContributions.ts",
+    "providedPorts": [
+      {
+        "name": "agentsMpSkillService",
+        "export": "."
+      },
+      {
+        "name": "agentsMpSkillRoutes",
+        "export": "."
+      }
+    ],
+    "requiredPorts": [
+      {
+        "name": "agentsMpSkillsAppSdkClient",
+        "package": "@sdkwork/agents-mp-core",
+        "export": "./sdk/skillsAppSdkClient"
+      },
+      {
+        "name": "agentsMpShell",
+        "package": "@sdkwork/agents-mp-shell",
+        "export": "."
+      }
+    ]
+  },
+  "verification": {
+    "commands": [
+      "pnpm --filter @sdkwork/agents-mini-program typecheck"
+    ]
+  }
+}

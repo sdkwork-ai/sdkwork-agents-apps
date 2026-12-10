@@ -36,6 +36,33 @@ export {
   type SdkworkAgentsMpFeedsOpenClient,
 } from "./feedsOpenSdkClient";
 export {
+  createKnowledgebaseAppSdkClientConfig,
+  getKnowledgebaseAppSdkClient,
+  initKnowledgebaseAppSdkClient,
+  isKnowledgebaseAppSdkConfigured,
+  resetKnowledgebaseAppSdkClient,
+  type SdkworkAgentsMpKnowledgebaseAppClient,
+  type SdkworkAgentsMpKnowledgebaseAppClientConfig,
+} from "./knowledgebaseAppSdkClient";
+export {
+  createMcpAppSdkClientConfig,
+  getMcpAppSdkClient,
+  initMcpAppSdkClient,
+  isMcpAppSdkConfigured,
+  resetMcpAppSdkClient,
+  type SdkworkAgentsMpMcpAppClient,
+  type SdkworkAgentsMpMcpAppClientConfig,
+} from "./mcpAppSdkClient";
+export {
+  createSkillsAppSdkClientConfig,
+  getSkillsAppSdkClient,
+  initSkillsAppSdkClient,
+  isSkillsAppSdkConfigured,
+  resetSkillsAppSdkClient,
+  type SdkworkAgentsMpSkillsAppClient,
+  type SdkworkAgentsMpSkillsAppClientConfig,
+} from "./skillsAppSdkClient";
+export {
   bootstrapAgentsMpOrderService,
   getAgentsMpMembershipCheckoutService,
   resetAgentsMpOrderService,

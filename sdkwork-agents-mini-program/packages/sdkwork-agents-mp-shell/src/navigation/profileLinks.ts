@@ -1,16 +1,21 @@
 /**
  * Profile-hub link model for the Agents mini program shell.
  *
- * The five PC-primary surfaces own the bottom tab slots; every remaining PC page
- * stays reachable from the profile surface instead of consuming a tab slot
+ * The five mobile destinations (对话, Agent, 生成, 发现, 我的) own the bottom tab
+ * slots; the content library (assets), inspiration, and every remaining PC page
+ * stay reachable from the profile surface instead of consuming a tab slot
  * (`specs/client-page-parity.spec.json` `navigation.mobileProfileLinks`).
  */
 
 import {
+  AGENTS_MP_ASSETS_LIST_ROUTE_ID,
+  AGENTS_MP_ASSETS_PAGE,
   AGENTS_MP_AUTOMATION_INDEX_ROUTE_ID,
   AGENTS_MP_AUTOMATION_PAGE,
   AGENTS_MP_CONVERSATION_HISTORY_PAGE,
   AGENTS_MP_CONVERSATION_LIST_ROUTE_ID,
+  AGENTS_MP_INSPIRATION_DISCOVER_ROUTE_ID,
+  AGENTS_MP_INSPIRATION_PAGE,
   AGENTS_MP_LIBRARY_LIST_ROUTE_ID,
   AGENTS_MP_LIBRARY_PAGE,
   AGENTS_MP_MEMBERSHIP_CATALOG_ROUTE_ID,
@@ -44,10 +49,25 @@ export interface AgentsMpProfileLinkDescriptor {
 }
 
 /**
- * Profile links, in contract order: membership, projects, library, automation,
- * conversation history, settings.
+ * Profile links: inspiration and the content library (moved off the tab bar),
+ * then the contract's secondary surfaces — membership, projects, library,
+ * automation, conversation history, settings.
  */
 export const AGENTS_MP_PROFILE_LINKS: readonly AgentsMpProfileLinkDescriptor[] = [
+  {
+    routeId: AGENTS_MP_INSPIRATION_DISCOVER_ROUTE_ID,
+    labelKey: "agents.mobile.link.inspiration",
+    url: `/${AGENTS_MP_INSPIRATION_PAGE}`,
+    mode: "navigate",
+    glyph: "✦",
+  },
+  {
+    routeId: AGENTS_MP_ASSETS_LIST_ROUTE_ID,
+    labelKey: "agents.mobile.link.assets",
+    url: `/${AGENTS_MP_ASSETS_PAGE}`,
+    mode: "navigate",
+    glyph: "▨",
+  },
   {
     routeId: AGENTS_MP_MEMBERSHIP_CATALOG_ROUTE_ID,
     labelKey: "agents.mobile.link.membership",

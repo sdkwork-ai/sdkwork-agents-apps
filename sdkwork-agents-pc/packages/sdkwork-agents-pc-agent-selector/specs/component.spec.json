@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "kind": "sdkwork.component.spec",
   "component": {
-    "name": "@sdkwork/agents-pc-agent-selector",
+    "name": "sdkwork-agents-pc-agent-selector",
     "displayName": "SDKWork Agents PC Agent Selector",
     "version": "0.1.0",
     "type": "typescript-package",
@@ -61,7 +61,7 @@
     "publicExports": [
       "."
     ],
-    "layerRole": "frontend-component",
+    "layerRole": "frontend-commons",
     "sdkClients": [],
     "sdkDependencies": [],
     "dependencyApiExports": [],

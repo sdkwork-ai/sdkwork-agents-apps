@@ -7,9 +7,13 @@ import {
   shellMpRouteContributions,
   type AgentsMpRouteContribution,
 } from "@sdkwork/agents-mp-shell";
+import { connectorMpRouteContributions } from "@sdkwork/agents-mp-connector";
 import { conversationMpRouteContributions } from "@sdkwork/agents-mp-conversation";
+import { expertMpRouteContributions } from "@sdkwork/agents-mp-expert";
+import { knowledgeMpRouteContributions } from "@sdkwork/agents-mp-knowledge";
 import { libraryMpRouteContributions } from "@sdkwork/agents-mp-library";
 import { projectsMpRouteContributions } from "@sdkwork/agents-mp-projects";
+import { skillMpRouteContributions } from "@sdkwork/agents-mp-skill";
 
 /** Subpackage descriptor shape accepted by the mini program `app.json`. */
 export interface AgentsMpSubpackageDescriptor {
@@ -33,6 +37,10 @@ export function createRoutes(): AgentsMpRouteContribution[] {
     ...libraryMpRouteContributions,
     ...automationMpRouteContributions,
     ...projectsMpRouteContributions,
+    ...knowledgeMpRouteContributions,
+    ...expertMpRouteContributions,
+    ...skillMpRouteContributions,
+    ...connectorMpRouteContributions,
   ];
   assertAgentsMpRouteContributionsAligned(contributions);
   return contributions;

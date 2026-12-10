@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import { X, Sun, Moon, Monitor } from 'lucide-react';
+import { X, Settings2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useTheme } from '@sdkwork/agents-pc-commons';
 import { useModelSettings, ModelSettings } from '../hooks/useModelSettings';
 import { WIRE_PROTOCOL_OPTIONS, type WireProtocolId } from '../hooks/useWireProtocol';
 
@@ -17,15 +16,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   wireProtocol,
   onWireProtocolChange,
 }) => {
-  const { t, i18n } = useTranslation('settings');
-  const { theme, setTheme } = useTheme();
+  const { t } = useTranslation('settings');
 
   const [activeTab, setActiveTab] = useState('Google');
   const { settings, setSettings } = useModelSettings(activeTab);
 
-  const handleLanguageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    window.localStorage.setItem('user_explicit_lang', e.target.value);
-    void i18n.changeLanguage(e.target.value);
+  /**
+   * Appearance and language are platform settings, not playground options:
+   * the workbench opens the platform settings center instead of rendering a
+   * second theme/language control (`APP_IDENTITY_SETTINGS_COMPOSITION_SPEC.md`
+   * section 3).
+   */
+  const openAppSettings = () => {
+    onClose();
+    window.dispatchEvent(new CustomEvent('sdkwork-agents-open-settings'));
   };
 
   const updateSetting = <K extends keyof ModelSettings>(key: K, value: ModelSettings[K]) => {
@@ -125,40 +129,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div>
                   <h3 className="text-base font-medium text-gray-900 dark:text-white mb-4">{t('appearance')}</h3>
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">{t('theme')}</label>
-                  <div className="grid grid-cols-3 gap-4">
-                    {[
-                      { id: 'light', label: t('lightTheme'), icon: <Sun size={24} className="mb-3" /> },
-                      { id: 'system', label: t('systemDefault'), icon: <Monitor size={24} className="mb-3" /> },
-                      { id: 'dark', label: t('sleekDark'), icon: <Moon size={24} className="mb-3" /> },
-                    ].map((tOption) => (
-                      <button
-                        key={tOption.id}
-                        onClick={() => setTheme(tOption.id as 'light' | 'dark' | 'system')}
-                        className={`p-4 rounded-xl flex flex-col items-center justify-center transition-all ${
-                          theme === tOption.id
-                          ? 'bg-[#E8F0FF] text-[#165DFF]'
-                          : 'bg-[#EAF1FB] text-[#5B6B88] hover:bg-[#DCE8F9]'
-                        }`}
-                      >
-                        {tOption.icon}
-                        <span className="text-sm font-medium">{tOption.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                  </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('language')}</label>
-                  <select
-                    value={i18n.language}
-                    onChange={handleLanguageChange}
-                    className="w-full bg-white dark:bg-[#333] rounded-lg px-4 py-2.5 text-sm text-gray-900 dark:text-white focus:ring-1 focus:ring-[#165DFF] outline-none appearance-none cursor-pointer transition-colors"
-                  >
-                    <option value="en-US">English</option>
-                    <option value="zh-CN">简体中文</option>
-                  </select>
-                </div>
+                <button
+                  type="button"
+                  onClick={openAppSettings}
+                  className="flex w-full items-center gap-3 rounded-xl bg-[#EAF1FB] px-4 py-3 text-left transition-colors hover:bg-[#DCE8F9]"
+                >
+                  <Settings2 className="text-[#5B6B88]" size={18} aria-hidden />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium text-[#0A1B3D]">{t('appearance')}</span>
+                    <span className="block text-xs text-[#5B6B88]">
+                      {t('appearanceManagedInSettings')}
+                    </span>
+                  </span>
+                  <span aria-hidden className="text-[#5B6B88]">›</span>
+                </button>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('wireProtocolLabel')}</label>
                   <p className="text-xs text-gray-500 mb-3">{t('wireProtocolDescription')}</p>

@@ -1,4 +1,4 @@
-import type { SdkworkAppClient } from "@sdkwork/agents-app-sdk";
+import type { SdkworkAgentsAppClient } from "@sdkwork/agents-h5-core/sdk";
 import {
   configureAgentService,
   createSdkworkAgentChatService,
@@ -32,7 +32,7 @@ export interface PlaygroundRuntimeOptions {
    * Generated Agents app SDK client already bound to the host session (base URL
    * and dual-token manager). The playground must not construct its own client.
    */
-  readonly getClient: () => SdkworkAppClient;
+  readonly getClient: () => SdkworkAgentsAppClient;
   /** Host locale; the conversation surface ships zh-CN and en-US. */
   readonly locale?: string | null;
   /** Caller permission scope, used to gate built-in assistant model sync. */

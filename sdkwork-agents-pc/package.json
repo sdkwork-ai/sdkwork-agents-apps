@@ -41,7 +41,11 @@
     "@sdkwork/agents-pc-commons": "workspace:*",
     "@sdkwork/agents-pc-core": "workspace:*",
     "@sdkwork/agents-pc-creative": "workspace:*",
+    "@sdkwork/agents-pc-connector": "workspace:*",
+    "@sdkwork/agents-pc-expert": "workspace:*",
     "@sdkwork/agents-pc-inspiration": "workspace:*",
+    "@sdkwork/agents-pc-knowledge": "workspace:*",
+    "@sdkwork/agents-pc-skill": "workspace:*",
     "@sdkwork/agents-pc-membership": "workspace:*",
     "@sdkwork/auth-pc-react": "workspace:*",
     "@sdkwork/auth-runtime-pc-react": "workspace:*",
@@ -71,7 +75,9 @@
     "remark-gfm": "^4.0.1",
     "tailwind-merge": "^3.6.0",
     "tailwindcss": "^4.1.14",
-    "vite": "^6.2.3"
+    "vite": "^6.2.3",
+    "@sdkwork/settings-core": "workspace:*",
+    "@sdkwork/settings-pc-react": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.14.0",

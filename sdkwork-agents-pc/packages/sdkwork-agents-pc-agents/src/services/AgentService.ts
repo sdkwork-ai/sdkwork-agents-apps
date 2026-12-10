@@ -47,6 +47,13 @@ export interface AgentConfig {
   visibility?: AgentVisibility;
   systemPrompt?: string;
   knowledgeBaseIds?: string[];
+  /**
+   * Optional knowledge retrieval depth (1-32) written into the knowledge
+   * composition slot policy. Omitted means the platform default.
+   */
+  knowledgeTopK?: number;
+  /** Optional minimum knowledge retrieval score (0-1). */
+  knowledgeMinScore?: number;
   author?: string;
   users?: string;
   color?: string;
@@ -162,6 +169,14 @@ export interface AgentService {
    * a second call and is therefore kept out of {@link getAgent}.
    */
   getAgentMemorySpaceId(agentId: string): Promise<string | undefined>;
+  /**
+   * Knowledge retrieval settings currently attached to an agent, if any.
+   *
+   * Read from the knowledge composition slot policy (`topK` / `minScore`).
+   */
+  getAgentKnowledgeRetrievalSettings(
+    agentId: string,
+  ): Promise<{ topK?: number; minScore?: number }>;
   deleteAgent(id: string): Promise<void>;
   requestPreviewResponse(request: AgentPreviewResponseRequest): Promise<AgentPreviewResponse>;
   optimizePrompt(request: AgentPromptOptimizeRequest): Promise<AgentPromptOptimizeResult>;
@@ -620,6 +635,27 @@ function resolveAgentImplementation(config: Partial<AgentConfig>): {
   };
 }
 
+/**
+ * Carries the slot-only knowledge retrieval settings back onto a normalized
+ * agent config.
+ *
+ * They are not part of the management profile response, so the record returned
+ * by create/update does not contain them; without this the slot sync after the
+ * save would rewrite the policy to `{}` and drop the configured depth.
+ */
+function withKnowledgeRetrievalSettings(
+  base: AgentConfig,
+  source: Partial<AgentConfig>,
+): AgentConfig {
+  return {
+    ...base,
+    ...(source.knowledgeTopK !== undefined ? { knowledgeTopK: source.knowledgeTopK } : {}),
+    ...(source.knowledgeMinScore !== undefined
+      ? { knowledgeMinScore: source.knowledgeMinScore }
+      : {}),
+  };
+}
+
 function buildAgentManagementProfile(config: Partial<AgentConfig>): AgentManagementProfile {
   const avatar = asString(config.avatar);
   return {
@@ -1003,7 +1039,7 @@ class SdkworkAgentService implements AgentService {
     await syncAgentCompositionSlots(
       this.getAgentClient(),
       saved.id ?? agentId,
-      saved,
+      withKnowledgeRetrievalSettings(saved, config),
       resolveAgentMemorySlotDirective(config),
     );
     return saved;
@@ -1024,7 +1060,7 @@ class SdkworkAgentService implements AgentService {
     await syncAgentCompositionSlots(
       this.getAgentClient(),
       id,
-      saved,
+      withKnowledgeRetrievalSettings(saved, config),
       resolveAgentMemorySlotDirective({ ...mergedConfig, ...config }),
     );
     return saved;
@@ -1044,6 +1080,37 @@ class SdkworkAgentService implements AgentService {
     );
     const attached = slots.find((slot) => slot.slotId === AGENT_MEMORY_SLOT_ID)?.targetRef;
     return attached?.trim() || undefined;
+  }
+
+  /**
+   * Knowledge retrieval settings currently attached to an agent, if any.
+   *
+   * Read from the knowledge composition slot policy (`topK` / `minScore`), the
+   * runtime authority, so an editor round-trip does not rewrite a configured
+   * depth back to the platform default.
+   */
+  async getAgentKnowledgeRetrievalSettings(
+    agentId: string,
+  ): Promise<{ topK?: number; minScore?: number }> {
+    const slots = await syncAllOffsetPages<AgentCompositionSlotRecord>(
+      (params) => this.getAgentClient().ai.agents.compositionSlots.list(agentId, params),
+      {},
+    );
+    const knowledge = slots.find((slot) => slot.slotKind === "knowledge" && slot.enabled);
+    if (!knowledge?.policyJson) {
+      return {};
+    }
+    try {
+      const policy = JSON.parse(knowledge.policyJson) as Record<string, unknown>;
+      const topK = typeof policy.topK === "number" ? policy.topK : undefined;
+      const minScore = typeof policy.minScore === "number" ? policy.minScore : undefined;
+      return {
+        ...(topK !== undefined ? { topK } : {}),
+        ...(minScore !== undefined ? { minScore } : {}),
+      };
+    } catch {
+      return {};
+    }
   }
 
   async publishAgent(id: string): Promise<void> {

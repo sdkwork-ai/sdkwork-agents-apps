@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.component.spec",
+  "component": {
+    "name": "sdkwork-agents-pc-skill",
+    "displayName": "SDKWork Agents PC Skill Discovery",
+    "version": "0.1.0",
+    "type": "typescript-package",
+    "root": "apps/sdkwork-agents-pc/packages/sdkwork-agents-pc-skill",
+    "domain": "agents",
+    "capability": "skill",
+    "surface": "app",
+    "languages": ["typescript", "react"],
+    "generated": false,
+    "status": "active",
+    "manifests": ["package.json", "specs/component.spec.json"]
+  },
+  "canonicalSpecs": [
+    { "file": "APP_PC_ARCHITECTURE_SPEC.md", "path": "../../../../../sdkwork-specs/APP_PC_ARCHITECTURE_SPEC.md", "purpose": "PC application root and package taxonomy." },
+    { "file": "APP_PC_REACT_UI_SPEC.md", "path": "../../../../../sdkwork-specs/APP_PC_REACT_UI_SPEC.md", "purpose": "PC React feature boundaries and host adapters." },
+    { "file": "APP_CLIENT_ARCHITECTURE_ALIGNMENT_SPEC.md", "path": "../../../../../sdkwork-specs/APP_CLIENT_ARCHITECTURE_ALIGNMENT_SPEC.md", "purpose": "Cross-client route identity and package taxonomy." },
+    { "file": "APP_SDK_INTEGRATION_SPEC.md", "path": "../../../../../sdkwork-specs/APP_SDK_INTEGRATION_SPEC.md", "purpose": "Port-injected SDK integration." },
+    { "file": "COMPONENT_SPEC.md", "path": "../../../../../sdkwork-specs/COMPONENT_SPEC.md", "purpose": "Component contract shape." },
+    { "file": "I18N_SPEC.md", "path": "../../../../../sdkwork-specs/I18N_SPEC.md", "purpose": "Authored fragment layout and locale injection." }
+  ],
+  "contracts": {
+    "layerRole": "frontend-feature",
+    "publicExports": ["."],
+    "providedPorts": [
+      { "name": "agentsPcSkillView", "export": "." },
+      { "name": "agentsPcSkillService", "export": "." },
+      { "name": "agentsPcSkillPort", "export": "." }
+    ],
+    "requiredPorts": [
+      { "name": "agentsPcCommons", "package": "@sdkwork/agents-pc-commons", "export": "." }
+    ],
+    "runtimeEntrypoints": ["src/services/SkillService.ts"],
+    "sdkClients": [],
+    "sdkDependencies": ["sdkwork-skills-app-sdk"],
+    "dependencyApiExports": [],
+    "dependencyApiSurfaces": [
+      {
+        "workspace": "sdkwork-skills",
+        "sdkFamily": "sdkwork-skills-app-sdk",
+        "surface": "app-api",
+        "apiPrefix": "/app/v3/api",
+        "runtimeMode": "client-sdk"
+      }
+    ],
+    "events": [],
+    "configKeys": []
+  },
+  "verification": { "commands": ["pnpm --filter @sdkwork/agents-pc typecheck"] }
+}

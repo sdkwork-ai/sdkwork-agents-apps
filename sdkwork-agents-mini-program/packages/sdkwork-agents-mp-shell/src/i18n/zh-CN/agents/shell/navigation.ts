@@ -16,6 +16,10 @@ export const agentsMpShellNavigationZhCn = {
   "agents.mobile.link.automation": "自动化",
   "agents.mobile.link.history": "会话历史",
   "agents.mobile.link.settings": "设置",
+  "agents.mobile.link.inspiration": "灵感",
+  "agents.mobile.link.assets": "资产",
+  "agents.discover.inspiration.hint": "浏览灵感内容",
+  "agents.discover.open": "进入",
 } as const;
 
 export type AgentsMpShellNavigationMessageKey = keyof typeof agentsMpShellNavigationZhCn;

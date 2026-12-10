@@ -6,6 +6,13 @@
  */
 export const agentsMpSettingsZhCn = {
   "agents.settings.title": "设置",
+  "agents.settings.search": "搜索设置",
+  "agents.settings.session": "会话",
+  "agents.settings.session.description": "当前设备上的登录会话",
+  "agents.settings.signOut": "退出登录",
+  "agents.settings.save": "保存",
+  "agents.settings.discard": "放弃修改",
+  "agents.settings.back": "返回",
   "agents.settings.language.title": "语言",
   "agents.settings.language.zh": "简体中文",
   "agents.settings.language.en": "English",

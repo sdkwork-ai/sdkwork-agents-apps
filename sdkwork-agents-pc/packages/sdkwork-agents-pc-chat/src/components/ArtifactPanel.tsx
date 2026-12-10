@@ -21,7 +21,7 @@ export const ArtifactPanel: React.FC<ArtifactPanelProps> = ({ artifact, onClose,
   if (!artifact) return null;
 
   return (
-    <div className="flex-1 flex flex-col min-w-0 h-full bg-[var(--ag-color-background,#F4F7FC)] dark:bg-[#191919] animate-in slide-in-from-right-4 duration-300">
+    <div className="flex-1 flex flex-col min-w-0 h-full bg-[var(--ag-color-background,#F4F7FC)] dark:bg-[#151517] animate-in slide-in-from-right-4 duration-300">
       <div className="h-14 flex items-center justify-between px-4 shrink-0 bg-[#ebebeb] dark:bg-[#202020]">
         <div className="flex items-center gap-3">
           <span className="text-sm font-medium text-gray-700 dark:text-gray-300 capitalize">{artifact.language} {tCommon('component')}</span>

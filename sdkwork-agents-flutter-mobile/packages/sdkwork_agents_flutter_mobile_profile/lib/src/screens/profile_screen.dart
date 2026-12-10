@@ -4,40 +4,45 @@ import 'package:sdkwork_agents_flutter_mobile_commons/sdkwork_agents_flutter_mob
 import '../models/profile_models.dart';
 import '../state/profile_state.dart';
 
-/// Route-level profile hub.
+/// Profile hub (`app.agents.profile.index`).
 ///
-/// Shows an honest session summary plus the six contract links: membership,
-/// projects, library, automation, chat history, and settings.
+/// Shows an honest session summary plus the contract links: assets, membership,
+/// projects, library, automation, chat history, and settings. The same widget
+/// renders both the 我的 bottom tab and the pushed profile route: a tab root has
+/// no back affordance, so [onNavigateBack] is nullable.
 class AgentsProfileScreen extends StatelessWidget {
   const AgentsProfileScreen({
     super.key,
     required this.state,
     required this.onOpenLink,
     required this.onRetry,
-    required this.onNavigateBack,
-    required this.backTooltip,
     required this.translate,
+    this.onNavigateBack,
+    this.backTooltip,
   });
 
   final AgentsProfileState state;
   final ValueChanged<AgentsProfileLink> onOpenLink;
   final Future<void> Function() onRetry;
-  final VoidCallback onNavigateBack;
-  final String backTooltip;
   final String Function(String key) translate;
+
+  /// When set, the app bar exposes a back affordance for a pushed page.
+  final VoidCallback? onNavigateBack;
+  final String? backTooltip;
 
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final navigateBack = onNavigateBack;
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Column(
         children: <Widget>[
           SdkworkAgentsMobileAppBar(
             title: translate('agents.profile.title'),
-            leading: Icons.arrow_back,
+            leading: navigateBack == null ? null : Icons.arrow_back,
             leadingTooltip: backTooltip,
-            onLeadingPressed: onNavigateBack,
+            onLeadingPressed: navigateBack,
           ),
           Expanded(
             child: RefreshIndicator(

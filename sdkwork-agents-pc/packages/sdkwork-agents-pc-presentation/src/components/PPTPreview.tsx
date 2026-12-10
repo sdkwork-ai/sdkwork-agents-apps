@@ -10,7 +10,7 @@ export const PPTPreview: React.FC<PPTPreviewProps> = ({ srcDoc, layout }) => {
   if (layout !== 'split' && layout !== 'preview') return null;
 
   return (
-    <div className={cn("h-full bg-white dark:bg-[#0d0d0d] relative", layout === 'split' ? "w-1/2" : "w-full")}>
+    <div className={cn("h-full bg-white dark:bg-[#151517] relative", layout === 'split' ? "w-1/2" : "w-full")}>
       <iframe
         srcDoc={srcDoc}
         className="w-full h-full"

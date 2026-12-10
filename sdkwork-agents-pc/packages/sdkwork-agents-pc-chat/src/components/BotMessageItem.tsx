@@ -159,29 +159,43 @@ function resolveToolDisplay(name: string | undefined): ToolDisplay {
   const raw = (name ?? '').toLowerCase();
   const compact = raw.replace(/^mcp__generations__/, '');
   const isRetrieve = compact.endsWith('retrieve');
-  const kind: ToolMediaKind | 'sfx' | 'transcriptions' | 'translations' | null = compact.includes(
-    'image',
-  )
+  const kind:
+    | ToolMediaKind
+    | 'sfx'
+    | 'avatar'
+    | 'motion'
+    | 'transcriptions'
+    | 'translations'
+    | null = compact.includes('image')
     ? 'image'
-    : compact.includes('video')
-      ? 'video'
-      // Sound effects must resolve before the generic audio family or the
-      // card would title them as music generation.
-      : compact.includes('sound-effect') || compact.includes('sound_effect')
-        ? 'sfx'
-        : compact.includes('music') || compact.includes('speech')
-          ? 'audio'
-          : compact.includes('transcription')
-            ? 'transcriptions'
-            : compact.includes('translation')
-              ? 'translations'
-              : null;
+    // Digital-human and motion-transfer tools are video intents; they must
+    // resolve before the generic `video` branch or the card would title them
+    // as plain text-to-video generation.
+    : compact.includes('avatar')
+      ? 'avatar'
+      : compact.includes('motion')
+        ? 'motion'
+        : compact.includes('video')
+          ? 'video'
+          // Sound effects must resolve before the generic audio family or the
+          // card would title them as music generation.
+          : compact.includes('sound-effect') || compact.includes('sound_effect')
+            ? 'sfx'
+            : compact.includes('music') || compact.includes('speech')
+              ? 'audio'
+              : /transcri(be|ption)/.test(compact)
+                ? 'transcriptions'
+                : /translat(e|ion)/.test(compact)
+                  ? 'translations'
+                  : null;
   const action = isRetrieve ? 'retrieve' : 'create';
   const titleKeys: Record<string, string> = {
     'image.create': 'toolTitle.image.create',
     'image.retrieve': 'toolTitle.image.retrieve',
     'video.create': 'toolTitle.video.create',
     'video.retrieve': 'toolTitle.video.retrieve',
+    'avatar.create': 'toolTitle.avatar.create',
+    'motion.create': 'toolTitle.motion.create',
     'audio.create': 'toolTitle.speech.create',
     'sfx.create': 'toolTitle.sfx.create',
     'sfx.retrieve': 'toolTitle.sfx.retrieve',
@@ -195,6 +209,8 @@ function resolveToolDisplay(name: string | undefined): ToolDisplay {
     'image.retrieve': '查询图片结果',
     'video.create': '生成视频',
     'video.retrieve': '查询视频结果',
+    'avatar.create': '数字人对口型视频',
+    'motion.create': '动作迁移视频',
     'audio.create': '语音合成',
     'sfx.create': '生成音效',
     'sfx.retrieve': '查询音效结果',
@@ -209,9 +225,17 @@ function resolveToolDisplay(name: string | undefined): ToolDisplay {
       : (kind && fallbackMap[`${kind}.${action}`]) || raw;
   // Sound effects render with the audio family's placeholder and result
   // iconography but keep their own action title.
-  const mediaKind: ToolMediaKind | null = kind === 'image' || kind === 'video' ? kind
-    : kind === 'audio' || kind === 'sfx' ? 'audio'
-    : null;
+  // Avatar and motion tools produce videos, so they share the video
+  // placeholder and result renderer. Transcription/translation results are
+  // text, not media, and keep the JSON summary.
+  const mediaKind: ToolMediaKind | null =
+    kind === 'image'
+      ? 'image'
+      : kind === 'video' || kind === 'avatar' || kind === 'motion'
+        ? 'video'
+        : kind === 'audio' || kind === 'sfx'
+          ? 'audio'
+          : null;
   return { titleKey, fallback, mediaKind, isCreate: !isRetrieve };
 }
 
@@ -247,6 +271,9 @@ const TOOL_ARG_LABELS: Record<string, { key: string; fallback: string }> = {
   negativePrompt: { key: 'toolArgs.negativePrompt', fallback: '负向提示词' },
   mode: { key: 'toolArgs.mode', fallback: '生成模式' },
   cfgScale: { key: 'toolArgs.cfgScale', fallback: '引导系数' },
+  audioUrl: { key: 'toolArgs.audioUrl', fallback: '音频 URL' },
+  referenceVideos: { key: 'toolArgs.referenceVideos', fallback: '参考视频' },
+  language: { key: 'toolArgs.language', fallback: '语言' },
   isInstrumental: { key: 'toolArgs.isInstrumental', fallback: '纯音乐' },
   lyricsOptimizer: { key: 'toolArgs.lyricsOptimizer', fallback: '歌词优化' },
 };

@@ -19,6 +19,7 @@ test('registers Chat first and places Agent immediately after Canvas', () => {
     'inspiration',
     'creative',
     'assets',
+    'discover',
     'canvas',
     'agents',
   ]);

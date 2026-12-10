@@ -1,0 +1,22 @@
+/** Knowledge discovery copy (en-US). */
+export const agentsPcKnowledgeDiscoverEnUs = {
+  "agents.knowledge.title": "Knowledge",
+  "agents.knowledge.searchPlaceholder": "Search knowledge bases, topics, or authors",
+  "agents.knowledge.searchLabel": "Search knowledge bases",
+  "agents.knowledge.loading": "Loading knowledge bases…",
+  "agents.knowledge.empty": "No knowledge bases to browse yet.",
+  "agents.knowledge.loadFailed": "Knowledge bases failed to load. Try again.",
+  "agents.knowledge.unavailable": "This client has no knowledge service composed.",
+  "agents.knowledge.retry": "Retry",
+  "agents.knowledge.loadMore": "Load more",
+  "agents.knowledge.subscribe": "Subscribe",
+  "agents.knowledge.subscribed": "Subscribed",
+  "agents.knowledge.subscribeFailed": "Subscription failed. Try again.",
+  "agents.knowledge.subscribers": "{{count}} subscribers",
+  "agents.knowledge.documents": "{{count}} documents",
+  "agents.knowledge.author": "By {{author}}",
+  "agents.knowledge.detailTitle": "Knowledge details",
+  "agents.knowledge.detailClose": "Close",
+  "agents.knowledge.openHint": "View knowledge details",
+  "agents.knowledge.tagsLabel": "Tags",
+} as const;

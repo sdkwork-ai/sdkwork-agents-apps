@@ -1,0 +1,20 @@
+/** Expert discovery copy (en-US). */
+export const agentsExpertDiscoverEnUs = {
+  "agents.expert.title": "Experts",
+  "agents.expert.searchPlaceholder": "Search experts, divisions, or skills",
+  "agents.expert.searchLabel": "Search experts",
+  "agents.expert.allDivisions": "All divisions",
+  "agents.expert.loading": "Loading experts…",
+  "agents.expert.empty": "No experts match your search.",
+  "agents.expert.loadFailed": "Experts failed to load. Try again.",
+  "agents.expert.unavailable": "This client has no expert catalog composed.",
+  "agents.expert.retry": "Retry",
+  "agents.expert.loadMore": "Load more",
+  "agents.expert.detailTitle": "Expert details",
+  "agents.expert.detailClose": "Close",
+  "agents.expert.openHint": "View expert details",
+  "agents.expert.startChat": "Start chat",
+  "agents.expert.persona": "Expert persona",
+  "agents.expert.personaLoading": "Loading expert persona…",
+  "agents.expert.expertCount": "{{count}} experts",
+} as const;

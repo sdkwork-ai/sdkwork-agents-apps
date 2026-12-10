@@ -1,12 +1,14 @@
 /**
  * Profile-hub links for the H5 root.
  *
- * The hub is the only mobile route to the secondary PC surfaces, so the link set
+ * The hub is a bottom destination and the mobile route to the secondary PC
+ * surfaces plus the content library (assets moved off the tab bar), so the link set
  * is shell-owned navigation metadata (`APP_CLIENT_ARCHITECTURE_ALIGNMENT_SPEC.md`
- * sections 4 and 7). Presentation is delegated to the profile capability.
+ * sections 4, 7 and 7.1). Presentation is delegated to the profile capability.
  */
 
 import {
+  ASSETS_PATH,
   AUTOMATION_PATH,
   CONVERSATION_LIST_PATH,
   LIBRARY_PATH,
@@ -22,6 +24,11 @@ export interface AgentsH5ProfileLinkDescriptor {
 }
 
 export const AGENTS_H5_PROFILE_LINKS: readonly AgentsH5ProfileLinkDescriptor[] = [
+  {
+    id: "assets",
+    labelKey: "agents.mobile.tab.assets",
+    path: ASSETS_PATH,
+  },
   {
     id: "membership",
     labelKey: "agents.mobile.tab.membership",

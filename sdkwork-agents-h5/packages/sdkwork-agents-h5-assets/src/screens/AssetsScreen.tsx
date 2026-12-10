@@ -20,6 +20,9 @@ type AssetsStatus = "loading" | "ready" | "empty" | "emptyFiltered" | "error" | 
 const FILTERS: readonly (AssetKind | "all")[] = ["all", "image", "video", "audio", "other"];
 
 export interface AssetsScreenProps {
+  /** Provided when the surface is pushed as a stack route. */
+  onBack?: () => void;
+  backLabel?: string;
   className?: string;
 }
 
@@ -52,7 +55,7 @@ function formatDateTime(iso: string, locale: AgentsAssetsLocale): string {
  * grouped by calendar day on the device. A record without a resolvable preview
  * still renders a typed tile instead of disappearing.
  */
-export function AssetsScreen({ className }: AssetsScreenProps) {
+export function AssetsScreen({ onBack, backLabel, className }: AssetsScreenProps) {
   const [status, setStatus] = useState<AssetsStatus>("loading");
   const [items, setItems] = useState<AssetItem[]>([]);
   const [kind, setKind] = useState<AssetKind | "all">("all");
@@ -107,6 +110,8 @@ export function AssetsScreen({ className }: AssetsScreenProps) {
     >
       <MobileScreenHeader
         title={translateAgentsAssetsText("agents.assets.title")}
+        {...(onBack ? { onBack } : {})}
+        {...(backLabel ? { backLabel } : {})}
         {...(visibleCount > 0
           ? {
               subtitle: translateAgentsAssetsText("agents.assets.count", {

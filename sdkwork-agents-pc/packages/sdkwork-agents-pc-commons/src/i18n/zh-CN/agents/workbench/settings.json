@@ -89,5 +89,6 @@
   "visaEnding": "Visa 卡号尾号为",
   "expires": "有效期至",
   "usageEmptyTitle": "用量统计即将上线",
-  "usageEmptyDescription": "Token、消息与图片额度由平台计费服务提供，接入会员服务后将在此展示真实用量。"
+  "usageEmptyDescription": "Token、消息与图片额度由平台计费服务提供，接入会员服务后将在此展示真实用量。",
+  "appearanceManagedInSettings": "主题、语言与账户设置统一在设置中心管理"
 }

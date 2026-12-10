@@ -1,0 +1,42 @@
+<view class="page {{themeClass}}" style="padding-bottom: {{bottomInset}}px;">
+  <view class="app-bar" style="padding-top: {{statusBarHeight}}px; height: {{headerHeight}}px;">
+    <view class="app-bar-inner">
+      <view class="app-bar-titles app-bar-titles-left">
+        <text class="app-bar-title">{{t.title}}</text>
+      </view>
+      <view
+        class="app-bar-avatar"
+        bindtap="onOpenProfile"
+        aria-role="button"
+        aria-label="{{t.profileEntry}}"
+      >
+        <text class="app-bar-avatar-glyph">我</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="content" style="margin-top: {{headerHeight}}px;">
+    <view
+      wx:for="{{groups}}"
+      wx:key="key"
+      class="discover-group"
+    >
+      <view
+        wx:for="{{item.entries}}"
+        wx:for-item="entry"
+        wx:key="key"
+        class="link-row discover-row"
+        data-url="{{entry.url}}"
+        bindtap="onEntryTap"
+        aria-role="button"
+        aria-label="{{entry.title}}"
+      >
+        <text class="link-glyph">{{entry.glyph}}</text>
+        <view class="discover-body">
+          <text class="discover-title">{{entry.title}}</text>
+        </view>
+        <text class="link-chevron">›</text>
+      </view>
+    </view>
+  </view>
+</view>

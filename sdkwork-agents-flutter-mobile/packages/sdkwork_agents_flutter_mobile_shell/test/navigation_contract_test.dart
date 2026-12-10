@@ -39,12 +39,12 @@ List<AgentsRouteContribution> fullContributions() {
         rootTab: true,
       ),
     contribution(
-      id: agentsMembershipCatalogRouteId,
-      routeName: agentsMembershipRouteName,
+      id: agentsAssetsListRouteId,
+      routeName: agentsAssetsRouteName,
     ),
     contribution(
-      id: agentsProfileIndexRouteId,
-      routeName: agentsProfileRouteName,
+      id: agentsMembershipCatalogRouteId,
+      routeName: agentsMembershipRouteName,
     ),
     contribution(
       id: agentsProjectsListRouteId,
@@ -77,10 +77,10 @@ void main() {
           .toList(),
       <String>[
         'app.agents.conversation.chat',
-        'app.agents.inspiration.discover',
-        'app.agents.creative.studio',
-        'app.agents.assets.list',
         'app.agents.catalog.list',
+        'app.agents.creative.studio',
+        'app.agents.discover.index',
+        'app.agents.profile.index',
       ],
     );
     expect(
@@ -89,16 +89,17 @@ void main() {
           .toList(),
       <String>[
         'agents.mobile.tab.tasks',
-        'agents.mobile.tab.inspiration',
-        'agents.mobile.tab.creative',
-        'agents.mobile.tab.assets',
         'agents.mobile.tab.experts',
+        'agents.mobile.tab.creative',
+        'agents.mobile.tab.discover',
+        'agents.mobile.tab.profile',
       ],
     );
   });
 
   test('the profile hub links match the contract order', () {
     expect(agentsMobileProfileLinks, <String>[
+      'app.agents.assets.list',
       'app.agents.membership.catalog',
       'app.agents.projects.list',
       'app.agents.library.list',
@@ -124,7 +125,7 @@ void main() {
   test('a missing tab contribution fails instead of rendering a short bar', () {
     final contributions = fullContributions()
         .where((AgentsRouteContribution item) =>
-            item.id != agentsAssetsListRouteId)
+            item.id != agentsDiscoverIndexRouteId)
         .toList();
     expect(
       () => assertAgentsMobileNavigationAligned(contributions),
@@ -138,7 +139,7 @@ void main() {
         contribution(
           id: 'app.agents.canvas.board',
           routeName: '/canvas',
-          tab: AgentsMobileTabId.tasks,
+          tab: AgentsMobileTabId.chat,
           rootTab: true,
         ),
       );

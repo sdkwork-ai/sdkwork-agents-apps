@@ -28,6 +28,13 @@ import {
 import { uuid } from "@sdkwork/utils";
 import { trimSessionTitle } from './utils/sessionTitleUtils';
 import { classifyChatFailure } from './utils/chatFailure';
+import { ToolApprovalCard } from "./components/ToolApprovalCard";
+import {
+  approveToolApproval,
+  denyToolApproval,
+  listPendingToolApprovals,
+  type PendingToolApproval,
+} from "./services/agentApprovalService";
 import { reconcileTranscriptWithServer } from './utils/transcriptReconcile';
 
 import { Sidebar } from "./components/Sidebar";
@@ -199,6 +206,34 @@ export const ChatView = ({
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
   const [streamingMessageId, setStreamingMessageId] = useState<string | null>(null);
+  const [pendingToolApprovals, setPendingToolApprovals] = useState<PendingToolApproval[]>([]);
+  const [toolApprovalBusyId, setToolApprovalBusyId] = useState<string | null>(null);
+
+  const refreshToolApprovals = useCallback(async () => {
+    if (!currentSessionId) {
+      setPendingToolApprovals([]);
+      return;
+    }
+    try {
+      setPendingToolApprovals(
+        await listPendingToolApprovals(chatScope.agentId, currentSessionId),
+      );
+    } catch (error) {
+      console.error("Failed to load pending tool approvals", error);
+    }
+  }, [chatScope.agentId, currentSessionId]);
+
+  useEffect(() => {
+    void refreshToolApprovals();
+  }, [refreshToolApprovals]);
+
+  // A turn may have suspended on a tool call, so refresh whenever generation
+  // ends; the approval card is the user's entry point back into the turn.
+  useEffect(() => {
+    if (!isGenerating) {
+      void refreshToolApprovals();
+    }
+  }, [isGenerating, refreshToolApprovals]);
 
   // Host-injected account balance (Cloud Router Token Bank). Inert when no
   // balance port is configured, so standalone embeds keep working unchanged.
@@ -602,6 +637,43 @@ export const ChatView = ({
     });
   };
 
+  const handleApproveToolCall = async (approval: PendingToolApproval) => {
+    if (toolApprovalBusyId) {
+      return;
+    }
+    setToolApprovalBusyId(approval.interactionId);
+    try {
+      await approveToolApproval(chatScope.agentId, currentSessionId, approval);
+      setPendingToolApprovals((prev) =>
+        prev.filter((item) => item.interactionId !== approval.interactionId),
+      );
+      // Approval authorizes exactly one execution; the user sends the
+      // continuation so the model re-issues the call with the grant in place.
+      setInput(t("toolApproval.continuePrompt"));
+    } catch (error) {
+      console.error("Approve tool call failed", error);
+    } finally {
+      setToolApprovalBusyId(null);
+    }
+  };
+
+  const handleDenyToolCall = async (approval: PendingToolApproval) => {
+    if (toolApprovalBusyId) {
+      return;
+    }
+    setToolApprovalBusyId(approval.interactionId);
+    try {
+      await denyToolApproval(chatScope.agentId, currentSessionId, approval);
+      setPendingToolApprovals((prev) =>
+        prev.filter((item) => item.interactionId !== approval.interactionId),
+      );
+    } catch (error) {
+      console.error("Deny tool call failed", error);
+    } finally {
+      setToolApprovalBusyId(null);
+    }
+  };
+
   const handleSend = async () => {
     if (
       isChatInputDisabled
@@ -916,7 +988,7 @@ export const ChatView = ({
   };
 
   return (
-    <div className="flex h-full w-full bg-[var(--ag-color-background,#F4F7FC)] font-sans text-[var(--ag-color-text-primary,#0A1B3D)] dark:bg-[#191919] dark:text-gray-100 overflow-hidden">
+    <div className="flex h-full w-full bg-[var(--ag-color-background,#F4F7FC)] font-sans text-[var(--ag-color-text-primary,#0A1B3D)] dark:bg-[#151517] dark:text-gray-100 overflow-hidden">
       <Sidebar
         isOpen={isSidebarOpen}
         toggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
@@ -1008,6 +1080,24 @@ export const ChatView = ({
                 onDismiss={() => setIsBalanceAlertDismissed(true)}
                 snapshot={balanceSnapshot}
               />
+            )}
+
+            {pendingToolApprovals.length > 0 && (
+              <div className="space-y-2 px-4 pb-2">
+                {pendingToolApprovals.map((approval) => (
+                  <ToolApprovalCard
+                    key={approval.interactionId}
+                    approval={approval}
+                    busy={toolApprovalBusyId === approval.interactionId}
+                    onApprove={() => {
+                      void handleApproveToolCall(approval);
+                    }}
+                    onDeny={() => {
+                      void handleDenyToolCall(approval);
+                    }}
+                  />
+                ))}
+              </div>
             )}
 
             <ChatInput

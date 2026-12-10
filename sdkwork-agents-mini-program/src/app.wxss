@@ -637,27 +637,32 @@ page {
 .theme-dark {
   min-height: 100vh;
   /*
-   * The rail tokens declared on `page` drive the dark scale. The surface tints
-   * are the 6/9/15% white overlays composited to opaque hexes, so the fixed app
-   * bar, composer, and sheets never let scrolling content show through them.
+   * The dark scale is the neutral near-black ladder from
+   * `THEME_DARKMODE_SPEC.md` section 2.2 (`specs/client-theme.spec.json` ->
+   * `dark`): #151517 canvas, neutral panels, no navy hue. The surface tints are
+   * opaque so the fixed app bar, composer, and sheets never let scrolling
+   * content show through them.
    */
-  --page: var(--rail);
-  --surface: #192949;
-  --muted: #20304e;
-  --strong: #2f3d5a;
-  --text: #e8f0ff;
-  --text-muted: var(--rail-text);
-  --text-weak: var(--rail-text-muted);
+  --page: #151517;
+  --surface: #1b1b1e;
+  --muted: #202024;
+  --strong: #26262a;
+  --rail: #101012;
+  --rail-text: #b4b7be;
+  --rail-text-muted: #8a8e96;
+  --text: #f2f3f5;
+  --text-muted: #b4b7be;
+  --text-weak: #8a8e96;
   --primary-subtle: rgba(22, 93, 255, 0.24);
   --accent: #7fa8ff;
-  --scrim: rgba(10, 27, 61, 0.6);
+  --scrim: rgba(0, 0, 0, 0.6);
   /*
-   * Icon remap: every value is a light glyph for the navy base. `icon-active`
+   * Icon remap: every value is a light glyph for the neutral base. `icon-active`
    * moves to the spec hover blue (#4080FF) because #165DFF only reaches ~3.2:1
-   * on the rail navy; the tab bar remaps to the same value.
+   * against the dark canvas; the tab bar remaps to the same value.
    */
-  --icon-default: var(--rail-text);
-  --icon-strong: #ffffff;
+  --icon-default: #b4b7be;
+  --icon-strong: #f2f3f5;
   --icon-active: var(--primary-hover);
   --icon-on-primary: #ffffff;
   --icon-on-rail: var(--rail-text);

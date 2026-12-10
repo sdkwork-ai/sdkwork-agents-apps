@@ -30,10 +30,16 @@
     "@sdkwork/agents-mp-shell": "workspace:*",
     "@sdkwork/agents-mp-agents": "workspace:*",
     "@sdkwork/agents-mp-conversation": "workspace:*",
+    "@sdkwork/agents-mp-connector": "workspace:*",
+    "@sdkwork/agents-mp-expert": "workspace:*",
+    "@sdkwork/agents-mp-knowledge": "workspace:*",
+    "@sdkwork/agents-mp-skill": "workspace:*",
     "@sdkwork/agents-mp-library": "workspace:*",
     "@sdkwork/agents-mp-projects": "workspace:*",
     "@sdkwork/agents-mp-automation": "workspace:*",
-    "@sdkwork/sdk-common": "workspace:*"
+    "@sdkwork/sdk-common": "workspace:*",
+    "@sdkwork/settings-core": "workspace:*",
+    "@sdkwork/settings-mini-program": "workspace:*"
   },
   "devDependencies": {
     "esbuild": "^0.25.10",

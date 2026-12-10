@@ -9,10 +9,12 @@
   >
     <view class="tab-symbol">
       <image
+        wx:if="{{item.icon}}"
         class="tab-symbol-image"
         src="{{item.active ? item.activeIcon : item.icon}}"
         mode="aspectFit"
       />
+      <text wx:else class="tab-symbol-text">{{item.symbol}}</text>
     </view>
     <text class="tab-label">{{item.label}}</text>
   </view>

@@ -69,4 +69,8 @@ export function resetSkillsAppSdkClient(): void {
   skillsAppSdkClient = null;
 }
 
-export type { SkillPackageRecord, SkillRecord } from "@sdkwork/skills-app-sdk";
+export type {
+  SkillCategoryRecord,
+  SkillPackageRecord,
+  SkillRecord,
+} from "@sdkwork/skills-app-sdk";

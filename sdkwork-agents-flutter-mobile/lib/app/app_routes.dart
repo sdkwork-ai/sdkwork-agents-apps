@@ -6,14 +6,16 @@ import 'package:sdkwork_agents_flutter_mobile_shell/sdkwork_agents_flutter_mobil
 
 import '../bootstrap/runtime.dart';
 import 'stack_pages.dart';
+import 'tab_hosts.dart';
 
 /// Physical stack routes mounted by the root.
 ///
 /// These are exactly the non-tab contributions in `bootstrap/routes.dart`; a
 /// test asserts the two sets stay equal, so a registered route can never be
-/// missing a screen builder.
+/// missing a screen builder. 灵感 and 资产 are pushed screens now that the bar is
+/// 对话 / Agent / 生成 / 发现 / 我的; 我的 is a tab and its screen is mounted by the
+/// shell, so `/profile` is no longer a stack route.
 const Set<String> agentsStackRouteNames = <String>{
-  agentsProfileRouteName,
   agentsMembershipRouteName,
   agentsProjectsRouteName,
   agentsLibraryRouteName,
@@ -23,6 +25,12 @@ const Set<String> agentsStackRouteNames = <String>{
   agentsAssetsDetailRouteName,
   agentsCanvasRouteName,
   agentsCatalogEditorRouteName,
+  agentsInspirationRouteName,
+  agentsAssetsRouteName,
+  agentsKnowledgeBrowseRouteName,
+  agentsExpertBrowseRouteName,
+  agentsSkillBrowseRouteName,
+  agentsConnectorBrowseRouteName,
 };
 
 /// Builds the named-route factory for the root [MaterialApp].
@@ -54,8 +62,6 @@ Widget? _buildAgentsStackScreen(
   Object? arguments,
 ) {
   switch (routeName) {
-    case agentsProfileRouteName:
-      return AgentsProfilePage(runtime: runtime);
     case agentsMembershipRouteName:
       return AgentsMembershipPage(runtime: runtime);
     case agentsProjectsRouteName:
@@ -80,6 +86,18 @@ Widget? _buildAgentsStackScreen(
         runtime: runtime,
         initialItem: arguments is AgentsCatalogItem ? arguments : null,
       );
+    case agentsInspirationRouteName:
+      return AgentsInspirationPage(runtime: runtime);
+    case agentsAssetsRouteName:
+      return AgentsAssetsPage(runtime: runtime);
+    case agentsKnowledgeBrowseRouteName:
+      return AgentsKnowledgePage(runtime: runtime);
+    case agentsExpertBrowseRouteName:
+      return AgentsExpertPage(runtime: runtime);
+    case agentsSkillBrowseRouteName:
+      return AgentsSkillPage(runtime: runtime);
+    case agentsConnectorBrowseRouteName:
+      return AgentsConnectorPage(runtime: runtime);
     default:
       return null;
   }
@@ -95,15 +113,19 @@ Future<void> openAgentsStackRoute(
 }
 
 /// Accessible avatar action every bottom tab exposes.
+///
+/// 我的 owns a bottom-bar slot, so the action selects that tab instead of
+/// pushing a duplicate profile screen.
 Widget buildAgentsProfileAction(
   BuildContext context,
-  AgentsMobileRuntime runtime,
-) {
+  AgentsMobileRuntime runtime, {
+  required VoidCallback onOpenProfile,
+}) {
   final translate = createSdkworkAgentsShellTranslator(runtime.localeTag);
   return SdkworkAgentsMobileAppBarAction(
     icon: Icons.person_outline,
     tooltip: translate('agents.mobile.shell.profile'),
-    onPressed: () => openAgentsStackRoute(context, agentsProfileRouteName),
+    onPressed: onOpenProfile,
   );
 }
 

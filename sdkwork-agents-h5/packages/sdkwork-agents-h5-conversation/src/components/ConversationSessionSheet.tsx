@@ -38,8 +38,10 @@ function formatUpdatedAt(updatedAt: number): string {
 /**
  * Session drawer.
  *
- * Slides over the transcript and owns session selection, rename, delete, and
- * creation so the header only needs a single trigger.
+ * Anchored to the leading (left) edge, like a message-app session drawer: the
+ * header trigger is the leading menu button, so the panel opens from the same
+ * edge and the dismiss scrim fills the remaining width. It owns session
+ * selection, rename, delete, and creation so the header only needs one trigger.
  */
 export function ConversationSessionSheet({
   open,
@@ -70,12 +72,6 @@ export function ConversationSessionSheet({
 
   return (
     <div className="absolute inset-0 z-30 flex">
-      <button
-        type="button"
-        aria-label={translateAgentsConversationText("agents.conversation.sessions.cancel")}
-        onClick={onClose}
-        className="h-full flex-1 bg-[var(--color-scrim,rgba(10,27,61,0.45))]"
-      />
       <aside
         className={cn(
           "flex h-full w-[78%] max-w-[320px] flex-col",
@@ -235,6 +231,12 @@ export function ConversationSessionSheet({
           )}
         </div>
       </aside>
+      <button
+        type="button"
+        aria-label={translateAgentsConversationText("agents.conversation.sessions.cancel")}
+        onClick={onClose}
+        className="h-full flex-1 bg-[var(--color-scrim,rgba(10,27,61,0.45))]"
+      />
     </div>
   );
 }

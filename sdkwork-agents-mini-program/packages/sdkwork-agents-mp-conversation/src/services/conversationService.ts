@@ -238,6 +238,14 @@ export interface AgentsMpConversationTurnInput {
 export interface AgentsMpConversationService {
   /** Resolves the runtime model id used when the caller supplies none. */
   resolveDefaultModel(preferred?: string): Promise<string>;
+  /**
+   * Scopes sessions to one agent (an expert hand-off), or restores the built-in
+   * assistant with `null`.
+   *
+   * The conversation surface is a tab page, so a caller cannot pass the agent in
+   * the URL; the 发现 expert page records the agent and this setter applies it.
+   */
+  setAgent(agentId: string | null): void;
   listSessions(): Promise<AgentsMpConversationSession[]>;
   createSession(title: string): Promise<AgentsMpConversationSession>;
   renameSession(sessionId: string, title: string): Promise<void>;
@@ -256,6 +264,7 @@ export function createAgentsMpConversationService(
 ): AgentsMpConversationService {
   let cachedAgentId: string | null = null;
   let agentCacheExpiresAt = 0;
+  let agentOverride: string | null = null;
 
   async function resolveDefaultModel(preferred?: string): Promise<string> {
     const catalog = await client.ai.agents.agentEngines.list();
@@ -272,6 +281,10 @@ export function createAgentsMpConversationService(
   }
 
   async function resolveAgentId(): Promise<string> {
+    // An explicit hand-off (发现 expert → 对话) wins over the built-in assistant.
+    if (agentOverride) {
+      return agentOverride;
+    }
     const now = Date.now();
     if (cachedAgentId && agentCacheExpiresAt > now) {
       return cachedAgentId;
@@ -306,6 +319,10 @@ export function createAgentsMpConversationService(
 
   return {
     resolveDefaultModel,
+
+    setAgent(agentId) {
+      agentOverride = typeof agentId === "string" && agentId.length > 0 ? agentId : null;
+    },
 
     async listSessions() {
       const agentId = await resolveAgentId();

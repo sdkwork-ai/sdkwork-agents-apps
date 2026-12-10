@@ -1,4 +1,16 @@
 @import "tailwindcss";
+
+/*
+ * Bind the Tailwind `dark:` variant to this app's single mode root.
+ *
+ * The H5 root resolves light/dark/system into `data-theme` on
+ * `document.documentElement` (`bootstrap/theme.ts`) and every token block in this
+ * file is scoped by that attribute — never by `prefers-color-scheme`
+ * (`THEME_DARKMODE_SPEC.md` sections 3.1 and 8). Without this binding a `dark:`
+ * utility would compile against the OS media query instead of the in-app choice.
+ */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @source "../packages/sdkwork-agents-h5-agents/src";
 @source "../packages/sdkwork-agents-h5-assets/src";
 @source "../packages/sdkwork-agents-h5-automation/src";
@@ -12,6 +24,14 @@
 @source "../packages/sdkwork-agents-h5-profile/src";
 @source "../packages/sdkwork-agents-h5-projects/src";
 @source "../packages/sdkwork-agents-h5-settings/src";
+/*
+ * Platform surfaces that render Tailwind utilities are compiled by this root's
+ * Tailwind entry. The IAM H5 auth package (`@sdkwork/iam-h5-auth`) ships
+ * utility-styled screens but no prebuilt stylesheet, so without this scan the
+ * login/register surfaces render with missing utilities
+ * (`APP_IDENTITY_SETTINGS_COMPOSITION_SPEC.md` section 2).
+ */
+@source "../../../../sdkwork-iam/apps/sdkwork-iam-h5/packages/sdkwork-iam-h5-auth/src";
 
 /*
  * SDKWork client theme: tech-blue flat, light base.
@@ -131,18 +151,18 @@
   --color-primary-pressed: #165dff;
   --color-primary-subtle: #16305c;
   --color-primary-on: #ffffff;
-  --color-background: #0a1224;
-  --color-surface: #111c33;
-  --color-surface-muted: #17233d;
-  --color-surface-strong: #1f2e4d;
-  --color-text-primary: #eaf1fb;
-  --color-text-secondary: #a9b7d0;
-  --color-text-tertiary: #7f91b0;
-  --color-icon-default: #a9b7d0;
-  --color-icon-strong: #eaf1fb;
+  --color-background: #151517;
+  --color-surface: #1b1b1e;
+  --color-surface-muted: #202024;
+  --color-surface-strong: #26262a;
+  --color-text-primary: #f2f3f5;
+  --color-text-secondary: #b4b7be;
+  --color-text-tertiary: #8a8e96;
+  --color-icon-default: #b4b7be;
+  --color-icon-strong: #f2f3f5;
   --color-icon-active: #4080ff;
   --color-icon-on-primary: #ffffff;
-  --color-icon-disabled: #7f91b0;
+  --color-icon-disabled: #8a8e96;
   --color-icon-danger: #ff7875;
   --color-icon-success: #23c343;
   --color-icon-warning: #ff9a2e;
@@ -165,18 +185,18 @@
     --color-primary-pressed: #165dff;
     --color-primary-subtle: #16305c;
     --color-primary-on: #ffffff;
-    --color-background: #0a1224;
-    --color-surface: #111c33;
-    --color-surface-muted: #17233d;
-    --color-surface-strong: #1f2e4d;
-    --color-text-primary: #eaf1fb;
-    --color-text-secondary: #a9b7d0;
-    --color-text-tertiary: #7f91b0;
-    --color-icon-default: #a9b7d0;
-    --color-icon-strong: #eaf1fb;
+    --color-background: #151517;
+    --color-surface: #1b1b1e;
+    --color-surface-muted: #202024;
+    --color-surface-strong: #26262a;
+    --color-text-primary: #f2f3f5;
+    --color-text-secondary: #b4b7be;
+    --color-text-tertiary: #8a8e96;
+    --color-icon-default: #b4b7be;
+    --color-icon-strong: #f2f3f5;
     --color-icon-active: #4080ff;
     --color-icon-on-primary: #ffffff;
-    --color-icon-disabled: #7f91b0;
+    --color-icon-disabled: #8a8e96;
     --color-icon-danger: #ff7875;
     --color-icon-success: #23c343;
     --color-icon-warning: #ff9a2e;
@@ -268,16 +288,61 @@ body {
   }
 }
 
-.custom-scrollbar::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+/*
+ * Mobile scroll surfaces.
+ *
+ * The H5 root is a phone-width application shell: the document itself never
+ * scrolls (the shell owns `100dvh` and every page owns one inner scroller), and
+ * scrollbars are chrome a phone does not have — showing them narrows the content
+ * column and looks like a desktop page inside a phone frame
+ * (`APP_MOBILE_REACT_UI_SPEC.md` mobile layout rules). `.custom-scrollbar`
+ * therefore resolves to a scrollbar-less scroll surface instead of a styled
+ * desktop scrollbar.
+ */
+html,
+body,
+#root {
+  height: 100%;
 }
 
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(10, 27, 61, 0.18);
-  border-radius: var(--radius-pill);
+html,
+body {
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Momentum scrolling on every scroll container; no scroll chaining to the shell. */
+[class*="overflow-y-auto"],
+[class*="overflow-x-auto"],
+[class*="overflow-auto"],
+.custom-scrollbar {
+  -webkit-overflow-scrolling: touch;
+  /* A scroll viewport must be able to shrink inside a flex column; without this
+   * a long page can grow the shell and clip its own content once the document
+   * itself stops scrolling. */
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+
+/*
+ * Platform surfaces that scroll internally (the appbase settings center body)
+ * inherit the same rule: `*::-webkit-scrollbar` above covers them, and this keeps
+ * the contract explicit for reviewers of the platform CSS.
+ */
+.sdk-mobile-settings__body,
+.sdk-mobile-settings__search-scroll {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }

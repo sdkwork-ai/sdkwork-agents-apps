@@ -12,6 +12,7 @@ export const agentsMpShellTabsZhCn = {
   "agents.mobile.tab.creative": "生成",
   "agents.mobile.tab.assets": "资产",
   "agents.mobile.tab.experts": "Agent",
+  "agents.mobile.tab.discover": "发现",
   "agents.mobile.tab.library": "资料库",
   "agents.mobile.tab.automation": "自动化",
   "agents.mobile.tab.projects": "项目",
@@ -23,6 +24,7 @@ export const agentsMpShellTabsZhCn = {
   "agents.creative.canvas.open": "打开画布",
   "agents.mobile.tab.market": "市场",
   "agents.mobile.tab.myAgents": "我的智能体",
+  "agents.discover.group.capabilities": "能力",
 } as const;
 
 export type AgentsMpShellTabMessageKey = keyof typeof agentsMpShellTabsZhCn;

@@ -1,1 +1,153 @@
-/* Shared app-bar / chips / section styles live in app.wxss. */
+/* Settings page-scoped styles. Shared app-bar / section tokens live in app.wxss. */
+
+.settings-search {
+  padding: 8rpx 24rpx 0;
+}
+
+.settings-search-input {
+  height: 72rpx;
+  padding: 0 24rpx;
+  border-radius: 16rpx;
+  background: var(--muted);
+  color: var(--text);
+  font-size: 28rpx;
+}
+
+.settings-group {
+  margin-top: 24rpx;
+}
+
+.settings-group-title {
+  display: block;
+  padding: 0 24rpx 8rpx;
+  color: var(--text-muted);
+  font-size: 24rpx;
+}
+
+.settings-link {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 24rpx;
+  background: var(--surface);
+}
+
+.settings-link-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.settings-link-title {
+  display: block;
+  color: var(--text);
+  font-size: 30rpx;
+}
+
+.settings-link-desc {
+  display: block;
+  margin-top: 4rpx;
+  color: var(--text-muted);
+  font-size: 24rpx;
+}
+
+.settings-dot {
+  color: var(--icon-active);
+}
+
+.settings-chevron {
+  margin-left: 8rpx;
+  color: var(--text-weak);
+  font-size: 30rpx;
+}
+
+.settings-section-desc {
+  padding: 16rpx 24rpx 0;
+  color: var(--text-muted);
+  font-size: 24rpx;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-top: 2rpx;
+  padding: 24rpx;
+  background: var(--surface);
+}
+
+.settings-row-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.settings-row-title {
+  display: block;
+  color: var(--text);
+  font-size: 30rpx;
+}
+
+.settings-row-desc {
+  display: block;
+  margin-top: 4rpx;
+  color: var(--text-muted);
+  font-size: 24rpx;
+}
+
+.settings-row-error {
+  display: block;
+  margin-top: 4rpx;
+  color: var(--danger);
+  font-size: 24rpx;
+}
+
+.settings-row-value {
+  color: var(--text-muted);
+  font-size: 28rpx;
+  text-align: right;
+}
+
+.settings-row-action {
+  color: var(--icon-active);
+}
+
+.settings-row-slider {
+  width: 260rpx;
+}
+
+.settings-empty,
+.settings-state {
+  padding: 48rpx 24rpx;
+  color: var(--text-muted);
+  font-size: 26rpx;
+  text-align: center;
+}
+
+.settings-savebar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  gap: 16rpx;
+  padding: 16rpx 24rpx calc(16rpx + env(safe-area-inset-bottom));
+  background: var(--surface);
+}
+
+.settings-savebar-discard,
+.settings-savebar-save {
+  flex: 1;
+  padding: 20rpx 0;
+  border-radius: 16rpx;
+  font-size: 28rpx;
+  text-align: center;
+}
+
+.settings-savebar-discard {
+  background: var(--muted);
+  color: var(--text);
+}
+
+.settings-savebar-save {
+  background: var(--primary);
+  color: #ffffff;
+}

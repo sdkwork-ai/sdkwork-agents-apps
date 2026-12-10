@@ -10,9 +10,11 @@ import {
   SDKWORK_AGENTS_PC_SESSION_CHANGED_EVENT,
   resolveAppSdkDisplayName,
 } from '@sdkwork/agents-pc-core/session';
-import { readProfileAvatarIndex } from '@sdkwork/agents-pc-commons';
+import { readProfileAvatarIndex, useTheme } from '@sdkwork/agents-pc-commons';
 import { GlobalSidebar } from './GlobalSidebar';
 import { AgentStatusIndicator } from './AgentStatusIndicator';
+import { AgentsSettingsCenter } from '../settings/AgentsSettingsCenter';
+import { resolveAgentsPcThemeMode } from '../settings/agentsSettings';
 import { DEFAULT_WORKBENCH_TAB, isWorkbenchTab, type WorkbenchTab } from './workbenchTabs';
 import { AGENTS_PAGE_IDS, resolvePageIdForWorkbenchTab } from './workbenchPages';
 import {
@@ -40,6 +42,14 @@ const CreativeView = lazy(() =>
 const AssetsView = lazy(() => import('@sdkwork/agents-pc-assets').then((module) => ({ default: module.AssetsView })));
 const CanvasView = lazy(() => import('@sdkwork/agents-pc-canvas').then((module) => ({ default: module.CanvasView })));
 const AgentsTokenPlanView = lazy(() => import('@sdkwork/agents-pc-membership').then((module) => ({ default: module.AgentsTokenPlanView })));
+const DiscoverView = lazy(async () => {
+  const [discoverModule, discoverRuntime] = await Promise.all([
+    import('./DiscoverView'),
+    import('../bootstrap/discoverRuntime'),
+  ]);
+  discoverRuntime.initializeAgentsDiscoverRuntime();
+  return { default: discoverModule.DiscoverView };
+});
 
 const WORKBENCH_VIEW_BY_TAB: Record<WorkbenchTab, LazyExoticComponent<ComponentType>> = {
   agents: AgentWorkspace,
@@ -47,6 +57,7 @@ const WORKBENCH_VIEW_BY_TAB: Record<WorkbenchTab, LazyExoticComponent<ComponentT
   inspiration: InspirationView,
   creative: CreativeView,
   assets: AssetsView,
+  discover: DiscoverView,
   canvas: CanvasView,
 };
 
@@ -100,8 +111,28 @@ export const WorkbenchLayout = ({
   );
   const [isTokenPlanOpen, setIsTokenPlanOpen] = useState(false);
   const [isTokenPlanOverlayOpen, setIsTokenPlanOverlayOpen] = useState(false);
+  // An expert chosen from the 发现 hub binds the conversation tab to that agent.
+  const [expertChatAgentId, setExpertChatAgentId] = useState<string | undefined>();
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const { t: tCommon } = useTranslation('common');
   const initializeTokenPlanRuntime = useTokenPlanRuntime();
+  const { setTheme } = useTheme();
+
+  // The platform settings value owns the application color mode, so a stored
+  // preference is applied before the theme provider's own cache can win
+  // (`APP_IDENTITY_SETTINGS_COMPOSITION_SPEC.md` section 3).
+  useEffect(() => {
+    setTheme(resolveAgentsPcThemeMode());
+  }, [setTheme]);
+
+  // A capability surface (the playground settings dialog) asks the shell to open
+  // the platform settings center instead of rendering its own appearance and
+  // language controls.
+  useEffect(() => {
+    const openSettings = () => setIsSettingsOpen(true);
+    window.addEventListener('sdkwork-agents-open-settings', openSettings);
+    return () => window.removeEventListener('sdkwork-agents-open-settings', openSettings);
+  }, []);
 
   /**
    * Activates a sidebar tab.
@@ -219,7 +250,24 @@ export const WorkbenchLayout = ({
   // is the mode: switching sub-surfaces remounts the page (and its composer)
   // instead of leaving it on the mode it initialized with.
   const workspace =
-    safeActiveTab === 'creative' && creationMode
+    safeActiveTab === 'discover'
+      ? (
+          <DiscoverView
+            onOpenInspiration={() => activateTab('inspiration')}
+            onStartChat={(agentId) => {
+              setExpertChatAgentId(agentId);
+              activateTab('chat_session');
+            }}
+          />
+        )
+      : safeActiveTab === 'chat_session' && expertChatAgentId
+      ? (
+          <ChatView
+            agentId={expertChatAgentId}
+            onBack={() => setExpertChatAgentId(undefined)}
+          />
+        )
+      : safeActiveTab === 'creative' && creationMode
       ? <CreativeView key={creationMode} defaultCreationMode={creationMode} />
       : <ActiveWorkspace />;
   // Cross-client page identity: every client renders the same page system, so
@@ -231,7 +279,7 @@ export const WorkbenchLayout = ({
 
   return (
     <div
-      className={`sdkwork-agents-workbench flex min-h-0 w-full bg-[var(--ag-color-background,#F4F7FC)] font-sans text-[var(--ag-color-text-primary,#0A1B3D)] dark:bg-[#191919] dark:text-gray-100 overflow-hidden ${viewportMode === 'fixed' ? 'h-[100dvh]' : 'h-full'}`}
+      className={`sdkwork-agents-workbench flex min-h-0 w-full bg-[var(--ag-color-background,#F4F7FC)] font-sans text-[var(--ag-color-text-primary,#0A1B3D)] dark:bg-[#151517] dark:text-gray-100 overflow-hidden ${viewportMode === 'fixed' ? 'h-[100dvh]' : 'h-full'}`}
       style={workbenchLayoutStyle}
     >
       <AgentStatusIndicator />
@@ -245,13 +293,14 @@ export const WorkbenchLayout = ({
           setIsTokenPlanOpen(true);
         }}
         setActiveTab={(tab) => activateTab(tab)}
+        onOpenSettings={() => setIsSettingsOpen(true)}
         showSidebarLogo={showSidebarLogo}
         username={username}
       />
 
       {/* Main Content Area */}
         <div
-          className="flex-1 w-0 flex flex-col relative overflow-hidden bg-[var(--ag-color-background,#F4F7FC)] dark:bg-[#191919]"
+          className="flex-1 w-0 flex flex-col relative overflow-hidden bg-[var(--ag-color-background,#F4F7FC)] dark:bg-[#151517]"
           data-page-id={isTokenPlanOpen ? AGENTS_PAGE_IDS.membershipCatalog : activePageId}
         >
           <Suspense fallback={<div className="flex flex-1 items-center justify-center text-sm text-[var(--ag-color-text-secondary,#5B6B88)]">正在加载工作台…</div>}>
@@ -288,6 +337,7 @@ export const WorkbenchLayout = ({
             </div>
             </div>
       )}
+              {isSettingsOpen && <AgentsSettingsCenter onClose={() => setIsSettingsOpen(false)} />}
     </div>
   );
 };

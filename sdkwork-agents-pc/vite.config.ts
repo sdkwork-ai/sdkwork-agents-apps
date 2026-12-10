@@ -40,7 +40,12 @@ export default defineConfig(({ mode }) => {
       // Vite's default order would pick that `.js` over the `.ts` source and
       // silently run an older implementation, so TypeScript wins here.
       extensions: ['.mts', '.ts', '.tsx', '.mjs', '.js', '.jsx', '.json'],
-      dedupe: ['react', 'react-dom'],
+      // Generated SDK trees ship their own pinned `@sdkwork/sdk-common`
+      // (1.0.9) inside their npm `node_modules`; without dedupe the dev
+      // pre-bundle resolves that stale copy for every importer, and consumers
+      // that use the workspace surface (1.0.10, e.g. `getApiHostForEnvironment`
+      // from `sdkwork-core-pc-react`) fail with "does not provide an export".
+      dedupe: ['react', 'react-dom', '@sdkwork/sdk-common'],
     },
     build: {
       outDir: resolveBrowserDistOutDir(resolveViteEnvironment(mode, process.env)),
@@ -73,7 +78,12 @@ export default defineConfig(({ mode }) => {
         '/livez': 'http://127.0.0.1:8095',
         '/readyz': 'http://127.0.0.1:8095',
       },
-      watch: process.env.DISABLE_HMR === 'true' ? null : {},
+      // Editor/agent atomic writes create short-lived `.tmpdir` directories
+      // inside `src/`; watching a locked temp file makes the dev server die
+      // with EBUSY, so the watcher only follows real sources.
+      watch: process.env.DISABLE_HMR === 'true'
+        ? null
+        : { ignored: ['**/*.tmpdir/**', '**/*.tmp'] },
     },
   };
 });

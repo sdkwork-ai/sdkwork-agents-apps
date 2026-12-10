@@ -20,6 +20,7 @@ export const inspirationRouteContributions: readonly AgentsH5RouteContribution[]
     path: INSPIRATION_PATH,
     titleKey: "agents.mobile.tab.inspiration",
     auth: "required",
-    presentation: { h5Mobile: "tab" },
+    // Reached from the 发现 hub, not from the bottom bar (section 7.1).
+    presentation: { h5Mobile: "stack" },
   },
 ];

@@ -6,6 +6,13 @@
  */
 export const agentsMpSettingsEnUs = {
   "agents.settings.title": "Settings",
+  "agents.settings.search": "Search settings",
+  "agents.settings.session": "Session",
+  "agents.settings.session.description": "The signed-in session on this device",
+  "agents.settings.signOut": "Sign out",
+  "agents.settings.save": "Save",
+  "agents.settings.discard": "Discard",
+  "agents.settings.back": "Back",
   "agents.settings.language.title": "Language",
   "agents.settings.language.zh": "简体中文",
   "agents.settings.language.en": "English",

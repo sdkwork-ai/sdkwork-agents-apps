@@ -5,6 +5,8 @@ import {
 } from "@sdkwork/agents-mp-core/capabilities";
 import { readAppSdkSessionTokens } from "@sdkwork/agents-mp-core/session";
 
+import { readAgentsMpPlatformSettingValue } from "./platformSettingsSnapshot";
+
 /**
  * Device-storage adapters for the M1 capability services.
  *
@@ -216,13 +218,11 @@ export function applyAgentsMpTheme(theme: AgentsMpThemePreference): "light" | "d
  * returns to an already-mounted page.
  */
 export function resolveAgentsMpThemeClass(): "" | "theme-dark" {
-  let stored: string | null = null;
-  try {
-    stored = readStoredString(AGENTS_MP_THEME_STORAGE_KEY);
-  } catch {
-    stored = null;
-  }
+  // Single source: the platform settings value `appearance.theme`.
+  const stored = readAgentsMpPlatformSettingValue("appearance.theme");
   const preference: AgentsMpThemePreference =
-    stored === "light" || stored === "dark" || stored === "system" ? stored : "system";
+    stored === "light" || stored === "dark" || stored === "system"
+      ? (stored as AgentsMpThemePreference)
+      : "system";
   return applyAgentsMpTheme(preference) === "dark" ? "theme-dark" : "";
 }

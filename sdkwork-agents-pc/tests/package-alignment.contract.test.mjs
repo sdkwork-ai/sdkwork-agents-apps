@@ -16,18 +16,23 @@ const TEXT_FILE_PATTERN = /\.(?:cjs|css|html|js|json|jsx|lock|md|mjs|scss|toml|t
 const EXCLUDED_DIRECTORIES = new Set(['.git', 'dist', 'node_modules', 'target']);
 
 const EXPECTED_PACKAGES = [
+  'sdkwork-agents-pc-agent-selector',
   'sdkwork-agents-pc-agents',
   'sdkwork-agents-pc-assets',
   'sdkwork-agents-pc-canvas',
   'sdkwork-agents-pc-chat',
   'sdkwork-agents-pc-commons',
+  'sdkwork-agents-pc-connector',
   'sdkwork-agents-pc-core',
   'sdkwork-agents-pc-creative',
   'sdkwork-agents-pc-desktop',
+  'sdkwork-agents-pc-expert',
   'sdkwork-agents-pc-inspiration',
+  'sdkwork-agents-pc-knowledge',
   'sdkwork-agents-pc-membership',
   'sdkwork-agents-pc-playground',
   'sdkwork-agents-pc-presentation',
+  'sdkwork-agents-pc-skill',
 ];
 
 // Admin surfaces follow the SDKWork `pc-admin-react` convention (no
