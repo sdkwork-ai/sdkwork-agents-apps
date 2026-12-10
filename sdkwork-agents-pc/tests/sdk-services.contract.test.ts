@@ -402,3 +402,67 @@ test('AgentsGenerationsService.saveToAssets rides the SDK save_to_assets operati
   );
   assert.equal(calls.length, 1, 'a blank id is rejected before any request');
 });
+
+test('AgentsGenerationsService dispatches pricing and commands without a locally projected tenant', async () => {
+  const calls: Array<{ operation: string; payload: unknown }> = [];
+  const client = {
+    generations: {
+      pricing: {
+        estimate: async (request: Record<string, unknown>) => {
+          calls.push({ operation: 'pricing.estimate', payload: request });
+          return {
+            priced: true,
+            pointsTotal: '36',
+            pointsMicros: 36_000_000,
+            lines: [],
+            quotedAt: '2026-12-11T00:00:00Z',
+          };
+        },
+      },
+      images: {
+        textToImage: async (body: Record<string, unknown>) => {
+          calls.push({ operation: 'images.textToImage', payload: body });
+          return { generation: record('image-generation', 'image') };
+        },
+      },
+    },
+  } as unknown as SdkworkGenerationsAppClient;
+  const service = new AgentsGenerationsService(async () => client);
+
+  // Two host shapes reach this service: an embedding host that keeps the
+  // session on its own surface (no agents session at all, as the Cloud Router
+  // portal does) and an agents session whose tokens carry no decodable tenant
+  // claim. Neither may turn into a pre-dispatch throw: API_SPEC §10 requires
+  // the client to send its credential and let the server resolve scope.
+  clearAppSdkSessionTokens();
+  try {
+    const withoutSession = await service.estimateCredits({
+      modality: 'image',
+      model: 'dall-e-3',
+      prompt: '一只猫',
+    });
+    assert.equal(withoutSession.pointsTotal, '36');
+
+    applyAppSdkSessionTokens({
+      accessToken: 'opaque-access-token',
+      authToken: 'opaque-auth-token',
+    });
+    await service.create({ modality: 'image', prompt: '一只猫' });
+  } finally {
+    clearAppSdkSessionTokens();
+  }
+
+  assert.deepEqual(calls.map((call) => call.operation), [
+    'pricing.estimate',
+    'images.textToImage',
+  ]);
+  // Credentials select the tenant; the wire bodies stay free of a second,
+  // client-side tenant authority.
+  for (const call of calls) {
+    const payload = call.payload as Record<string, unknown>;
+    assert.deepEqual(
+      Object.keys(payload).filter((key) => /tenant|organization/iu.test(key)),
+      [],
+    );
+  }
+});

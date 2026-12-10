@@ -1,10 +1,5 @@
 import { uuid } from "@sdkwork/utils";
 
-import {
-  readAppSdkSessionTokens,
-  resolveAppSdkOrganizationId,
-  resolveAppSdkTenantId,
-} from "../session/session";
 import { agentsDriveUploadService } from "./driveUploadService";
 import {
   CREATIVE_DEFAULT_OPERATION_BY_MODALITY,
@@ -235,16 +230,14 @@ export class AgentsGenerationsService {
    * exactly the command the client is about to send. Throws when the
    * endpoint is unavailable (501 on deployments without a pricing engine);
    * callers decide how to degrade the display.
+   *
+   * The tenant and organization are resolved by the server from the request
+   * credential (API_SPEC §10); this client sends no tenant selector and never
+   * refuses dispatch because it cannot project one locally.
    */
   async estimateCredits(
     input: GenerationCreditEstimateInput,
   ): Promise<GenerationPricingEstimate> {
-    const session = readAppSdkSessionTokens();
-    if (!resolveAppSdkTenantId(session)) {
-      throw new Error(
-        "An authenticated tenant context is required for credit estimation.",
-      );
-    }
     const client = await this.getClient();
     const request: GenerationPricingEstimateRequest = {
       modality: GENERATION_ESTIMATE_MODALITY[input.modality],
@@ -261,14 +254,15 @@ export class AgentsGenerationsService {
     if (!prompt) {
       throw new Error("Generation prompt is required.");
     }
-    const session = readAppSdkSessionTokens();
     // API_SPEC §10.0/§14: tenant/organization are session context, not body
-    // fields. The app-api boundary rejects bodies carrying context selectors,
-    // so the session tenant check stays a guard and only the credentials
-    // select the tenant on the wire.
-    if (!resolveAppSdkTenantId(session)) {
-      throw new Error("An authenticated tenant context is required for generation.");
-    }
+    // fields. The app-api boundary resolves them from the verified credential,
+    // so the command carries only business fields and never a tenant selector.
+    //
+    // A host may project no tenant into this SDK's own session store (the
+    // Cloud Router portal injects the generations client and keeps its session
+    // on its own surface). That is not a reason to refuse dispatch: a
+    // client-side throw before the request is the defect API_SPEC §10 names,
+    // and the server answers 40101/40303 for a credential it cannot scope.
     const body = {
       prompt,
       ...(input.conversationId?.trim()
