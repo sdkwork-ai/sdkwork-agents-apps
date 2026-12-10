@@ -1,0 +1,35 @@
+{
+  "name": "@sdkwork/agents-pc-agent-selector",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Host-agnostic agent selection UI: inject an agent directory, get an accessible React listbox with search, paging and selection.",
+  "sdkwork": {
+    "architecture": "pc-react",
+    "surface": "app"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "peerDependencies": {
+    "react": ">=18.2.0 <20.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/react": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

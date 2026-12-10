@@ -14,6 +14,10 @@ import { GlobalSidebar } from './GlobalSidebar';
 import { AgentStatusIndicator } from './AgentStatusIndicator';
 import { DEFAULT_WORKBENCH_TAB, isWorkbenchTab, type WorkbenchTab } from './workbenchTabs';
 import { AGENTS_PAGE_IDS, resolvePageIdForWorkbenchTab } from './workbenchPages';
+import {
+  readAgentsWorkbenchNavigation,
+  subscribeAgentsWorkbenchNavigation,
+} from '../workbench/navigation';
 
 const AgentWorkspace = lazy(async () => {
   const [agentsModule, knowledgebaseRuntime] = await Promise.all([
@@ -78,6 +82,7 @@ export const WorkbenchLayout = ({
   viewportMode = 'fixed',
 }: WorkbenchLayoutProps) => {
   const [activeTab, setActiveTab] = useState<WorkbenchTab>(DEFAULT_WORKBENCH_TAB);
+  const [creationMode, setCreationMode] = useState<string | undefined>(undefined);
   const [isTokenPlanOpen, setIsTokenPlanOpen] = useState(false);
   const [isTokenPlanOverlayOpen, setIsTokenPlanOverlayOpen] = useState(false);
   const { t: tCommon } = useTranslation('common');
@@ -98,6 +103,34 @@ export const WorkbenchLayout = ({
     window.dispatchEvent(new CustomEvent(AGENTS_TOKEN_PLAN_CLOSED_EVENT));
   }, []);
 
+  /**
+   * Activates a tab and mirrors the choice into the host URL when a navigation
+   * port is bound. The adopt effect below sets state directly so binding a
+   * port never pushes a navigation back to the host.
+   */
+  const selectTab = useCallback((tab: WorkbenchTab) => {
+    setIsTokenPlanOpen(false);
+    setActiveTab(tab);
+    readAgentsWorkbenchNavigation()?.navigateToTab(tab);
+  }, []);
+
+  // Host-owned navigation (portal `/playground/*` routes): adopt the tab the
+  // URL addresses on every bind, so a deep link, Back/Forward or a bookmark
+  // lands on the same sidebar tab.
+  useEffect(() => {
+    const adopt = () => {
+      const location = readAgentsWorkbenchNavigation()?.resolveLocation();
+      if (!location) {
+        return;
+      }
+      setIsTokenPlanOpen(false);
+      setActiveTab(location.tab);
+      setCreationMode(location.creationMode);
+    };
+    adopt();
+    return subscribeAgentsWorkbenchNavigation(adopt);
+  }, []);
+
   useEffect(() => {
     const syncProfile = () => {
       setUsername(resolveAppSdkDisplayName() ?? tCommon('mockUserName'));
@@ -106,8 +139,7 @@ export const WorkbenchLayout = ({
     const handleSwitchTab = (e: Event) => {
       const customEvent = e as CustomEvent<{ tab?: unknown }>;
       if (isWorkbenchTab(customEvent.detail?.tab)) {
-        setIsTokenPlanOpen(false);
-        setActiveTab(customEvent.detail.tab);
+        selectTab(customEvent.detail.tab);
       }
     };
     const handleOpenTokenPlanOverlay = () => {
@@ -124,7 +156,7 @@ export const WorkbenchLayout = ({
       window.removeEventListener('switch-tab', handleSwitchTab);
       window.removeEventListener(AGENTS_OPEN_TOKEN_PLAN_EVENT, handleOpenTokenPlanOverlay);
     };
-  }, [tCommon, initializeTokenPlanRuntime]);
+  }, [tCommon, initializeTokenPlanRuntime, selectTab]);
 
   useEffect(() => {
     if (!isTokenPlanOverlayOpen) {
@@ -170,10 +202,7 @@ export const WorkbenchLayout = ({
           initializeTokenPlanRuntime();
           setIsTokenPlanOpen(true);
         }}
-        setActiveTab={(tab) => {
-          setIsTokenPlanOpen(false);
-          setActiveTab(tab);
-        }}
+        setActiveTab={selectTab}
         showSidebarLogo={showSidebarLogo}
         username={username}
       />
@@ -184,7 +213,13 @@ export const WorkbenchLayout = ({
           data-page-id={isTokenPlanOpen ? AGENTS_PAGE_IDS.membershipCatalog : activePageId}
         >
           <Suspense fallback={<div className="flex flex-1 items-center justify-center text-sm text-[var(--ag-color-text-secondary,#5B6B88)]">正在加载工作台…</div>}>
-            {isTokenPlanOpen ? <AgentsTokenPlanView /> : <ActiveWorkspace />}
+            {isTokenPlanOpen ? (
+              <AgentsTokenPlanView />
+            ) : safeActiveTab === 'creative' ? (
+              <CreativeView defaultCreationMode={creationMode} />
+            ) : (
+              <ActiveWorkspace />
+            )}
               </Suspense>
             </div>
 

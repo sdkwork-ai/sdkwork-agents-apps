@@ -51,7 +51,8 @@ test('opens the Agents-owned Token Plan from the membership sidebar action', () 
   );
 
   assert.match(layoutSource, /import\('@sdkwork\/agents-pc-membership'\)/);
-  assert.match(layoutSource, /isTokenPlanOpen \? <AgentsTokenPlanView \/> : <ActiveWorkspace \/>/);
+  assert.match(layoutSource, /isTokenPlanOpen \? \(\s*<AgentsTokenPlanView \/>/);
+  assert.match(layoutSource, /<CreativeView defaultCreationMode=\{creationMode\} \/>/);
   assert.match(layoutSource, /setIsTokenPlanOpen\(false\);\s*setActiveTab\(tab\);/);
   assert.match(sidebarSource, /onClick=\{onOpenTokenPlan\}/);
   assert.match(sidebarSource, /aria-current=\{isTokenPlanOpen \? 'page' : undefined\}/);

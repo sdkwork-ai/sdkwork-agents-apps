@@ -13,6 +13,11 @@ export {
   type AgentsWorkbenchRuntime as AgentsPlaygroundRuntime,
 } from '@sdkwork/agents-pc/workbench';
 export {
+  configureAgentsWorkbenchNavigation as configureAgentsPlaygroundNavigation,
+  type AgentsWorkbenchNavigationLocation as AgentsPlaygroundNavigationLocation,
+  type AgentsWorkbenchNavigationPort as AgentsPlaygroundNavigationPort,
+} from '@sdkwork/agents-pc/workbench';
+export {
   DEFAULT_WORKBENCH_TAB,
   isWorkbenchTab,
   SIDEBAR_TABS,

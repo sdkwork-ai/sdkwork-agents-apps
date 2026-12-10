@@ -3,6 +3,13 @@ export {
   configureAgentsWorkbenchRuntime,
   type AgentsWorkbenchRuntime,
 } from './runtime';
+export {
+  configureAgentsWorkbenchNavigation,
+  readAgentsWorkbenchNavigation,
+  subscribeAgentsWorkbenchNavigation,
+  type AgentsWorkbenchNavigationLocation,
+  type AgentsWorkbenchNavigationPort,
+} from './navigation';
 export type { ChatBalancePort } from '@sdkwork/agents-pc-chat';
 export {
   DEFAULT_WORKBENCH_TAB,
