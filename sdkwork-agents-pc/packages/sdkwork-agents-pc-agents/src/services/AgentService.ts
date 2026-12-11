@@ -718,7 +718,11 @@ function buildCreateAgentRequest(
   };
 }
 
-function buildUpdateAgentRequest(id: string, config: Partial<AgentConfig>): UpdateAgentRequest {
+function buildUpdateAgentRequest(
+  id: string,
+  config: Partial<AgentConfig>,
+  expectedVersion: string,
+): UpdateAgentRequest {
   const categoryId = asString(config.categoryId);
   const implementation = resolveAgentImplementation(config);
   return {
@@ -735,6 +739,11 @@ function buildUpdateAgentRequest(id: string, config: Partial<AgentConfig>): Upda
     implementationProviderId: implementation.providerId,
     implementationKind: implementation.kind,
     implementationType: implementation.type,
+    // Agent updates are optimistic: the backend rejects a mutation that omits
+    // `expectedVersion` outright (`ensure_expected_version`), so the version of
+    // the record the merge was built from travels with every write. Without it
+    // every console save (avatar, archive, prompt) answers 400.
+    expectedVersion,
     requestedAt: new Date().toISOString(),
   };
 }
@@ -1054,7 +1063,7 @@ class SdkworkAgentService implements AgentService {
     );
     const response = await this.getAgentClient().ai.agents.update(
       id,
-      buildUpdateAgentRequest(id, mergedConfig),
+      buildUpdateAgentRequest(id, mergedConfig, currentResponse.version),
     );
     const saved = normalizeAgentFromAgentRecord(response);
     await syncAgentCompositionSlots(
@@ -1078,7 +1087,13 @@ class SdkworkAgentService implements AgentService {
       (params) => this.getAgentClient().ai.agents.compositionSlots.list(agentId, params),
       {},
     );
-    const attached = slots.find((slot) => slot.slotId === AGENT_MEMORY_SLOT_ID)?.targetRef;
+    // Only an enabled memory slot is part of the agent's effective composition:
+    // a disabled slot stays in the store for history but the turn runtime skips
+    // it, so showing it as "attached" in the editor would name a memory that is
+    // never retrieved.
+    const attached = slots.find(
+      (slot) => slot.slotId === AGENT_MEMORY_SLOT_ID && slot.enabled,
+    )?.targetRef;
     return attached?.trim() || undefined;
   }
 

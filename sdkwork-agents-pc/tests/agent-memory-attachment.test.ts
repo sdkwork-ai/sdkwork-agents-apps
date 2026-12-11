@@ -342,7 +342,20 @@ test('bounds a memory space type to an identifier the API accepts', () => {
 
   assert.equal(type.startsWith('memory.'), true);
   assert.equal(/[^a-z0-9.-]/u.test(type), false, `unexpected character in ${type}`);
-  assert.equal(type.length <= 'memory.'.length + 32 + 1 + 4, true, `too long: ${type}`);
+  // `ai_space.space_type` is `VARCHAR(32)`; a longer generated type would fail
+  // in the Memory store even though the App API accepts the body.
+  assert.equal(type.length <= 32, true, `too long: ${type}`);
+});
+
+test('bounds a memory display name to the store column', async () => {
+  const { service, createdSpaces } = createService({ spaces: [] });
+
+  await service.createMemory('x'.repeat(300));
+
+  const name = String(createdSpaces[0]?.body.displayName ?? '');
+  // `ai_space.display_name` is `VARCHAR(200)` and the App API does not restate
+  // the bound, so the client must not send a longer value.
+  assert.equal([...name].length, 200);
 });
 
 test('rejects a memory with a blank name before writing anything', async () => {

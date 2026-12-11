@@ -43,8 +43,11 @@ export {
   DEFAULT_MEMORY_DISPLAY_NAME,
   DEFAULT_MEMORY_SPACE_TYPE,
   MAX_CLONED_RECORDS,
+  MAX_MEMORY_DISPLAY_NAME_LENGTH,
+  MAX_MEMORY_SPACE_TYPE_LENGTH,
   USER_MEMORY_SPACE_TYPE_PREFIX,
   createUserMemorySpaceType,
+  normalizeMemoryDisplayName,
   toRecordRequest,
 } from "./agentMemoryModel";
 export type {

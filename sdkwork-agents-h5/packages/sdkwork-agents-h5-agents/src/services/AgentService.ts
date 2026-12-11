@@ -497,7 +497,11 @@ function buildCreateAgentRequest(
   };
 }
 
-function buildUpdateAgentRequest(id: string, config: Partial<AgentConfig>): UpdateAgentRequest {
+function buildUpdateAgentRequest(
+  id: string,
+  config: Partial<AgentConfig>,
+  expectedVersion: string,
+): UpdateAgentRequest {
   const categoryId = asString(config.categoryId);
   return {
     ...(typeof config.name === 'string' ? { displayName: config.name } : {}),
@@ -506,6 +510,10 @@ function buildUpdateAgentRequest(id: string, config: Partial<AgentConfig>): Upda
     manifest: buildAgentManifest({ ...config, id }, id),
     defaultCodeTaskIntent: buildAgentDefaultCodeTaskIntent(config),
     managementProfile: buildAgentManagementProfile(config),
+    // The backend rejects an agent update that omits `expectedVersion`
+    // outright (`ensure_expected_version`), so the version the merge was built
+    // from travels with the write. Without it every H5 save answers 400.
+    expectedVersion,
     requestedAt: new Date().toISOString(),
   };
 }
@@ -777,7 +785,7 @@ class SdkworkAgentService implements AgentService {
     );
     const response = await this.getAgentClient().ai.agents.update(
       id,
-      buildUpdateAgentRequest(id, mergedConfig),
+      buildUpdateAgentRequest(id, mergedConfig, currentResponse.version),
     );
     const saved = normalizeAgentFromAgentRecord(response);
     await syncAgentCompositionSlots(this.getAgentClient(), id, saved);

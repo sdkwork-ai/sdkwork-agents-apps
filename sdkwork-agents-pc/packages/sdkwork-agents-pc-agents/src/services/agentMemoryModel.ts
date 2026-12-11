@@ -45,6 +45,26 @@ export const DEFAULT_MEMORY_SPACE_TYPE = "personal";
  */
 export const USER_MEMORY_SPACE_TYPE_PREFIX = "memory.";
 
+/**
+ * Longest `spaceType` the Memory store accepts.
+ *
+ * `ai_space.space_type` is `VARCHAR(32)` in the Memory baseline
+ * (`sdkwork-memory/database/ddl/baseline/postgres/0001_memory_baseline.sql`),
+ * and the App API does not restate the bound, so a longer value would fail at
+ * the database instead of being rejected by the API. Keep generated types
+ * inside the column.
+ */
+export const MAX_MEMORY_SPACE_TYPE_LENGTH = 32;
+
+/**
+ * Longest `displayName` the Memory store accepts.
+ *
+ * `ai_space.display_name` is `VARCHAR(200)` and the App API does not validate
+ * the length, so the client bounds it instead of letting the write fail at the
+ * database.
+ */
+export const MAX_MEMORY_DISPLAY_NAME_LENGTH = 200;
+
 /** Name given to the default memory when it has to be created. */
 export const DEFAULT_MEMORY_DISPLAY_NAME = "默认记忆";
 
@@ -280,7 +300,7 @@ export class AgentMemoryService {
    * id is read from the session rather than accepted from a caller.
    */
   async createMemory(displayName: string): Promise<AgentMemoryOption> {
-    const name = displayName.trim();
+    const name = normalizeMemoryDisplayName(displayName);
     if (!name) {
       throw new AgentMemoryError("A memory needs a name.");
     }
@@ -297,7 +317,7 @@ export class AgentMemoryService {
    * empty memory and the user would only find out by trusting it.
    */
   async cloneMemory(sourceSpaceId: string, displayName: string): Promise<CloneAgentMemoryResult> {
-    const name = displayName.trim();
+    const name = normalizeMemoryDisplayName(displayName);
     if (!name) {
       throw new AgentMemoryError("A memory copy needs a name.");
     }
@@ -392,14 +412,36 @@ function compareMemoryOptions(left: AgentMemoryOption, right: AgentMemoryOption)
  * than the name alone.
  */
 export function createUserMemorySpaceType(displayName: string, random: () => number = Math.random): string {
+  // `memory.<slug>-<suffix>` must fit the column, so the slug gets whatever the
+  // prefix, separator and random suffix leave.
+  const suffixLength = 4;
+  const slugBudget = Math.max(
+    1,
+    MAX_MEMORY_SPACE_TYPE_LENGTH
+      - USER_MEMORY_SPACE_TYPE_PREFIX.length
+      - 1
+      - suffixLength,
+  );
   const slug = displayName
     .trim()
     .toLowerCase()
     .replace(/[^a-z0-9]+/gu, "-")
     .replace(/^-+|-+$/gu, "")
-    .slice(0, 32);
+    .slice(0, slugBudget);
   const suffix = Math.floor(random() * 0xffffff).toString(36).padStart(4, "0");
   return `${USER_MEMORY_SPACE_TYPE_PREFIX}${slug || "memory"}-${suffix}`;
+}
+
+/**
+ * Trimmed display name bounded to the Memory column.
+ *
+ * The `space_type` that goes with it is bounded separately; this only protects
+ * `display_name`, which the user edits directly.
+ */
+export function normalizeMemoryDisplayName(displayName: string): string {
+  return Array.from(displayName.trim())
+    .slice(0, MAX_MEMORY_DISPLAY_NAME_LENGTH)
+    .join("");
 }
 
 /**
