@@ -1,26 +1,170 @@
+import {
+  resolveCreativeCreationType,
+  type CreativeCreationTypeDefinition,
+  type CreativeCreationTypeId,
+} from '@sdkwork/agents-pc-core/sdk/creationTypes';
+
 import type { CreativeMediaItem, CreativeMessage } from './types';
 
 /**
- * Display labels for the creation modalities the composer can dispatch.
+ * The composer's creation families, resolved from whatever a record carries.
  *
- * Unknown modes fall back to a neutral label instead of leaking a wire enum
- * (`digital_human`, `sound_effects`) into the conversation chrome.
+ * Three identifiers describe one generation: the composer mode (`sfx`), the
+ * wire modality (`video`, `sfx`, ...) and the operation (`avatar_video`,
+ * `motion_mimicry`, `sound_effects`, ...). The record only exposes the latter two, so display
+ * and replay must normalize them back onto the composer taxonomy — otherwise a
+ * sound-effect turn renders as an unknown mode and its "重新生成" action is
+ * rejected as "not a generation type".
  */
-const CREATIVE_MODE_LABELS: Record<string, string> = {
-  agent: '智能创作',
-  image: '图片生成',
-  video: '视频生成',
-  music: '音乐生成',
-  voice: '配音生成',
-  sfx: '音效生成',
-  sound_effects: '音效生成',
-  digital_human: '数字人视频',
-  action: '动作模仿',
+const MODE_ALIASES: Record<string, CreativeCreationTypeId> = {
+  agent: 'agent',
+  image: 'image',
+  video: 'video',
+  music: 'music',
+  audio: 'voice',
+  voice: 'voice',
+  sfx: 'sfx',
+  sound_effect: 'sfx',
+  sound_effects: 'sfx',
+  digital_human: 'digital_human',
+  digitalhuman: 'digital_human',
+  action: 'action',
+  motion_mimicry: 'action',
 };
 
-export function creativeModeLabel(mode: string | undefined): string {
-  if (!mode) return '智能创作';
-  return CREATIVE_MODE_LABELS[mode] ?? mode;
+const OPERATION_TO_MODE: Record<string, CreativeCreationTypeId> = {
+  text_to_image: 'image',
+  image_edit: 'image',
+  text_to_video: 'video',
+  image_to_video: 'video',
+  video_extend: 'video',
+  text_to_music: 'music',
+  lyrics_to_music: 'music',
+  sound_effect: 'sfx',
+  sound_effects: 'sfx',
+  speech: 'voice',
+  transcription: 'voice',
+  translation: 'voice',
+  avatar: 'digital_human',
+  avatar_video: 'digital_human',
+  motion_mimicry: 'action',
+};
+
+/** Precise operation copy (what the turn actually ran). */
+const OPERATION_LABELS: Record<string, string> = {
+  text_to_image: '图片生成',
+  image_edit: '图片编辑',
+  text_to_video: '视频生成',
+  image_to_video: '图生视频',
+  video_extend: '视频延长',
+  text_to_music: '音乐生成',
+  lyrics_to_music: '歌词成曲',
+  sound_effect: '音效生成',
+  sound_effects: '音效生成',
+  speech: '语音合成',
+  transcription: '语音转写',
+  translation: '语音翻译',
+  avatar: '数字人',
+  avatar_video: '数字人',
+  motion_mimicry: '动作模仿',
+};
+
+/** Media family that decides the result stage and the pending placeholder. */
+export type CreativeMediaFamily = 'image' | 'video' | 'audio';
+
+function normalize(value: string | undefined | null): string | null {
+  const trimmed = value?.trim().toLowerCase();
+  return trimmed ? trimmed : null;
+}
+
+/**
+ * Resolves the composer mode of a turn.
+ *
+ * The operation wins when present: `video` + `avatar` is a digital-human turn,
+ * and `sound_effects` is the wire name of the composer's `sfx`.
+ */
+export function resolveCreativeMode(
+  modeOrModality: string | undefined | null,
+  operationType?: string | undefined | null,
+): CreativeCreationTypeId {
+  const operation = normalize(operationType);
+  if (operation) {
+    const byOperation = OPERATION_TO_MODE[operation];
+    if (byOperation) return byOperation;
+  }
+  const value = normalize(modeOrModality);
+  if (value) {
+    const byAlias = MODE_ALIASES[value];
+    if (byAlias) return byAlias;
+  }
+  return 'image';
+}
+
+/** Shared taxonomy entry (label, icon, card copy) for a turn. */
+export function creativeModeDefinition(
+  modeOrModality: string | undefined | null,
+  operationType?: string | undefined | null,
+): CreativeCreationTypeDefinition {
+  return resolveCreativeCreationType(resolveCreativeMode(modeOrModality, operationType));
+}
+
+export function creativeModeLabel(
+  modeOrModality: string | undefined | null,
+  operationType?: string | undefined | null,
+): string {
+  return creativeModeDefinition(modeOrModality, operationType).label;
+}
+
+export function creativeOperationLabel(operationType: string | undefined | null): string | null {
+  const operation = normalize(operationType);
+  if (!operation) return null;
+  return OPERATION_LABELS[operation] ?? null;
+}
+
+/**
+ * Chip copy for a turn: the precise operation when the record names one,
+ * otherwise the creation type (`图片编辑` / `图生视频` / `数字人` / `音效生成`).
+ */
+export function creativeDisplayLabel(
+  modeOrModality: string | undefined | null,
+  operationType?: string | undefined | null,
+): string {
+  // Agent mode is an orchestration choice, not an operation; keep its own name
+  // while it runs instead of downgrading the chip to the image command it
+  // dispatches internally.
+  if (normalize(modeOrModality) === 'agent') {
+    return creativeModeDefinition('agent').label;
+  }
+  return creativeOperationLabel(operationType)
+    ?? creativeModeDefinition(modeOrModality, operationType).label;
+}
+
+/** The result family, so every modality gets the matching stage. */
+export function creativeMediaFamily(
+  modeOrModality: string | undefined | null,
+  operationType?: string | undefined | null,
+): CreativeMediaFamily {
+  const mode = resolveCreativeMode(modeOrModality, operationType);
+  if (mode === 'music' || mode === 'voice' || mode === 'sfx') return 'audio';
+  if (mode === 'video' || mode === 'digital_human' || mode === 'action') return 'video';
+  return 'image';
+}
+
+/** Caption of one audio result row ("音乐" / "配音" / "音效"). */
+export function creativeAudioCaption(
+  modeOrModality: string | undefined | null,
+  operationType?: string | undefined | null,
+): string {
+  switch (resolveCreativeMode(modeOrModality, operationType)) {
+    case 'music':
+      return '音乐';
+    case 'voice':
+      return '配音';
+    case 'sfx':
+      return '音效';
+    default:
+      return '音频';
+  }
 }
 
 /**

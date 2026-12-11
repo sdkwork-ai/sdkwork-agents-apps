@@ -64,6 +64,8 @@ export interface CreativeMessage {
   audioUrls?: string[];
   suggestions?: string[];
   mode?: string;
+  /** Exact operation the turn ran (`image_edit`, `avatar_video`, `motion_mimicry`, …). */
+  operationType?: string;
   modelInfo?: string;
   /** Generations record behind this turn; the handle the asset actions use. */
   generationId?: string;

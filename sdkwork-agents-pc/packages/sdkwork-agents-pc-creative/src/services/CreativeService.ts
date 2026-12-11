@@ -14,6 +14,7 @@ import {
 import { uuid } from '@sdkwork/utils';
 
 import type { CreativeMessage, CreativeSession } from '../types';
+import { creativeModeLabel, resolveCreativeMode } from '../presentation';
 
 async function loadGenerationsService() {
   const { agentsGenerationsService } = await import(
@@ -23,19 +24,22 @@ async function loadGenerationsService() {
 }
 
 /**
- * Display modality for a record. The previous implementation collapsed every
- * non-video modality onto `image`; the record already carries the modality the
- * command was dispatched with, so surface it as-is.
+ * Composer mode of a record.
+ *
+ * The wire carries a modality and an operation, neither of which is always the
+ * composer's id: sound effects arrive as `sound_effects` (composer `sfx`),
+ * digital-human and motion turns can arrive as `video` + their operation. The
+ * previous mapping returned the raw modality, so a sound-effect turn showed an
+ * unknown mode and its retry was rejected as "not a generation type".
  */
 function toMode(record: GenerationRecord): string {
-  const modality = (record as { modality?: string }).modality;
-  return modality?.trim() ? modality.trim() : 'image';
+  return resolveCreativeMode(record.modality, record.operationType);
 }
 
 function toModelInfo(record: GenerationRecord): string {
   const provider = record.sourceProvider?.trim();
   if (provider) return provider;
-  return `SDKWork ${toMode(record).replace(/_/gu, ' ')}`;
+  return `SDKWork ${creativeModeLabel(record.modality, record.operationType)}`;
 }
 
 function toProgress(record: GenerationRecord): number {
@@ -54,6 +58,7 @@ function toStageLabel(record: GenerationRecord, mode: string): string {
   if (record.status === 'requires_action') return '等待确认';
   switch (mode) {
     case 'image':
+    case 'agent':
       return '生成画面中...';
     case 'video':
     case 'digital_human':
@@ -94,6 +99,7 @@ function toAssistantMessage(
       : undefined,
     progress: toProgress(record),
     mode,
+    operationType: record.operationType,
     modelInfo: toModelInfo(record),
     // Ordered results: the per-kind arrays below lose the vendor order and
     // only ever rendered images, so video and audio turns looked empty.
@@ -513,7 +519,8 @@ export class CreativeService {
       stageLabel: '排队中',
       previewUrl: options.previewImageUrl,
       mode: resolveCreativeCreationType(mode).id,
-      modelInfo: resolvedModelLabel ?? `SDKWork ${modality.replace(/_/gu, ' ')}`,
+      operationType: dispatch.operationType,
+      modelInfo: resolvedModelLabel ?? `SDKWork ${creativeModeLabel(mode, dispatch.operationType)}`,
       imageUrls: [],
       videoUrls: [],
       audioUrls: [],

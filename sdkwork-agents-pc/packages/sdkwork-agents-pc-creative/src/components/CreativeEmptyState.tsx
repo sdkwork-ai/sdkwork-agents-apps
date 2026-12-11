@@ -14,7 +14,7 @@ export const CreativeEmptyState: React.FC<CreativeEmptyStateProps> = ({
   initialMode = 'agent',
 }) => {
   return (
-    <div className="flex-1 flex flex-col items-center justify-center relative px-6 max-w-[1056px] mx-auto w-full">
+    <div className="flex-1 flex flex-col items-center justify-center relative px-6 max-w-[840px] mx-auto w-full">
       <div className="text-2xl font-medium mb-10 text-zinc-800 flex items-center gap-2 dark:text-zinc-100">
         <Sparkles className="text-[#4080FF] fill-[#4080FF]/20" size={24} />
         你好，想创作什么？

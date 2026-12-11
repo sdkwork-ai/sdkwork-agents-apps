@@ -4,17 +4,15 @@ import {
   CornerDownLeft,
   Trash2,
   Search,
-  Wand2,
-  Image as ImageIcon,
-  PlaySquare,
-  Music,
-  AudioLines,
-  Smile,
-  Accessibility,
   History,
   Info
 } from 'lucide-react';
+import {
+  CREATIVE_CREATION_TYPES,
+  type CreativeCreationTypeDefinition,
+} from '@sdkwork/agents-pc-core/sdk/creationTypes';
 import { cn } from '@sdkwork/agents-pc-commons';
+import { resolveCreativeMode } from '../presentation';
 
 export interface PromptHistoryItem {
   id: string;
@@ -41,16 +39,39 @@ interface CreativeHistoryLogProps {
   onClearLogs: () => void;
 }
 
-const MODE_META: Record<string, { label: string; icon: any; color: string; bg: string }> = {
-  agent: { label: 'Agent 模式', icon: Wand2, color: 'text-[#4080FF]', bg: 'bg-[#165DFF]/10' },
-  image: { label: '图片生成', icon: ImageIcon, color: 'text-yellow-400', bg: 'bg-yellow-500/10' },
-  video: { label: '视频生成', icon: PlaySquare, color: 'text-indigo-400', bg: 'bg-indigo-500/10' },
-  music: { label: '音乐生成', icon: Music, color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
-  voice: { label: '配音生成', icon: AudioLines, color: 'text-fuchsia-400', bg: 'bg-fuchsia-500/10' },
-  sfx: { label: '音效生成', icon: AudioLines, color: 'text-teal-400', bg: 'bg-teal-500/10' },
-  digital_human: { label: '数字人', icon: Smile, color: 'text-sky-400', bg: 'bg-sky-500/10' },
-  action: { label: '动作模仿', icon: Accessibility, color: 'text-orange-400', bg: 'bg-orange-500/10' }
+/**
+ * Accent colors per creation type. Labels and icons come from the shared
+ * taxonomy (`creationTypes`), so the history panel and the transcript chip can
+ * never disagree about what a mode is called.
+ */
+const MODE_ACCENTS: Record<string, { color: string; bg: string }> = {
+  agent: { color: 'text-[#4080FF]', bg: 'bg-[#165DFF]/10' },
+  image: { color: 'text-yellow-400', bg: 'bg-yellow-500/10' },
+  video: { color: 'text-indigo-400', bg: 'bg-indigo-500/10' },
+  music: { color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
+  voice: { color: 'text-fuchsia-400', bg: 'bg-fuchsia-500/10' },
+  sfx: { color: 'text-teal-400', bg: 'bg-teal-500/10' },
+  digital_human: { color: 'text-sky-400', bg: 'bg-sky-500/10' },
+  action: { color: 'text-orange-400', bg: 'bg-orange-500/10' },
 };
+
+interface ModeMeta {
+  label: string;
+  icon: CreativeCreationTypeDefinition['icon'];
+  color: string;
+  bg: string;
+}
+
+const MODE_META: Record<string, ModeMeta> = Object.fromEntries(
+  CREATIVE_CREATION_TYPES.map((type) => [
+    type.id,
+    {
+      label: type.label,
+      icon: type.icon,
+      ...(MODE_ACCENTS[type.id] ?? { color: 'text-zinc-500', bg: 'bg-zinc-500/10' }),
+    },
+  ]),
+);
 
 export const CreativeHistoryLog: React.FC<CreativeHistoryLogProps> = ({
   historyLogs,
@@ -144,7 +165,12 @@ export const CreativeHistoryLog: React.FC<CreativeHistoryLogProps> = ({
       </div>
     ) : (
       filteredLogs.map((log) => {
-        const meta = MODE_META[log.mode] || { label: '智能生成', icon: Wand2, color: 'text-zinc-500', bg: 'bg-zinc-100 dark:text-zinc-400 dark:bg-[#2f2f2f]' };
+        const meta = MODE_META[resolveCreativeMode(log.mode)] ?? {
+          label: '智能生成',
+          icon: CREATIVE_CREATION_TYPES[0].icon,
+          color: 'text-zinc-500',
+          bg: 'bg-zinc-100 dark:text-zinc-400 dark:bg-[#2f2f2f]',
+        };
         const IconComp = meta.icon;
 
         return (

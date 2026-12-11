@@ -17,14 +17,12 @@ export const MasonryLayout: React.FC<MasonryLayoutProps> = ({ media, onPreview }
   if (media.length === 0) return null;
   if (media.length === 1) {
     return (
-      <div className="w-full max-w-[720px]">
-        <CreativeMediaTile
-          item={media[0]}
-          index={0}
-          onPreview={onPreview}
-          className="aspect-[4/3] w-full"
-        />
-      </div>
+      <CreativeMediaTile
+        item={media[0]}
+        index={0}
+        onPreview={onPreview}
+        className={media[0].kind === 'video' ? 'aspect-video w-full' : 'aspect-[4/3] w-full'}
+      />
     );
   }
   return (

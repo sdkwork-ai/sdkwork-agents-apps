@@ -1,32 +1,42 @@
 import React from 'react';
-import { Music2 } from 'lucide-react';
+import { AudioLines, Mic, Music2, Waves } from 'lucide-react';
 import type { CreativeMediaItem } from '../types';
 
 interface CreativeAudioListProps {
   items: readonly CreativeMediaItem[];
+  /** Caption of the result family: 音乐 / 配音 / 音效 / 音频. */
+  caption: string;
+}
+
+function captionIcon(caption: string) {
+  if (caption === '音乐') return Music2;
+  if (caption === '配音') return Mic;
+  if (caption === '音效') return Waves;
+  return AudioLines;
 }
 
 /**
  * Music / voice / sound-effect results.
  *
- * These are the same media results the server returns for audio modalities,
- * but the conversation only rendered image URLs, so an audio turn showed an
- * empty result area with no player.
+ * All three share the `audio` media kind, so the row keeps one width and one
+ * player layout across modalities while the caption (and icon) name the exact
+ * family the turn produced.
  */
-export const CreativeAudioList: React.FC<CreativeAudioListProps> = ({ items }) => {
+export const CreativeAudioList: React.FC<CreativeAudioListProps> = ({ items, caption }) => {
   if (items.length === 0) return null;
+  const Icon = captionIcon(caption);
   return (
-    <ul className="flex w-full max-w-[720px] flex-col gap-2">
+    <ul className="flex w-full flex-col gap-2">
       {items.map((item, index) => (
         <li
           key={`${item.url}-${index}`}
           className="flex items-center gap-3 rounded-xl border border-[var(--ag-color-border,#E5EDF9)] bg-[var(--ag-color-surface,#FFFFFF)] px-3 py-2 dark:border-[#2a2a2a] dark:bg-[#1a1a1c]"
         >
           <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#165DFF]/10 text-[#165DFF] dark:text-[#4080FF]">
-            <Music2 size={15} />
+            <Icon size={15} />
           </span>
-          <span className="shrink-0 text-[11px] font-medium text-[var(--ag-color-text-secondary,#5B6B88)]">
-            {items.length > 1 ? `音频 ${index + 1}` : '生成音频'}
+          <span className="w-14 shrink-0 truncate text-[11px] font-medium text-[var(--ag-color-text-secondary,#5B6B88)]">
+            {items.length > 1 ? `${caption} ${index + 1}` : caption}
           </span>
           <audio src={item.url} controls preload="metadata" className="h-8 min-w-0 flex-1" />
         </li>

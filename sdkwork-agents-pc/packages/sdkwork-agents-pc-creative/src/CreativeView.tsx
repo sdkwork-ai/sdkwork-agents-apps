@@ -529,6 +529,7 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
         stage: 'failed',
         errorText: reason ? `生成失败：${reason}` : '生成失败',
         mode: generation.pending?.mode ?? mode,
+        operationType: generation.pending?.operationType,
         modelInfo: generation.pending?.modelInfo,
       };
       setSessions((prev) => prev.map((session) => {
@@ -665,7 +666,7 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
               onScroll={handleScroll}
               className="custom-scrollbar flex-1 overflow-y-auto bg-[var(--ag-color-background,#F4F7FC)] px-6 py-6"
             >
-              <div className="mx-auto w-full max-w-[1056px]">
+              <div className="mx-auto w-full max-w-[840px]">
                 <CreativeConversation
                   messages={currentSession.messages}
                   messageLayouts={messageLayouts}
@@ -695,7 +696,7 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
 
             {/* Bottom input box */}
             <div className="w-full bg-[var(--ag-color-background,#F4F7FC)] p-6">
-              <div className="relative mx-auto max-w-[1056px]">
+              <div className="relative mx-auto max-w-[840px]">
                 <CreativeInputBox
                   key={`${activeSessionId}-bottom-${inputKey}`}
                   defaultValue={currentDefaultValue}

@@ -246,6 +246,48 @@ test('a record without a prompt preview is marked instead of passing off the ope
   assert.equal(session.messages[0].text, 'text_to_image');
 });
 
+test('record modality and operation map back to composer modes for replay', async () => {
+  const session = await CreativeService.buildConversationSession(
+    fakeMediaService({}),
+    'conv-modes',
+    [
+      record({
+        id: 'g-sfx',
+        conversationId: 'conv-modes',
+        modality: 'sfx',
+        operationType: 'sound_effects',
+        promptPreview: '一声闷雷',
+      }),
+      record({
+        id: 'g-avatar',
+        conversationId: 'conv-modes',
+        modality: 'video',
+        operationType: 'avatar_video',
+        promptPreview: '数字人主播',
+      }),
+      record({
+        id: 'g-motion',
+        conversationId: 'conv-modes',
+        modality: 'video',
+        operationType: 'motion_mimicry',
+        promptPreview: '动作迁移',
+      }),
+    ],
+  );
+
+  assert.ok(session);
+  const replies = session.messages.filter((message) => message.role === 'assistant');
+  assert.deepEqual(
+    replies.map((message) => [message.mode, message.operationType]),
+    [
+      ['sfx', 'sound_effects'],
+      ['digital_human', 'avatar_video'],
+      ['action', 'motion_mimicry'],
+    ],
+    'each wire record resolves back to the composer mode, so retry keeps the modality',
+  );
+});
+
 test('the submitted prompt is kept locally so a reload does not show the capped preview', async () => {
   const fullPrompt = `${'超长提示词'.repeat(80)}——结束`;
   assert.ok(fullPrompt.length > 200);

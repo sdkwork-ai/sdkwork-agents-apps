@@ -8,8 +8,12 @@ import type { ReactElement } from 'react';
 import { CreativeConversation } from '../packages/sdkwork-agents-pc-creative/src/components/CreativeConversation';
 import { groupCreativeTurns } from '../packages/sdkwork-agents-pc-creative/src/conversationTurns';
 import {
+  creativeAudioCaption,
+  creativeDisplayLabel,
+  creativeMediaFamily,
   formatCreativeTime,
   resolveCreativeMedia,
+  resolveCreativeMode,
 } from '../packages/sdkwork-agents-pc-creative/src/presentation';
 import type { CreativeMessage } from '../packages/sdkwork-agents-pc-creative/src/types';
 
@@ -118,11 +122,48 @@ test('a completed audio turn renders a player', () => {
       text: '生成一段夏日海滩音乐',
       stage: 'completed',
       mode: 'music',
+      operationType: 'text_to_music',
       media: [{ kind: 'audio', url: 'https://cdn.example/beach.mp3' }],
     },
   ]);
 
   assert.match(markup, /<audio[^>]+src="https:\/\/cdn\.example\/beach\.mp3"/u);
+  assert.match(markup, /音乐/u, 'the audio row names its family');
+});
+
+test('a sound-effect turn keeps its composer mode and audio caption', () => {
+  const markup = renderConversation([
+    userTurn('一声闷雷'),
+    {
+      id: 'generation-sfx',
+      role: 'assistant',
+      stage: 'completed',
+      mode: 'sfx',
+      operationType: 'sound_effects',
+      media: [{ kind: 'audio', url: 'https://cdn.example/thunder.wav' }],
+    },
+  ]);
+
+  assert.match(markup, /音效生成/u, 'the chip shows the normalized operation');
+  assert.match(markup, /音效/u, 'the player row is captioned as an effect');
+  assert.match(markup, /<audio[^>]+src="https:\/\/cdn\.example\/thunder\.wav"/u);
+});
+
+test('a digital-human turn renders as a video with its own label', () => {
+  const markup = renderConversation([
+    userTurn('让这位主播开口说话'),
+    {
+      id: 'generation-avatar',
+      role: 'assistant',
+      stage: 'completed',
+      mode: 'digital_human',
+      operationType: 'avatar_video',
+      media: [{ kind: 'video', url: 'https://cdn.example/avatar.mp4' }],
+    },
+  ]);
+
+  assert.match(markup, /数字人/u);
+  assert.match(markup, /<video[^>]+src="https:\/\/cdn\.example\/avatar\.mp4"/u);
 });
 
 test('a failed turn keeps the conversation and offers a retry', () => {
@@ -158,6 +199,41 @@ test('an in-flight turn shows its real stage instead of a fabricated percentage'
 
   assert.match(markup, /排队中/u);
   assert.doesNotMatch(markup, /<img[^>]+src="https:\/\//u);
+});
+
+test('an in-flight audio turn uses the compact row, not a visual frame', () => {
+  const markup = renderConversation([
+    userTurn('正在创作的音乐'),
+    {
+      id: 'generation-music-pending',
+      role: 'assistant',
+      stage: 'loading',
+      stageLabel: '创作音乐中...',
+      mode: 'music',
+      operationType: 'text_to_music',
+    },
+  ]);
+
+  assert.match(markup, /创作音乐中/u);
+  assert.match(markup, /通常需要十几秒/u);
+  assert.doesNotMatch(markup, /aspect-\[2\.39\/1\]/u, 'audio does not reserve a visual frame');
+});
+
+test('an in-flight digital-human turn keeps the visual video frame', () => {
+  const markup = renderConversation([
+    userTurn('正在生成的数字人'),
+    {
+      id: 'generation-avatar-pending',
+      role: 'assistant',
+      stage: 'loading',
+      stageLabel: '生成视频中...',
+      mode: 'digital_human',
+      operationType: 'avatar_video',
+    },
+  ]);
+
+  assert.match(markup, /生成视频中/u);
+  assert.match(markup, /aspect-\[2\.39\/1\]/u);
 });
 
 test('a completed turn without usable results says so instead of rendering nothing', () => {
@@ -237,4 +313,28 @@ test('turn timestamps are short and tolerate missing values', () => {
   const now = new Date();
   assert.match(formatCreativeTime(now.toISOString(), now), /^今天 \d{2}:\d{2}$/u);
   assert.match(formatCreativeTime('2020-01-02T03:04:05Z'), /^\d{2}-\d{2} \d{2}:\d{2}$/u);
+});
+
+test('wire modalities and operations normalize onto the composer taxonomy', () => {
+  assert.equal(resolveCreativeMode('video', 'avatar_video'), 'digital_human');
+  assert.equal(resolveCreativeMode('video', 'avatar'), 'digital_human');
+  assert.equal(resolveCreativeMode('video', 'motion_mimicry'), 'action');
+  assert.equal(resolveCreativeMode('sfx', 'sound_effects'), 'sfx');
+  assert.equal(resolveCreativeMode('sound_effects', 'sound_effects'), 'sfx');
+  assert.equal(resolveCreativeMode('audio'), 'voice');
+  assert.equal(resolveCreativeMode('image', 'image_edit'), 'image');
+
+  assert.equal(creativeDisplayLabel('video', 'avatar_video'), '数字人');
+  assert.equal(creativeDisplayLabel('image', 'image_edit'), '图片编辑');
+  assert.equal(creativeDisplayLabel('video', 'motion_mimicry'), '动作模仿');
+  assert.equal(creativeDisplayLabel('agent', 'text_to_image'), 'Agent 模式');
+
+  assert.equal(creativeMediaFamily('music', 'text_to_music'), 'audio');
+  assert.equal(creativeMediaFamily('voice', 'speech'), 'audio');
+  assert.equal(creativeMediaFamily('digital_human', 'avatar_video'), 'video');
+  assert.equal(creativeMediaFamily('agent'), 'image');
+
+  assert.equal(creativeAudioCaption('voice', 'speech'), '配音');
+  assert.equal(creativeAudioCaption('sfx', 'sound_effects'), '音效');
+  assert.equal(creativeAudioCaption('music', 'text_to_music'), '音乐');
 });
