@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 
 import { isBlank, trim } from '@sdkwork/utils';
 import { createAgentCatalogImageUploadImageService } from '@sdkwork/agents-pc-core/sdk/driveUploadService';
@@ -446,6 +446,37 @@ export function AgentsAdminPage({
     [categoryCode, copy, list],
   );
 
+  /**
+   * Tab strip keyboard pattern (WAI-ARIA tabs, automatic activation): the
+   * arrow keys move both focus and selection, Home/End jump to the ends, and
+   * the roving tabindex on the tabs keeps the strip to a single tab stop.
+   * Every tabbed admin page (experts, skills, plugins, MCP) ships the same
+   * strip, so the key map is identical on all four.
+   */
+  const handleTabListKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) {
+      return;
+    }
+    const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]'));
+    const current = tabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
+    if (current < 0 || tabs.length === 0) {
+      return;
+    }
+    let next = current;
+    if (event.key === 'ArrowRight') {
+      next = (current + 1) % tabs.length;
+    } else if (event.key === 'ArrowLeft') {
+      next = (current - 1 + tabs.length) % tabs.length;
+    } else if (event.key === 'Home') {
+      next = 0;
+    } else {
+      next = tabs.length - 1;
+    }
+    event.preventDefault();
+    tabs[next]?.focus();
+    tabs[next]?.click();
+  };
+
   return (
     <section className="embedded-fill-page">
       {/* One control row: the view switch on the left, the active view's
@@ -455,7 +486,12 @@ export function AgentsAdminPage({
           action here, so no panel renders a second header row above its
           table. */}
       <div className="admin-page-tabs">
-        <nav className="admin-page-tabs__list" role="tablist" aria-label={copy.tabs.label}>
+        <nav
+          className="admin-page-tabs__list"
+          role="tablist"
+          aria-label={copy.tabs.label}
+          onKeyDown={handleTabListKeyDown}
+        >
           {(
             [
               { id: 'expert', label: copy.tabs.catalog },
@@ -465,10 +501,13 @@ export function AgentsAdminPage({
           ).map((tab) => (
             <button
               key={tab.id}
+              id={`agents-admin-tab-${tab.id}`}
               type="button"
               role="tab"
               className="admin-page-tabs__tab"
               aria-selected={activeTab === tab.id}
+              aria-controls={`agents-admin-tabpanel-${tab.id}`}
+              tabIndex={activeTab === tab.id ? 0 : -1}
               onClick={() => setActiveTab(tab.id)}
             >
               {tab.label}
@@ -480,7 +519,7 @@ export function AgentsAdminPage({
             <>
               <button
                 type="button"
-                className="admin-button"
+                className="admin-button admin-button--secondary"
                 disabled={bulkSaving}
                 onClick={() => {
                   void confirmBulkStatus('active');
@@ -490,7 +529,7 @@ export function AgentsAdminPage({
               </button>
               <button
                 type="button"
-                className="admin-button"
+                className="admin-button admin-button--secondary"
                 disabled={bulkSaving}
                 onClick={() => {
                   void confirmBulkStatus('disabled');
@@ -526,6 +565,12 @@ export function AgentsAdminPage({
         </div>
       </div>
 
+      <div
+        className="admin-page-tabs__panel"
+        role="tabpanel"
+        id={`agents-admin-tabpanel-${activeTab}`}
+        aria-labelledby={`agents-admin-tab-${activeTab}`}
+      >
       {activeTab === 'expert' ? (
         <>
       {error ? (
@@ -793,6 +838,7 @@ export function AgentsAdminPage({
           onCreateRequestHandled={() => setFeaturedCreateRequest(0)}
         />
       )}
+      </div>
     </section>
   );
 }
