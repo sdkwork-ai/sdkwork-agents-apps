@@ -15,6 +15,7 @@ import {
 } from '../packages/sdkwork-agents-pc-admin/src/agentsAdminService';
 import { AGENT_ADMIN_COPY } from '../packages/sdkwork-agents-pc-admin/src/agentAdminCopy';
 import { ExpertTeamsTable } from '../packages/sdkwork-agents-pc-admin/src/expertTeamsPanel';
+import { AgentsAdminPage } from '../packages/sdkwork-agents-pc-admin/src/index';
 import type { ExpertTeamRecord } from '../packages/sdkwork-agents-pc-admin/src/agentsAdminService';
 
 /**
@@ -224,4 +225,46 @@ test('the team table states loading, empty and failure separately', () => {
   const failed = render({ error: 'network down' });
   assert.match(failed, /专家团加载失败/u);
   assert.match(failed, /network down/u);
+});
+
+test('the experts page has no title header band and creates from the tab strip actions', () => {
+  // Node has no document, so the page copy resolves to English; the zh title
+  // band copy is asserted absent in both locales by its class and text.
+  configureAgentsAdminRuntime({
+    getBackendSdkClient: () =>
+      ({
+        ai: {
+          agents: {
+            list: async () => ({
+              items: [],
+              pageInfo: {
+                mode: 'offset',
+                page: 1,
+                pageSize: 20,
+                totalItems: '0',
+                totalPages: 0,
+                hasMore: false,
+                nextCursor: null,
+              },
+            }),
+          },
+        },
+      }) as never,
+  });
+
+  const html = renderToStaticMarkup(createElement(AgentsAdminPage));
+
+  // The pre-tabs title/description header band must not return: the tab strip
+  // and the host breadcrumb already name the page, exactly like plugins.
+  assert.equal(html.includes('admin-page-header'), false);
+  assert.equal(html.includes('通过后台管理接口维护的受管 Agent'), false);
+
+  // The create action lives in the tab strip's right-hand action region,
+  // between the bulk buttons and the tab panel, not in a page header.
+  const actionsIndex = html.indexOf('admin-page-tabs__actions');
+  const panelIndex = html.indexOf('admin-page-tabs__panel');
+  const createIndex = html.indexOf(AGENT_ADMIN_COPY.en.actions.newAgent);
+  assert.ok(actionsIndex >= 0 && panelIndex > actionsIndex);
+  assert.ok(createIndex > actionsIndex && createIndex < panelIndex);
+  assert.ok(html.slice(actionsIndex, panelIndex).includes('admin-button--primary'));
 });

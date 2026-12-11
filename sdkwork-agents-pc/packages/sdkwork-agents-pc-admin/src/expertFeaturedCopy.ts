@@ -194,6 +194,9 @@ const zh: ExpertFeaturedCopy = {
 const COPY: Record<'en' | 'zh', ExpertFeaturedCopy> = { en, zh };
 
 function documentLanguage(): 'en' | 'zh' {
+  if (typeof document === 'undefined') {
+    return 'en';
+  }
   const language = document.documentElement.lang.toLowerCase();
   return language.startsWith('zh') ? 'zh' : 'en';
 }
