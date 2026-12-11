@@ -8,9 +8,13 @@
  * client contract belong here, next to the other Agents SDK boundaries.
  */
 export type {
+  AgentCategoryBulkStatusRequest,
+  AgentCategoryBulkStatusResult,
   AgentCategoryRecord,
   AgentCategoryUpsertRequest,
   AgentRecord,
+  BulkAgentStatusRequest,
+  BulkAgentStatusResult,
   AgentVisibilityPolicy,
   CreateAgentRequest,
   ExpertFeaturedShelfRecord,

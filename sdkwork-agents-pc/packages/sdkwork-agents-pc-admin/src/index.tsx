@@ -35,6 +35,7 @@ import {
 import {
   listAgentCategories,
   restoreManagedAgent,
+  setManagedAgentsStatus,
   updateManagedAgent,
   updateManagedAgentStatus,
 } from './agentsAdminService.ts';
@@ -316,6 +317,8 @@ export function AgentsAdminPage({
   const [categoriesRevision, setCategoriesRevision] = useState(0);
   const [keyword, setKeyword] = useState('');
   const [categoryCode, setCategoryCode] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [bulkSaving, setBulkSaving] = useState(false);
   const [activeTab, setActiveTab] = useState<AdminTab>(defaultTab);
   /**
    * Bumped by the toolbar's "new expert team" action.
@@ -341,6 +344,7 @@ export function AgentsAdminPage({
   const list = useManagedAgentList({
     keyword,
     categoryCode,
+    status: statusFilter,
   });
   const error = actionError ?? list.error;
 
@@ -402,6 +406,46 @@ export function AgentsAdminPage({
     [list, reloadCategories],
   );
 
+  /** Tenant-wide bulk enable/disable in one backend command; the category
+   * filter narrows the flip when one is selected. */
+  const confirmBulkStatus = useCallback(
+    async (targetStatus: 'active' | 'disabled') => {
+      const scopeLabel =
+        categoryCode.length > 0
+          ? copy.bulk.scopeCategory(categoryCode)
+          : copy.bulk.scopeAll;
+      const description =
+        targetStatus === 'active'
+          ? copy.bulk.enableAllDescription(scopeLabel)
+          : copy.bulk.disableAllDescription(scopeLabel);
+      if (!window.confirm(description)) {
+        return;
+      }
+      setBulkSaving(true);
+      setActionError(null);
+      setNotice(null);
+      try {
+        const result = await setManagedAgentsStatus({
+          targetStatus,
+          ...(categoryCode.length > 0 ? { categoryCode } : {}),
+        });
+        const targetLabel = agentStatusLabel(copy, targetStatus);
+        setNotice(
+          result.failed > 0
+            ? copy.bulk.partial(result.succeeded, result.failed)
+            : copy.bulk.done(result.succeeded, targetLabel),
+        );
+        list.setPage(1);
+        list.reload();
+      } catch (cause: unknown) {
+        setActionError(cause instanceof Error ? cause.message : String(cause));
+      } finally {
+        setBulkSaving(false);
+      }
+    },
+    [categoryCode, copy, list],
+  );
+
   return (
     <section className="embedded-fill-page">
       {/* One control row: the view switch on the left, the active view's
@@ -433,13 +477,35 @@ export function AgentsAdminPage({
         </nav>
         <div className="admin-page-tabs__actions">
           {activeTab === 'expert' ? (
-            <button
-              type="button"
-              className="admin-button admin-button--primary"
-              onClick={() => setCreateOpen(true)}
-            >
-              {copy.actions.newAgent}
-            </button>
+            <>
+              <button
+                type="button"
+                className="admin-button"
+                disabled={bulkSaving}
+                onClick={() => {
+                  void confirmBulkStatus('active');
+                }}
+              >
+                {copy.bulk.enableAll}
+              </button>
+              <button
+                type="button"
+                className="admin-button"
+                disabled={bulkSaving}
+                onClick={() => {
+                  void confirmBulkStatus('disabled');
+                }}
+              >
+                {copy.bulk.disableAll}
+              </button>
+              <button
+                type="button"
+                className="admin-button admin-button--primary"
+                onClick={() => setCreateOpen(true)}
+              >
+                {copy.actions.newAgent}
+              </button>
+            </>
           ) : activeTab === 'teams' ? (
             <button
               type="button"
@@ -506,6 +572,24 @@ export function AgentsAdminPage({
                 {activeCategoryOptions(categories, categoryCode).map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="admin-field admin-field--compact">
+              <span className="admin-field__label">{copy.filters.lifecycleLabel}</span>
+              <select
+                className="admin-control"
+                value={statusFilter}
+                onChange={(event) => {
+                  setStatusFilter(event.target.value);
+                  list.setPage(1);
+                }}
+              >
+                <option value="">{copy.filters.allLifecycles}</option>
+                {(['draft', 'active', 'disabled', 'archived'] as const).map((status) => (
+                  <option key={status} value={status}>
+                    {agentStatusLabel(copy, status)}
                   </option>
                 ))}
               </select>

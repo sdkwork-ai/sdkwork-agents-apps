@@ -6,6 +6,7 @@ import {
   deleteAgentCategory,
   listAgentCategories,
   moveAgentCategory,
+  setAgentCategoriesStatus,
   upsertAgentCategory,
 } from './agentsAdminService.ts';
 import {
@@ -95,6 +96,7 @@ export function AgentCategoriesPage() {
   const [busyCode, setBusyCode] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [bulkSaving, setBulkSaving] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_ADMIN_LIST_PAGE_SIZE);
 
@@ -360,6 +362,37 @@ export function AgentCategoriesPage() {
     [copy, load],
   );
 
+  /** Tenant-wide bulk category flip in one backend statement. */
+  const confirmBulkStatus = useCallback(
+    async (targetStatus: 'active' | 'disabled') => {
+      const description =
+        targetStatus === 'active'
+          ? copy.bulk.enableAllDescription
+          : copy.bulk.disableAllDescription;
+      if (!window.confirm(description)) {
+        return;
+      }
+      setBulkSaving(true);
+      setError(null);
+      setNotice(null);
+      try {
+        const result = await setAgentCategoriesStatus({ targetStatus });
+        setNotice(
+          copy.bulk.done(
+            result.updatedCount,
+            targetStatus === 'active' ? copy.tabs.active : copy.tabs.disabled,
+          ),
+        );
+        void load(true);
+      } catch (cause) {
+        setError(errorMessage(cause));
+      } finally {
+        setBulkSaving(false);
+      }
+    },
+    [copy, load],
+  );
+
   const moveCategory = useCallback(
     async (record: AgentCategoryRecord, direction: 'up' | 'down') => {
       setBusyCode(record.categoryCode);
@@ -409,6 +442,26 @@ export function AgentCategoriesPage() {
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
+          <button
+            className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-400 dark:border-white/10 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-white/5"
+            disabled={bulkSaving}
+            onClick={() => {
+              void confirmBulkStatus('active');
+            }}
+            type="button"
+          >
+            {copy.bulk.enableAll}
+          </button>
+          <button
+            className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-400 dark:border-white/10 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-white/5"
+            disabled={bulkSaving}
+            onClick={() => {
+              void confirmBulkStatus('disabled');
+            }}
+            type="button"
+          >
+            {copy.bulk.disableAll}
+          </button>
           <button
             className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-400 dark:border-white/10 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-white/5"
             disabled={rows.length === 0}

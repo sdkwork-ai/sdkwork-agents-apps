@@ -1,7 +1,11 @@
 import type {
+  AgentCategoryBulkStatusRequest,
+  AgentCategoryBulkStatusResult,
   AgentCategoryRecord,
   AgentCategoryUpsertRequest,
   AgentRecord,
+  BulkAgentStatusRequest,
+  BulkAgentStatusResult,
   AgentVisibilityPolicy,
   CreateAgentRequest,
   ExpertDivisionRecord,
@@ -49,9 +53,13 @@ export type AgentCategoriesAdminListParams = Parameters<
 >[0];
 
 export type {
+  AgentCategoryBulkStatusRequest,
+  AgentCategoryBulkStatusResult,
   AgentCategoryRecord,
   AgentCategoryUpsertRequest,
   AgentRecord,
+  BulkAgentStatusRequest,
+  BulkAgentStatusResult,
   CreateAgentRequest,
   ExpertDivisionRecord,
   ExpertFeaturedShelfRecord,
@@ -142,6 +150,31 @@ export async function updateManagedAgentStatus(
     ...(expectedVersion !== undefined ? { expectedVersion } : {}),
     requestedAt: nowIso(),
   });
+}
+
+/**
+ * Tenant-wide bulk agent enable/disable in one backend command: `active`
+ * enables every disabled agent, `disabled` disables every active one,
+ * optionally narrowed to one category. Drafts and archived agents never
+ * move; each moved agent still runs the single-agent transition, version
+ * check and audit server-side.
+ */
+export async function setManagedAgentsStatus(
+  body: Omit<BulkAgentStatusRequest, 'requestedAt'>,
+): Promise<BulkAgentStatusResult> {
+  return getAgentsAdminBackendSdkClient().ai.agents.bulkStatus.update({
+    ...body,
+    requestedAt: nowIso(),
+  });
+}
+
+/**
+ * Tenant-wide bulk category enable/disable, scoped to the caller's tenant.
+ */
+export async function setAgentCategoriesStatus(
+  body: AgentCategoryBulkStatusRequest,
+): Promise<AgentCategoryBulkStatusResult> {
+  return getAgentsAdminBackendSdkClient().ai.agentCategories.bulkStatus.update(body);
 }
 
 export async function restoreManagedAgent(

@@ -108,6 +108,16 @@ const en = {
     activated: (name: string) => `Category “${name}” is active again.`,
     disabled: (name: string) => `Category “${name}” is disabled for new classification.`,
   },
+  bulk: {
+    enableAll: 'Enable all',
+    disableAll: 'Disable all',
+    enableAllDescription:
+      'Enable every disabled category in this tenant? Enabled categories return to the catalog pickers. Drafts and archived categories are untouched.',
+    disableAllDescription:
+      'Disable every active category in this tenant? Disabled categories disappear from the catalog pickers until enabled again. Drafts and archived categories are untouched.',
+    done: (count: number, target: string) =>
+      `${count} categor${count === 1 ? 'y is' : 'ies are'} now ${target}.`,
+  },
   status: {
     active: 'Active',
     draft: 'Draft',
@@ -331,6 +341,13 @@ const zh: AgentCategoryCopy = {
       `确定删除分类「${name}」吗？含子分类或已有 Agent 引用的分类不能删除。`,
     activated: (name) => `分类「${name}」已重新启用。`,
     disabled: (name) => `分类「${name}」已停用，不再用于新的归类。`,
+  },
+  bulk: {
+    enableAll: '全部启用',
+    disableAll: '全部停用',
+    enableAllDescription: '启用本租户的每个已停用分类？已启用的分类将重新出现在目录选择器中。草稿与已归档分类不受影响。',
+    disableAllDescription: '停用本租户的每个已启用分类？已停用的分类将从目录选择器中消失，直到重新启用。草稿与已归档分类不受影响。',
+    done: (count: number, target: string) => `${count} 个分类已切换为${target}。`,
   },
   status: {
     active: '启用',

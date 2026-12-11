@@ -26,6 +26,8 @@ export interface ManagedAgentListFilter {
   categoryCode?: string;
   /** Sorted, comma-joined IAM role codes of the operator (`My roles` scope). */
   roleCodes?: string;
+  /** Lifecycle narrowing for the backend-admin listing. */
+  status?: string;
 }
 
 export interface ManagedAgentListState {
@@ -61,6 +63,7 @@ export function useManagedAgentList(
   const keyword = filter.keyword ?? '';
   const categoryCode = filter.categoryCode ?? '';
   const roleCodes = filter.roleCodes ?? '';
+  const status = filter.status ?? '';
 
   const [records, setRecords] = useState<AgentRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -77,8 +80,11 @@ export function useManagedAgentList(
       ...(isBlank(trim(keyword)) ? {} : { q: trim(keyword) }),
       ...(isBlank(trim(categoryCode)) ? {} : { categoryCode: trim(categoryCode) }),
       ...(isBlank(trim(roleCodes)) ? {} : { roleCodes }),
+      ...(isBlank(trim(status))
+        ? {}
+        : { status: trim(status) as NonNullable<AgentListFilters>['status'] }),
     }),
-    [page, pageSize, keyword, categoryCode, roleCodes],
+    [page, pageSize, keyword, categoryCode, roleCodes, status],
   );
 
   useEffect(() => {

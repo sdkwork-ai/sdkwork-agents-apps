@@ -160,6 +160,21 @@ const en = {
     keywordPlaceholder: 'name, code, category',
     categoryLabel: 'Category',
     allCategories: 'All categories',
+    lifecycleLabel: 'Status',
+    allLifecycles: 'All statuses',
+  },
+  bulk: {
+    enableAll: 'Enable all',
+    disableAll: 'Disable all',
+    enableAllDescription: (scope: string) =>
+      `Enable every disabled agent ${scope}? Enabled agents return to the marketplace. Drafts and archived agents are untouched.`,
+    disableAllDescription: (scope: string) =>
+      `Disable every active agent ${scope}? Disabled agents disappear from the marketplace. Drafts and archived agents are untouched.`,
+    scopeAll: 'in this tenant',
+    scopeCategory: (code: string) => `in category ${code}`,
+    done: (count: number, target: string) => `${count} agent(s) are now ${target}.`,
+    partial: (succeeded: number, failed: number) =>
+      `${succeeded} updated, ${failed} failed.`,
   },
   table: {
     agent: 'Agent',
@@ -440,6 +455,18 @@ const zh: AgentAdminCopy = {
     keywordPlaceholder: '名称、编码、分类',
     categoryLabel: '分类',
     allCategories: '全部分类',
+    lifecycleLabel: '状态',
+    allLifecycles: '全部状态',
+  },
+  bulk: {
+    enableAll: '全部启用',
+    disableAll: '全部停用',
+    enableAllDescription: (scope: string) => `启用${scope}的每个已停用 Agent？已启用的 Agent 将重新出现在市场中。草稿与已归档 Agent 不受影响。`,
+    disableAllDescription: (scope: string) => `停用${scope}的每个已启用 Agent？已停用的 Agent 将从市场中消失。草稿与已归档 Agent 不受影响。`,
+    scopeAll: '本租户内',
+    scopeCategory: (code: string) => `分类 ${code} 内`,
+    done: (count: number, target: string) => `${count} 个 Agent 已切换为${target}。`,
+    partial: (succeeded: number, failed: number) => `已更新 ${succeeded} 个，${failed} 个失败。`,
   },
   table: {
     agent: 'Agent',
