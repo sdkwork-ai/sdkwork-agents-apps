@@ -19,7 +19,7 @@ export const PPTEditor: React.FC<PPTEditorProps> = ({ content, setContent, layou
 
   return (
     <div className={cn("h-full flex flex-col", layout === 'split' ? "w-1/2" : "w-full")}>
-      <div className="bg-gray-50 dark:bg-[#1a1a1a] px-4 py-2 text-xs font-mono text-gray-500 dark:text-gray-400">
+      <div className="bg-gray-50 dark:bg-[#1B1B1E] px-4 py-2 text-xs font-mono text-gray-500 dark:text-gray-400">
         {t('ppt:markdownPrefix')}
       </div>
       <div className="flex-1 relative">

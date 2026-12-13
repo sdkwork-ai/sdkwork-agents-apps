@@ -12,7 +12,8 @@ import {
   type CreativeCreationTypeDefinition,
 } from '@sdkwork/agents-pc-core/sdk/creationTypes';
 import { cn } from '@sdkwork/agents-pc-commons';
-import { resolveCreativeMode } from '../presentation';
+import { creativeModeLabel, resolveCreativeMode } from '../presentation';
+import { translateCreativeText } from '../i18n';
 
 export interface PromptHistoryItem {
   id: string;
@@ -56,7 +57,6 @@ const MODE_ACCENTS: Record<string, { color: string; bg: string }> = {
 };
 
 interface ModeMeta {
-  label: string;
   icon: CreativeCreationTypeDefinition['icon'];
   color: string;
   bg: string;
@@ -66,12 +66,28 @@ const MODE_META: Record<string, ModeMeta> = Object.fromEntries(
   CREATIVE_CREATION_TYPES.map((type) => [
     type.id,
     {
-      label: type.label,
       icon: type.icon,
-      ...(MODE_ACCENTS[type.id] ?? { color: 'text-zinc-500', bg: 'bg-zinc-500/10' }),
+      ...(MODE_ACCENTS[type.id] ?? { color: 'text-zinc-500 dark:text-[#B4B7BE]', bg: 'bg-zinc-500/10' }),
     },
   ]),
 );
+
+/** Short filter-tab label key of each creation family. */
+const MODE_TAB_KEYS: Record<string, string> = {
+  image: 'agents.creative.history.modeTab.image',
+  video: 'agents.creative.history.modeTab.video',
+  music: 'agents.creative.history.modeTab.music',
+  voice: 'agents.creative.history.modeTab.voice',
+  sfx: 'agents.creative.history.modeTab.sfx',
+  digital_human: 'agents.creative.history.modeTab.digital_human',
+  action: 'agents.creative.history.modeTab.action',
+  agent: 'agents.creative.history.modeTab.agent',
+};
+
+function historyModeTabLabel(mode: string): string {
+  const key = MODE_TAB_KEYS[mode];
+  return key ? translateCreativeText(key) : creativeModeLabel(mode);
+}
 
 export const CreativeHistoryLog: React.FC<CreativeHistoryLogProps> = ({
   historyLogs,
@@ -98,11 +114,11 @@ export const CreativeHistoryLog: React.FC<CreativeHistoryLogProps> = ({
     <div className="flex-1 flex flex-col h-full overflow-hidden">
       {/* Search Bar */}
       <div className="px-3 pt-2 pb-1.5 shrink-0">
-        <div className="relative flex items-center bg-zinc-100 rounded-xl px-2.5 py-1.5 focus-within:bg-white transition-all dark:bg-[#2f2f2f] dark:focus-within:bg-[#252525]">
+        <div className="relative flex items-center bg-zinc-100 rounded-xl px-2.5 py-1.5 focus-within:bg-white transition-all dark:bg-[#26262A] dark:focus-within:bg-[#202024]">
           <Search size={14} className="text-zinc-400 shrink-0 dark:text-zinc-500" />
           <input
             type="text"
-            placeholder="搜索历史 prompt..."
+            placeholder={translateCreativeText('agents.creative.history.searchPlaceholder')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-transparent outline-none ring-0 text-xs text-zinc-800 placeholder-zinc-400 focus:outline-none focus:ring-0 ml-1.5 dark:text-zinc-200 dark:placeholder-zinc-500"
@@ -118,10 +134,10 @@ export const CreativeHistoryLog: React.FC<CreativeHistoryLogProps> = ({
             "px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all cursor-pointer",
             activeFilter === 'all'
             ? "bg-[#165DFF]/10 text-[#0E42D2] dark:text-[#4080FF]"
-                : "text-zinc-500 hover:text-zinc-800 bg-zinc-100 dark:text-zinc-400 dark:hover:text-zinc-200 dark:bg-[#2f2f2f]"
+                : "text-zinc-500 hover:text-zinc-800 bg-zinc-100 dark:text-zinc-400 dark:hover:text-zinc-200 dark:bg-[#26262A]"
             )}
           >
-            全部
+            {translateCreativeText('agents.creative.history.all')}
           </button>
             {Object.entries(MODE_META).map(([key, meta]) => (
           <button
@@ -131,18 +147,18 @@ export const CreativeHistoryLog: React.FC<CreativeHistoryLogProps> = ({
               "px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all cursor-pointer flex items-center gap-1",
               activeFilter === key
               ? "bg-[#165DFF]/10 text-[#0E42D2] dark:text-[#4080FF]"
-              : "text-zinc-500 hover:text-zinc-800 bg-zinc-100 dark:text-zinc-400 dark:hover:text-zinc-200 dark:bg-[#2f2f2f]"
+              : "text-zinc-500 hover:text-zinc-800 bg-zinc-100 dark:text-zinc-400 dark:hover:text-zinc-200 dark:bg-[#26262A]"
         )}
               >
                 <meta.icon size={10} className={meta.color} />
-                <span>{meta.label.replace('生成', '')}</span>
+                <span>{historyModeTabLabel(key)}</span>
                   </button>
                 ))}
                 </div>
 
                   {/* Header Panel Actions */}
                   <div className="px-3 py-2 flex items-center justify-between text-[11px] font-semibold text-zinc-400 uppercase tracking-wider select-none shrink-0 mb-1 dark:text-zinc-500">
-                    <span>生成记录 ({filteredLogs.length})</span>
+                    <span>{translateCreativeText('agents.creative.history.count', { count: filteredLogs.length })}</span>
                       {historyLogs.length > 0 && (
                         <button
                           onClick={() => {
@@ -150,7 +166,7 @@ export const CreativeHistoryLog: React.FC<CreativeHistoryLogProps> = ({
                           }}
                           className="text-rose-400/80 hover:text-rose-400 transition-colors lowercase font-normal cursor-pointer text-[10px]"
                         >
-                          清空历史
+                          {translateCreativeText('agents.creative.history.clear')}
                         </button>
         )}
       </div>
@@ -160,29 +176,28 @@ export const CreativeHistoryLog: React.FC<CreativeHistoryLogProps> = ({
           {filteredLogs.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-10 px-4 text-center text-zinc-400 dark:text-zinc-500">
               <History size={24} className="text-zinc-300 mb-2 dark:text-zinc-600" />
-              <p className="text-[12px]">暂无历史记录</p>
-                <p className="text-[10px] text-zinc-400 mt-1 dark:text-zinc-600">开始创作并在输入框发送生成 Prompt 时，配置将自动同步记录于此</p>
+              <p className="text-[12px]">{translateCreativeText('agents.creative.history.emptyTitle')}</p>
+                <p className="text-[10px] text-zinc-400 mt-1 dark:text-zinc-600">{translateCreativeText('agents.creative.history.emptyHint')}</p>
       </div>
     ) : (
       filteredLogs.map((log) => {
         const meta = MODE_META[resolveCreativeMode(log.mode)] ?? {
-          label: '智能生成',
           icon: CREATIVE_CREATION_TYPES[0].icon,
-          color: 'text-zinc-500',
-          bg: 'bg-zinc-100 dark:text-zinc-400 dark:bg-[#2f2f2f]',
+          color: 'text-zinc-500 dark:text-[#B4B7BE]',
+          bg: 'bg-zinc-100 dark:text-zinc-400 dark:bg-[#26262A]',
         };
         const IconComp = meta.icon;
 
         return (
           <div
             key={log.id}
-            className="group relative flex flex-col p-3 rounded-xl bg-zinc-50 hover:bg-zinc-100 transition-all dark:bg-[#222222] dark:hover:bg-[#262626]"
+            className="group relative flex flex-col p-3 rounded-xl bg-zinc-50 hover:bg-zinc-100 transition-all dark:bg-[#202024] dark:hover:bg-[#26262A]"
           >
             {/* Mode and Time Header */}
             <div className="flex items-center justify-between mb-1.5">
               <div className={cn("flex items-center gap-1.5 px-2 py-0.5 rounded text-[9px] font-semibold tracking-wider", meta.bg)}>
                 <IconComp size={10} className={meta.color} />
-                <span className="text-zinc-600 uppercase dark:text-zinc-300">{meta.label}</span>
+                <span className="text-zinc-600 uppercase dark:text-zinc-300">{creativeModeLabel(resolveCreativeMode(log.mode))}</span>
       </div>
         <span className="text-[10px] text-zinc-400 font-mono dark:text-zinc-600">{getFormatTime(log.timestamp)}</span>
       </div>
@@ -196,57 +211,57 @@ export const CreativeHistoryLog: React.FC<CreativeHistoryLogProps> = ({
         {log.settings && Object.keys(log.settings).length > 0 && (
           <div className="flex flex-wrap gap-1 mt-1">
             {log.settings.model && (
-              <span className="px-1.5 py-0.5 rounded bg-zinc-100 text-[9px] text-zinc-500 font-mono dark:bg-[#2f2f2f] dark:text-zinc-400">
+              <span className="px-1.5 py-0.5 rounded bg-zinc-100 text-[9px] text-zinc-500 font-mono dark:bg-[#26262A] dark:text-zinc-400">
                 {log.settings.model}
               </span>
             )}
             {log.settings.ratio && (
-              <span className="px-1.5 py-0.5 rounded bg-zinc-100 text-[9px] text-zinc-500 font-mono dark:bg-[#2f2f2f] dark:text-zinc-400">
-                比例: {log.settings.ratio}
+              <span className="px-1.5 py-0.5 rounded bg-zinc-100 text-[9px] text-zinc-500 font-mono dark:bg-[#26262A] dark:text-zinc-400">
+                {translateCreativeText('agents.creative.history.ratio', { value: log.settings.ratio })}
               </span>
             )}
             {log.settings.style && (
-              <span className="px-1.5 py-0.5 rounded bg-zinc-100 text-[9px] text-zinc-500 font-mono dark:bg-[#2f2f2f] dark:text-zinc-400">
-                风格: {log.settings.style}
+              <span className="px-1.5 py-0.5 rounded bg-zinc-100 text-[9px] text-zinc-500 font-mono dark:bg-[#26262A] dark:text-zinc-400">
+                {translateCreativeText('agents.creative.history.style', { value: log.settings.style })}
               </span>
             )}
             {log.settings.duration && (
-              <span className="px-1.5 py-0.5 rounded bg-zinc-100 text-[9px] text-zinc-500 font-mono dark:bg-[#2f2f2f] dark:text-zinc-400">
-                时长: {log.settings.duration}s
+              <span className="px-1.5 py-0.5 rounded bg-zinc-100 text-[9px] text-zinc-500 font-mono dark:bg-[#26262A] dark:text-zinc-400">
+                {translateCreativeText('agents.creative.history.duration', { value: log.settings.duration })}
               </span>
             )}
             {log.settings.count && (
-              <span className="px-1.5 py-0.5 rounded bg-zinc-100 text-[9px] text-zinc-500 font-mono dark:bg-[#2f2f2f] dark:text-zinc-400">
-                数量: {log.settings.count}
+              <span className="px-1.5 py-0.5 rounded bg-zinc-100 text-[9px] text-zinc-500 font-mono dark:bg-[#26262A] dark:text-zinc-400">
+                {translateCreativeText('agents.creative.history.countField', { value: log.settings.count })}
               </span>
             )}
             {log.settings.videoMode && (
-              <span className="px-1.5 py-0.5 rounded bg-zinc-100 text-[9px] text-zinc-500 font-mono dark:bg-[#2f2f2f] dark:text-zinc-400">
-                模式: {log.settings.videoMode}
+              <span className="px-1.5 py-0.5 rounded bg-zinc-100 text-[9px] text-zinc-500 font-mono dark:bg-[#26262A] dark:text-zinc-400">
+                {translateCreativeText('agents.creative.history.videoMode', { value: log.settings.videoMode })}
               </span>
             )}
       </div>
     )}
 
     {/* Hover Control Overlay */}
-    <div className="absolute top-2 right-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity bg-white/95 backdrop-blur-md p-1 rounded-lg dark:bg-[#141414]/90">
+    <div className="absolute top-2 right-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity bg-white/95 backdrop-blur-md p-1 rounded-lg dark:bg-[#151517]/90">
       <button
         onClick={() => onLoadConfig(log)}
-        title="载入配置并填入输入框"
+        title={translateCreativeText('agents.creative.history.loadConfig')}
         className="p-1 rounded hover:bg-white/10 text-[#4080FF] hover:text-[#4080FF] transition-all cursor-pointer"
       >
         <CornerDownLeft size={13} />
       </button>
         <button
           onClick={() => onReRun(log)}
-          title="立即重新运行配置"
+          title={translateCreativeText('agents.creative.history.rerun')}
           className="p-1 rounded hover:bg-emerald-500/20 text-emerald-400 hover:text-emerald-300 transition-all cursor-pointer"
         >
           <Play size={13} fill="currentColor" />
         </button>
           <button
             onClick={() => onDeleteLog(log.id)}
-            title="删除此条记录"
+            title={translateCreativeText('agents.creative.history.delete')}
             className="p-1 rounded hover:bg-rose-500/20 text-rose-400 hover:text-rose-300 transition-all cursor-pointer"
           >
             <Trash2 size={13} />

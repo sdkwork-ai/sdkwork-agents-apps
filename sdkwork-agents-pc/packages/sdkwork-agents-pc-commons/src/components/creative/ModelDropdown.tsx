@@ -13,6 +13,7 @@ import {
   vendorDisplayName,
   videoCapabilityChips,
 } from '../../creative-model-catalog';
+import { translateAgentsPcCreativeText } from '../../i18n/registry';
 
 const ModelIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
@@ -119,7 +120,7 @@ export const ModelDropdown: React.FC<ModelDropdownProps> = ({
     <div
       ref={dropdownRef}
       className={cn(
-        "absolute right-0 bg-white rounded-xl py-2 z-50 animate-in fade-in zoom-in-95 duration-100 flex flex-col w-[calc(100vw-32px)] max-w-[380px] sm:w-[380px] dark:bg-[#1e1e1e]",
+        "absolute right-0 bg-white rounded-xl py-2 z-50 animate-in fade-in zoom-in-95 duration-100 flex flex-col w-[calc(100vw-32px)] max-w-[380px] sm:w-[380px] dark:bg-[#1B1B1E]",
         placement === 'top' ? "bottom-full mb-2" : "top-full mt-2",
         isAgent ? "sm:w-[420px] max-w-[420px]" : ""
       )}
@@ -128,7 +129,7 @@ export const ModelDropdown: React.FC<ModelDropdownProps> = ({
       {isAgent ? (
         <div className="flex flex-col h-full">
           <div className="flex items-center justify-between px-4 py-3 shrink-0">
-            <span className="text-[14px] font-medium text-zinc-800 dark:text-zinc-200">选择模型</span>
+            <span className="text-[14px] font-medium text-zinc-800 dark:text-zinc-200">{translateAgentsPcCreativeText('agents.creative.model.choose')}</span>
             <div className="flex items-center gap-2 cursor-pointer" onClick={() => {
               setAgentAutoMatch(!agentAutoMatch);
               if (!agentAutoMatch) {
@@ -138,39 +139,45 @@ export const ModelDropdown: React.FC<ModelDropdownProps> = ({
                 ]);
               }
             }}>
-              <span className="text-[12px] text-zinc-500 dark:text-zinc-400">自动匹配模型</span>
+              <span className="text-[12px] text-zinc-500 dark:text-zinc-400">{translateAgentsPcCreativeText('agents.creative.model.autoMatch')}</span>
                 <div className={cn("w-8 h-4 rounded-full flex items-center px-[2px] transition-colors", agentAutoMatch ? "bg-[#165DFF] justify-end" : "bg-zinc-600 justify-start")}>
                   <div className="w-3.5 h-3.5 bg-white rounded-full"></div>
               </div>
               </div>
               </div>
           <div className="px-4 pb-2 shrink-0">
-            <div className="grid grid-cols-3 gap-1 bg-zinc-100 rounded-xl p-1 dark:bg-[#2a2a2a]">
+            <div className="grid grid-cols-3 gap-1 bg-zinc-100 rounded-xl p-1 dark:bg-[#26262A]">
               {([
-                ['llm', '语言模型'],
-                ['image', '图片模型'],
-                ['video', '视频模型'],
-              ] as const).map(([tab, label]) => (
+                ['llm', 'agents.creative.model.tab.llm'],
+                ['image', 'agents.creative.model.tab.image'],
+                ['video', 'agents.creative.model.tab.video'],
+              ] as const).map(([tab, labelKey]) => (
                 <button
                   key={tab}
                   onClick={() => setAgentModelTab(tab)}
-                  className={cn("py-1.5 text-[12px] font-medium rounded-lg transition-colors", agentModelTab === tab ? "bg-black/10 text-zinc-900 dark:bg-[#333333] dark:text-white" : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200")}
+                  className={cn("py-1.5 text-[12px] font-medium rounded-lg transition-colors", agentModelTab === tab ? "bg-black/10 text-zinc-900 dark:bg-[#26262A] dark:text-white" : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200")}
                 >
-                  {label}
+                  {translateAgentsPcCreativeText(labelKey)}
                 </button>
               ))}
             </div>
             </div>
           <div className="px-4 py-1.5 text-[12px] text-zinc-500 shrink-0">
-            {agentModelTab === 'llm' ? 'Agent 语言模型' : agentModelTab === 'image' ? '图片生成' : '视频生成'}
+            {agentModelTab === 'llm'
+              ? translateAgentsPcCreativeText('agents.creative.model.section.llm')
+              : agentModelTab === 'image'
+                ? translateAgentsPcCreativeText('agents.creative.model.section.image')
+                : translateAgentsPcCreativeText('agents.creative.model.section.video')}
           </div>
           <div className="px-3 pb-2 shrink-0">
-            <div className="flex items-center gap-2 rounded-lg bg-zinc-100 px-2.5 py-1.5 dark:bg-[#2a2a2a]">
+            <div className="flex items-center gap-2 rounded-lg bg-zinc-100 px-2.5 py-1.5 dark:bg-[#26262A]">
               <Search size={14} className="shrink-0 text-zinc-400" />
               <input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder={agentModelTab === 'llm' ? '搜索语言模型 / 厂商' : '搜索模型 / 厂商'}
+                placeholder={agentModelTab === 'llm'
+                  ? translateAgentsPcCreativeText('agents.creative.model.searchLlmPlaceholder')
+                  : translateAgentsPcCreativeText('agents.creative.model.searchPlaceholder')}
                 autoFocus
                 className="w-full bg-transparent text-[12px] text-zinc-700 outline-none placeholder:text-zinc-400 dark:text-zinc-200"
               />
@@ -179,7 +186,7 @@ export const ModelDropdown: React.FC<ModelDropdownProps> = ({
                   type="button"
                   onClick={() => setSearch('')}
                   className="shrink-0 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
-                  aria-label="清除搜索"
+                  aria-label={translateAgentsPcCreativeText('agents.creative.model.clearSearch')}
                 >
                   <X size={13} />
                 </button>
@@ -190,7 +197,9 @@ export const ModelDropdown: React.FC<ModelDropdownProps> = ({
             {agentModelTab === 'llm' ? (
               visibleAgentLlmModels.length === 0 ? (
                 <div className="px-4 py-6 text-center text-[12px] text-zinc-400">
-                  {agentLlmModelsLoading ? '正在加载语言模型…' : '未找到匹配的语言模型'}
+                  {agentLlmModelsLoading
+                    ? translateAgentsPcCreativeText('agents.creative.model.loadingLlm')
+                    : translateAgentsPcCreativeText('agents.creative.model.emptyLlm')}
                 </div>
               ) : visibleAgentLlmModels.map(model => {
                 const isSelected = agentLlmModelId === model.id;
@@ -202,8 +211,8 @@ export const ModelDropdown: React.FC<ModelDropdownProps> = ({
                       onSelectAgentLlmModel(model.id);
                     }}
                     className={cn(
-                      "w-full flex items-center gap-2.5 px-4 py-2 hover:bg-black/5 dark:hover:bg-[#2a2a2a] transition-colors text-left",
-                      isSelected ? "bg-black/5 dark:bg-[#2f2f2f]" : ""
+                      "w-full flex items-center gap-2.5 px-4 py-2 hover:bg-black/5 dark:hover:bg-[#26262A] transition-colors text-left",
+                      isSelected ? "bg-black/5 dark:bg-[#26262A]" : ""
                     )}
                   >
                     <div className="flex flex-col flex-1 min-w-0">
@@ -223,7 +232,7 @@ export const ModelDropdown: React.FC<ModelDropdownProps> = ({
             ) : (
               <>
                 {visibleAgentModels.length === 0 && (
-                  <div className="px-4 py-6 text-center text-[12px] text-zinc-400">未找到匹配的模型</div>
+                  <div className="px-4 py-6 text-center text-[12px] text-zinc-400">{translateAgentsPcCreativeText('agents.creative.model.empty')}</div>
                 )}
                 {visibleAgentModels.map((model, index) => {
                   const isSelected = agentSelectedModels.includes(model.id);
@@ -246,12 +255,12 @@ export const ModelDropdown: React.FC<ModelDropdownProps> = ({
                         }
                       }}
                       className={cn(
-                        "w-full flex items-center gap-2.5 px-4 py-2 hover:bg-black/5 dark:hover:bg-[#2a2a2a] transition-colors text-left",
-                        isSelected ? "bg-black/5 dark:bg-[#2f2f2f]" : "",
+                        "w-full flex items-center gap-2.5 px-4 py-2 hover:bg-black/5 dark:hover:bg-[#26262A] transition-colors text-left",
+                        isSelected ? "bg-black/5 dark:bg-[#26262A]" : "",
                         !selectable && "opacity-50 cursor-not-allowed hover:bg-transparent dark:hover:bg-transparent"
                       )}
                     >
-                      <div className={cn("shrink-0 w-6 h-6 rounded-md flex items-center justify-center", isSelected ? "bg-black/10 text-zinc-900 dark:bg-[#333333] dark:text-white" : "text-zinc-500 dark:text-zinc-400")}>
+                      <div className={cn("shrink-0 w-6 h-6 rounded-md flex items-center justify-center", isSelected ? "bg-black/10 text-zinc-900 dark:bg-[#26262A] dark:text-white" : "text-zinc-500 dark:text-zinc-400")}>
                         <ModelIcon />
                       </div>
                       <div className="flex flex-col flex-1 min-w-0">
@@ -264,12 +273,12 @@ export const ModelDropdown: React.FC<ModelDropdownProps> = ({
                           </span>
                           {isNewestVersion && (
                             <span className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[9px] font-bold px-1 py-0.5 rounded scale-90 origin-left shrink-0">
-                              最新
+                              {translateAgentsPcCreativeText('agents.creative.model.newest')}
                             </span>
                           )}
                           {model.lifecycle === 'deprecated' && (
                             <span className="bg-amber-500/10 text-amber-500 text-[9px] font-bold px-1 py-0.5 rounded scale-90 origin-left shrink-0">
-                              已弃用
+                              {translateAgentsPcCreativeText('agents.creative.model.deprecated')}
                             </span>
                           )}
                           {chips.map((chip) => (
@@ -285,7 +294,11 @@ export const ModelDropdown: React.FC<ModelDropdownProps> = ({
                           <div className="flex items-center gap-1 text-[10px] font-medium text-zinc-400 dark:text-zinc-500 leading-tight mt-0.5 min-w-0">
                             {summary && <span className="truncate">{summary}</span>}
                             {summary && priceLabel && <span aria-hidden="true" className="shrink-0">·</span>}
-                            {priceLabel && <span className="truncate">官方参考价 {priceLabel}</span>}
+                            {priceLabel && (
+                              <span className="truncate">
+                                {translateAgentsPcCreativeText('agents.creative.model.referencePrice', { price: priceLabel })}
+                              </span>
+                            )}
                           </div>
                         )}
                       </div>
@@ -302,7 +315,7 @@ export const ModelDropdown: React.FC<ModelDropdownProps> = ({
       ) : (
         <>
           <div className="px-4 py-2 text-zinc-500 dark:text-zinc-400 text-[12px] mb-1 shrink-0">
-            选择模型: {currentModel?.label || ''} {isDigitalHuman
+            {translateAgentsPcCreativeText('agents.creative.model.selectedPrefix', { label: currentModel?.label || '' })} {isDigitalHuman
               ? 'by OmniHuman 1.5'
               : isAction
                 ? 'by DreamActor M2.0'
@@ -316,17 +329,17 @@ export const ModelDropdown: React.FC<ModelDropdownProps> = ({
                 rel="noreferrer"
                 className="ml-1.5 underline underline-offset-2 hover:text-zinc-700 dark:hover:text-zinc-200"
               >
-                官方文档
+                {translateAgentsPcCreativeText('agents.creative.model.officialDocs')}
               </a>
             )}
           </div>
           <div className="px-3 pb-2 shrink-0">
-            <div className="flex items-center gap-2 rounded-lg bg-zinc-100 px-2.5 py-1.5 dark:bg-[#2a2a2a]">
+            <div className="flex items-center gap-2 rounded-lg bg-zinc-100 px-2.5 py-1.5 dark:bg-[#26262A]">
               <Search size={14} className="shrink-0 text-zinc-400" />
               <input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="搜索模型 / 厂商"
+                placeholder={translateAgentsPcCreativeText('agents.creative.model.searchPlaceholder')}
                 autoFocus
                 className="w-full bg-transparent text-[12px] text-zinc-700 outline-none placeholder:text-zinc-400 dark:text-zinc-200"
               />
@@ -335,7 +348,7 @@ export const ModelDropdown: React.FC<ModelDropdownProps> = ({
                   type="button"
                   onClick={() => setSearch('')}
                   className="shrink-0 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
-                  aria-label="清除搜索"
+                  aria-label={translateAgentsPcCreativeText('agents.creative.model.clearSearch')}
                 >
                   <X size={13} />
                 </button>
@@ -344,7 +357,7 @@ export const ModelDropdown: React.FC<ModelDropdownProps> = ({
           </div>
           <div className="flex-1 overflow-y-auto custom-scrollbar">
             {visibleGroups.length === 0 && (
-              <div className="px-4 py-6 text-center text-[12px] text-zinc-400">未找到匹配的模型</div>
+              <div className="px-4 py-6 text-center text-[12px] text-zinc-400">{translateAgentsPcCreativeText('agents.creative.model.empty')}</div>
             )}
             {visibleGroups.map((group) => (
               <div key={group.vendorCode}>
@@ -376,8 +389,8 @@ export const ModelDropdown: React.FC<ModelDropdownProps> = ({
                         onSelectModel(model.id);
                       }}
                       className={cn(
-                        "w-full flex items-center gap-2.5 px-4 py-2 hover:bg-black/5 dark:hover:bg-[#2a2a2a] transition-colors text-left",
-                        selectedModelId === model.id ? "bg-black/5 dark:bg-[#2f2f2f]" : "",
+                        "w-full flex items-center gap-2.5 px-4 py-2 hover:bg-black/5 dark:hover:bg-[#26262A] transition-colors text-left",
+                        selectedModelId === model.id ? "bg-black/5 dark:bg-[#26262A]" : "",
                         !selectable && "opacity-50 cursor-not-allowed hover:bg-transparent dark:hover:bg-transparent"
                       )}
                     >
@@ -393,7 +406,7 @@ export const ModelDropdown: React.FC<ModelDropdownProps> = ({
                           )}
                         </div>
                       ) : (
-                        <div className={cn("shrink-0 w-6 h-6 rounded-md flex items-center justify-center", selectedModelId === model.id ? "bg-black/10 text-zinc-900 dark:bg-[#333333] dark:text-white" : "text-zinc-500 dark:text-zinc-400")}>
+                        <div className={cn("shrink-0 w-6 h-6 rounded-md flex items-center justify-center", selectedModelId === model.id ? "bg-black/10 text-zinc-900 dark:bg-[#26262A] dark:text-white" : "text-zinc-500 dark:text-zinc-400")}>
                           <ModelIcon />
                         </div>
                       )}
@@ -413,7 +426,7 @@ export const ModelDropdown: React.FC<ModelDropdownProps> = ({
                           {model.spark && <Sparkles size={11} className="text-[#4080FF] fill-[#4080FF] shrink-0" />}
                           {isNewestVersion && (
                             <span className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[9px] font-bold px-1 py-0.5 rounded scale-90 origin-left shrink-0">
-                              最新
+                              {translateAgentsPcCreativeText('agents.creative.model.newest')}
                             </span>
                           )}
                           {model.isNew && (
@@ -424,7 +437,7 @@ export const ModelDropdown: React.FC<ModelDropdownProps> = ({
                           {model.lifecycle === 'deprecated' && (
                             <span className="bg-amber-500/10 text-amber-500 text-[9px] font-bold px-1 py-0.5 rounded scale-90 origin-left shrink-0 flex items-center gap-0.5">
                               <ShieldAlert size={9} strokeWidth={2.5} />
-                              已弃用
+                              {translateAgentsPcCreativeText('agents.creative.model.deprecated')}
                             </span>
                           )}
                           {chips.map((chip) => (
@@ -444,11 +457,13 @@ export const ModelDropdown: React.FC<ModelDropdownProps> = ({
                             )}
                             {priceLabel && (
                               <span className="truncate" title={priceTooltip}>
-                                官方参考价 {priceLabel}
+                                {translateAgentsPcCreativeText('agents.creative.model.referencePrice', { price: priceLabel })}
                               </span>
                             )}
                             {!priceLabel && replacement && (
-                              <span className="truncate">推荐改用 {replacement}</span>
+                              <span className="truncate">
+                                {translateAgentsPcCreativeText('agents.creative.model.replacement', { model: replacement })}
+                              </span>
                             )}
                           </div>
                         )}

@@ -8,6 +8,7 @@ import {
   Map
 } from 'lucide-react';
 import { cn } from '@sdkwork/agents-pc-commons';
+import { t } from '../i18n';
 
 interface CanvasZoomControlsProps {
   zoom: number;
@@ -42,11 +43,11 @@ export const CanvasZoomControls: React.FC<CanvasZoomControlsProps> = ({
         onClick={onZoomOut}
         className="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/5 transition-all cursor-pointer relative group"
         id="zoom-out-btn"
-        title="缩小"
+        title={t('agents.canvas.zoom.zoomOut')}
       >
         <ZoomOut size={15} />
         <span className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 bg-[#121214] text-[10px] text-zinc-300 px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
-          缩小 (Zoom Out)
+          {t('agents.canvas.zoom.zoomOutTooltip')}
         </span>
       </button>
 
@@ -60,11 +61,11 @@ export const CanvasZoomControls: React.FC<CanvasZoomControlsProps> = ({
           : "text-zinc-300 hover:text-white hover:bg-white/5"
         )}
         id="reset-zoom-100-btn"
-        title="重置缩放至 100%"
+        title={t('agents.canvas.zoom.resetTitle')}
       >
         <span>{percentage}%</span>
           <span className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 bg-[#121214] text-[10px] text-zinc-300 px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
-          重置为 100% (Reset Zoom)
+          {t('agents.canvas.zoom.resetTooltip')}
         </span>
       </button>
 
@@ -73,11 +74,11 @@ export const CanvasZoomControls: React.FC<CanvasZoomControlsProps> = ({
         onClick={onZoomIn}
         className="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/5 transition-all cursor-pointer relative group"
         id="zoom-in-btn"
-        title="放大"
+        title={t('agents.canvas.zoom.zoomIn')}
       >
         <ZoomIn size={15} />
         <span className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 bg-[#121214] text-[10px] text-zinc-300 px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
-          放大 (Zoom In)
+          {t('agents.canvas.zoom.zoomInTooltip')}
         </span>
       </button>
 
@@ -89,11 +90,11 @@ export const CanvasZoomControls: React.FC<CanvasZoomControlsProps> = ({
         onClick={onZoomToFit}
         className="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/5 transition-all cursor-pointer relative group"
         id="zoom-to-fit-btn"
-        title="适应画布"
+        title={t('agents.canvas.zoom.fit')}
       >
         <Maximize size={14} />
         <span className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 bg-[#121214] text-[10px] text-zinc-300 px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
-          适应全部 (Zoom to Fit)
+          {t('agents.canvas.zoom.fitTooltip')}
         </span>
       </button>
 
@@ -110,11 +111,11 @@ export const CanvasZoomControls: React.FC<CanvasZoomControlsProps> = ({
             : "text-zinc-400 hover:text-white hover:bg-white/5"
         )}
         id="toggle-minimap-btn"
-        title={showMinimap ? "隐藏小地图" : "显示小地图"}
+        title={showMinimap ? t('agents.canvas.zoom.hideMinimap') : t('agents.canvas.zoom.showMinimap')}
       >
         <Map size={14} />
         <span className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 bg-[#121214] text-[10px] text-zinc-300 px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
-          {showMinimap ? "隐藏小地图" : "显示小地图"}
+          {showMinimap ? t('agents.canvas.zoom.hideMinimap') : t('agents.canvas.zoom.showMinimap')}
         </span>
       </button>
 

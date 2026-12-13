@@ -32,6 +32,10 @@
     --ag-color-success: #00b42a;
     --ag-color-warning: #ff7d00;
     --ag-color-danger: #f53f3f;
+    --ag-color-success-bg: #e8ffef;
+    --ag-color-warning-bg: #fff5e6;
+    --ag-color-warning-text: #a34f00;
+    --ag-color-danger-bg: #fff1f0;
     --ag-color-scrim: rgb(10 27 61 / 45%);
     --ag-color-border: transparent;
     --ag-color-icon-default: #5b6b88;
@@ -40,6 +44,9 @@
     --ag-color-icon-on-primary: #ffffff;
     --ag-color-icon-on-rail: #c9d6ea;
     --ag-color-icon-disabled: #8a97ad;
+    --ag-color-icon-danger: #f53f3f;
+    --ag-color-icon-success: #00b42a;
+    --ag-color-icon-warning: #ff7d00;
     --ag-border-width: 0px;
     --ag-radius-sm: 8px;
     --ag-radius-md: 12px;
@@ -88,6 +95,10 @@
     --ag-color-success: #23c343;
     --ag-color-warning: #ff9a2e;
     --ag-color-danger: #ff7875;
+    --ag-color-success-bg: #0f2f1b;
+    --ag-color-warning-bg: #3a2a12;
+    --ag-color-warning-text: #ffb066;
+    --ag-color-danger-bg: #3a1515;
     --ag-color-scrim: rgb(0 0 0 / 60%);
     --ag-color-border: transparent;
     --ag-color-icon-default: #b4b7be;
@@ -96,6 +107,9 @@
     --ag-color-icon-on-primary: #ffffff;
     --ag-color-icon-on-rail: #c9d6ea;
     --ag-color-icon-disabled: #8a8e96;
+    --ag-color-icon-danger: #ff7875;
+    --ag-color-icon-success: #23c343;
+    --ag-color-icon-warning: #ff9a2e;
     --ag-focus-outline-color: #4080ff;
   }
 
@@ -143,21 +157,8 @@
   background-color: var(--ag-color-text-tertiary);
 }
 
-.dark .sdkwork-agents-workbench ::-webkit-scrollbar-thumb {
-  background-color: #333;
-}
-
-.dark .sdkwork-agents-workbench ::-webkit-scrollbar-thumb:hover {
-  background-color: #555;
-}
-
 .sdkwork-agents-workbench,
 .sdkwork-agents-workbench * {
   scrollbar-color: var(--ag-color-surface-strong) transparent;
   scrollbar-width: thin;
-}
-
-.dark .sdkwork-agents-workbench,
-.dark .sdkwork-agents-workbench * {
-  scrollbar-color: #333 transparent;
 }

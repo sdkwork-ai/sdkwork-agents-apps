@@ -18,7 +18,7 @@ export const UsageTab: React.FC<UsageTabProps> = ({ t }) => {
     <div className="space-y-6">
       <div>
         <h3 className="text-lg font-bold text-gray-900 dark:text-white tracking-tight">{t('usage')}</h3>
-        <p className="text-xs text-gray-500 mt-1">{t('usageSubtitle')}</p>
+        <p className="text-xs text-gray-500 mt-1 dark:text-[#B4B7BE]">{t('usageSubtitle')}</p>
       </div>
 
         <div className="p-6 rounded-2xl bg-gray-50/20 dark:bg-zinc-900/10 flex flex-col items-center justify-center gap-3 text-center">

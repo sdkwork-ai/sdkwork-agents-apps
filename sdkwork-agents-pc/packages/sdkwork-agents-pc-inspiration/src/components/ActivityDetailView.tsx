@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, Clock, Calendar, ChevronDown, Award, ThumbsUp, Play } from 'lucide-react';
 import type { Activity, ActivityWork } from '../types';
 import { cn } from '@sdkwork/agents-pc-commons';
+import { translateInspirationText as t } from '../i18n';
 
 interface ActivityDetailViewProps {
   activity: Activity;
@@ -11,7 +12,7 @@ interface ActivityDetailViewProps {
 
 export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({ activity, onClose, onPlayVideo }) => {
   const [isExpanded, setIsExpanded] = useState(false);
-  const [activeSubTab, setActiveSubTab] = useState<'全部' | '获奖作品'>('全部');
+  const [activeSubTab, setActiveSubTab] = useState<'all' | 'awarded'>('all');
   const [sortBy, setSortBy] = useState<'time' | 'likes'>('likes');
 
     // Sort works
@@ -21,7 +22,7 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({ activity
   });
 
     // Filter works (for dummy purposes, award tab only shows top ones)
-  const filteredWorks = activeSubTab === '获奖作品'
+  const filteredWorks = activeSubTab === 'awarded'
     ? sortedWorks.filter(w => w.likes > 50)
   : sortedWorks;
 
@@ -33,7 +34,7 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({ activity
         <button
           onClick={onClose}
           className="absolute top-8 right-6 p-2 bg-[var(--ag-color-surface-muted,#EAF1FB)] text-[var(--ag-color-icon-default,#5B6B88)] hover:bg-[var(--ag-color-surface-strong,#DCE8F9)] hover:text-[var(--ag-color-icon-strong,#0A1B3D)] rounded-full transition-colors"
-          title="返回列表"
+          title={t('agents.inspiration.activity.backToList')}
         >
           <X size={20} />
         </button>
@@ -50,7 +51,7 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({ activity
             </span>
             <span className="flex items-center gap-1.5 text-[var(--ag-color-text-primary,#0A1B3D)]">
               <Calendar size={12} className="text-[var(--ag-color-icon-default,#5B6B88)]" />
-              活动时间: {activity.timeRange}
+              {t('agents.inspiration.activity.timeLabel', { time: activity.timeRange })}
             </span>
           </div>
         </div>
@@ -58,10 +59,10 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({ activity
         {/* Action Buttons Row */}
         <div className="flex items-center gap-3 mb-8">
           <button className="px-5 py-2 rounded-xl bg-[var(--ag-color-primary,#165DFF)] text-white hover:bg-[var(--ag-color-primary-hover,#4080FF)] text-[13px] font-semibold transition-colors">
-            去创作
+            {t('agents.inspiration.activity.startCreating')}
           </button>
           <button className="px-5 py-2 rounded-xl bg-[var(--ag-color-surface,#FFFFFF)] text-[var(--ag-color-text-primary,#0A1B3D)] hover:bg-[var(--ag-color-surface-muted,#EAF1FB)] text-[13px] font-semibold transition-colors">
-            立即投稿
+            {t('agents.inspiration.activity.submitNow')}
           </button>
         </div>
 
@@ -83,7 +84,7 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({ activity
             <div className="bg-[var(--ag-color-surface,#FFFFFF)] rounded-2xl p-6">
               <h2 className="text-[15px] font-bold text-[var(--ag-color-text-primary,#0A1B3D)] mb-4 flex items-center gap-2">
                 <span className="w-1.5 h-3.5 bg-[var(--ag-color-primary,#165DFF)] rounded-full"></span>
-                  活动背景
+                  {t('agents.inspiration.activity.background')}
               </h2>
               <div className={cn(
                 "text-[13px] text-[var(--ag-color-text-secondary,#5B6B88)] leading-relaxed whitespace-pre-line transition-all duration-300",
@@ -96,7 +97,9 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({ activity
                 onClick={() => setIsExpanded(!isExpanded)}
                 className="text-[var(--ag-color-text-tertiary,#8A97AD)] hover:text-[var(--ag-color-text-primary,#0A1B3D)] text-[12px] font-medium transition-colors flex items-center gap-1"
               >
-                  {isExpanded ? '收起' : '展开'}
+                  {isExpanded
+                    ? t('agents.inspiration.activity.collapse')
+                    : t('agents.inspiration.activity.expand')}
                   <ChevronDown size={14} className={cn("transition-transform duration-300", isExpanded ? "rotate-180" : "")} />
                 </button>
               </div>
@@ -106,18 +109,21 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({ activity
             <div>
               <div className="flex items-center justify-between pb-4 mb-6">
                 <div className="flex items-center gap-1 bg-[var(--ag-color-surface-muted,#EAF1FB)] p-1 rounded-lg">
-                  {(['全部', '获奖作品'] as const).map(tab => (
+                  {([
+                    { id: 'all', label: t('agents.inspiration.activity.tabAll') },
+                    { id: 'awarded', label: t('agents.inspiration.activity.tabAwarded') },
+                  ] as const).map(tab => (
                       <button
-                        key={tab}
-                        onClick={() => setActiveSubTab(tab)}
+                        key={tab.id}
+                        onClick={() => setActiveSubTab(tab.id)}
                         className={cn(
                         "px-4 py-1.5 rounded-md text-[13px] font-medium transition-colors",
-                        activeSubTab === tab
+                        activeSubTab === tab.id
                           ? "bg-[var(--ag-color-surface,#FFFFFF)] text-[var(--ag-color-primary,#165DFF)]"
                           : "text-[var(--ag-color-text-secondary,#5B6B88)] hover:text-[var(--ag-color-text-primary,#0A1B3D)]"
                       )}
                       >
-                        {tab}
+                        {tab.label}
                       </button>
                   ))}
                 </div>
@@ -127,14 +133,14 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({ activity
                     onClick={() => setSortBy('time')}
                     className={cn("hover:text-[var(--ag-color-primary,#165DFF)] transition-colors", sortBy === 'time' ? "text-[var(--ag-color-primary,#165DFF)] font-semibold" : "")}
                   >
-                    按时间
+                    {t('agents.inspiration.activity.sortByTime')}
                   </button>
                   <span className="text-[var(--ag-color-surface-strong,#DCE8F9)]">|</span>
                   <button
                     onClick={() => setSortBy('likes')}
                     className={cn("hover:text-[var(--ag-color-primary,#165DFF)] transition-colors", sortBy === 'likes' ? "text-[var(--ag-color-primary,#165DFF)] font-semibold" : "")}
                   >
-                    按热度
+                    {t('agents.inspiration.activity.sortByLikes')}
                   </button>
                 </div>
               </div>
@@ -195,38 +201,38 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({ activity
             <div className="bg-[var(--ag-color-surface,#FFFFFF)] rounded-2xl p-6">
               <h3 className="text-[14px] font-bold text-[var(--ag-color-text-primary,#0A1B3D)] mb-5 flex items-center gap-2">
                 <span className="w-1.5 h-3.5 bg-[var(--ag-color-warning,#FF7D00)] rounded-full"></span>
-                  征集时间
+                  {t('agents.inspiration.activity.timelineTitle')}
               </h3>
 
               <div className="relative pl-5 ml-2.5 space-y-6 text-xs text-[var(--ag-color-text-secondary,#5B6B88)]">
                 <div className="relative">
                   <div className="absolute -left-[29px] top-0.5 w-3 h-3 rounded-full bg-[var(--ag-color-primary,#165DFF)]" />
-                  <div className="font-semibold text-[var(--ag-color-text-primary,#0A1B3D)]">活动启动</div>
-                  <div className="text-[11px] text-[var(--ag-color-text-tertiary,#8A97AD)] mt-1">2026年06月30日</div>
+                  <div className="font-semibold text-[var(--ag-color-text-primary,#0A1B3D)]">{t('agents.inspiration.activity.timelineStart')}</div>
+                  <div className="text-[11px] text-[var(--ag-color-text-tertiary,#8A97AD)] mt-1">{t('agents.inspiration.activity.timelineStartDate')}</div>
                 </div>
 
                 <div className="relative">
                   <div className="absolute -left-[29px] top-0.5 w-3 h-3 rounded-full bg-[var(--ag-color-warning,#FF7D00)]" />
-                  <div className="font-semibold text-[var(--ag-color-text-primary,#0A1B3D)]">截稿投递</div>
-                  <div className="text-[11px] text-[var(--ag-color-text-tertiary,#8A97AD)] mt-1">2026年07月20日 23:59:59</div>
+                  <div className="font-semibold text-[var(--ag-color-text-primary,#0A1B3D)]">{t('agents.inspiration.activity.timelineDeadline')}</div>
+                  <div className="text-[11px] text-[var(--ag-color-text-tertiary,#8A97AD)] mt-1">{t('agents.inspiration.activity.timelineDeadlineDate')}</div>
                 </div>
 
                 <div className="relative">
                   <div className="absolute -left-[29px] top-0.5 w-3 h-3 rounded-full bg-[var(--ag-color-surface-strong,#DCE8F9)]" />
-                  <div className="font-semibold text-[var(--ag-color-text-tertiary,#8A97AD)]">评审与展映</div>
-                  <div className="text-[11px] text-[var(--ag-color-text-tertiary,#8A97AD)] mt-1">2026年07月21日 - 07月31日</div>
+                  <div className="font-semibold text-[var(--ag-color-text-tertiary,#8A97AD)]">{t('agents.inspiration.activity.timelineReview')}</div>
+                  <div className="text-[11px] text-[var(--ag-color-text-tertiary,#8A97AD)] mt-1">{t('agents.inspiration.activity.timelineReviewDate')}</div>
                 </div>
               </div>
             </div>
 
             <div className="bg-[var(--ag-color-surface,#FFFFFF)] rounded-2xl p-6">
               <h3 className="text-[14px] font-bold text-[var(--ag-color-text-primary,#0A1B3D)] mb-4">
-                作品要求
+                {t('agents.inspiration.activity.requirementsTitle')}
               </h3>
               <ul className="text-xs text-[var(--ag-color-text-secondary,#5B6B88)] space-y-2.5 list-disc list-inside">
-                <li>必须使用 AI 生成工具（如即梦 AI 等）辅助制作</li>
-                <li>短片总时长须在 30 秒至 15 分钟之间</li>
-                <li>内容积极向上，不侵犯第三方肖像权和著作权</li>
+                <li>{t('agents.inspiration.activity.requirementTools')}</li>
+                <li>{t('agents.inspiration.activity.requirementDuration')}</li>
+                <li>{t('agents.inspiration.activity.requirementContent')}</li>
               </ul>
             </div>
           </div>

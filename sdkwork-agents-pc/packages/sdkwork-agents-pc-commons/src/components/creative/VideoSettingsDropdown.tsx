@@ -3,6 +3,7 @@ import { PenTool, LayoutTemplate, Scan, Sparkles, Volume2 } from 'lucide-react';
 import { cn } from '../MarkdownRenderer';
 import { useAdaptiveDropdown } from '../../hooks/useAdaptiveDropdown';
 import type { CreativeModelDuration } from '../../creative-model-catalog';
+import { translateAgentsPcCreativeText } from '../../i18n/registry';
 
 // Ratio Icon
 const RatioIcon = ({ ratio, active }: { ratio: string, active: boolean }) => {
@@ -28,10 +29,10 @@ const RatioIcon = ({ ratio, active }: { ratio: string, active: boolean }) => {
 };
 
 /** Composer reference modes and their labels, in display order. */
-const VIDEO_MODE_LABELS: Record<string, { label: string; icon: React.ReactNode }> = {
-  all_around: { label: '全能参考', icon: <PenTool size={14} /> },
-  first_last: { label: '首尾帧', icon: <LayoutTemplate size={14} /> },
-  smart_multi: { label: '智能多帧', icon: <Scan size={14} /> },
+const VIDEO_MODE_LABELS: Record<string, { labelKey: string; icon: React.ReactNode }> = {
+  all_around: { labelKey: 'agents.creative.input.mode.allAround', icon: <PenTool size={14} /> },
+  first_last: { labelKey: 'agents.creative.input.mode.firstLast', icon: <LayoutTemplate size={14} /> },
+  smart_multi: { labelKey: 'agents.creative.input.mode.smartMulti', icon: <Scan size={14} /> },
 };
 
 interface VideoSettingsDropdownProps {
@@ -96,31 +97,31 @@ export const VideoSettingsDropdown: React.FC<VideoSettingsDropdownProps> = ({
     <div
       ref={dropdownRef}
       className={cn(
-        "absolute left-0 sm:left-[80px] w-[calc(100vw-32px)] sm:w-[420px] max-w-[420px] bg-white rounded-2xl p-4 z-50 animate-in fade-in zoom-in-95 duration-100 flex flex-col gap-4 overflow-y-auto custom-scrollbar dark:bg-[#222222]",
+        "absolute left-0 sm:left-[80px] w-[calc(100vw-32px)] sm:w-[420px] max-w-[420px] bg-white rounded-2xl p-4 z-50 animate-in fade-in zoom-in-95 duration-100 flex flex-col gap-4 overflow-y-auto custom-scrollbar dark:bg-[#202024]",
         placement === 'top' ? "bottom-full mb-2" : "top-full mt-2"
       )}
       style={{ maxHeight: maxHeight === null ? '60vh' : `${maxHeight}px` }}
     >
-      <div className="flex bg-zinc-100 rounded-xl p-1 dark:bg-[#2a2a2a]">
+      <div className="flex bg-zinc-100 rounded-xl p-1 dark:bg-[#26262A]">
         {modes.map((mode) => (
           <button
             key={mode}
             onClick={() => setVideoSettingsMode(mode)}
-            className={cn("flex-1 py-2 text-[13px] font-medium rounded-lg transition-colors flex items-center justify-center gap-1.5", videoSettingsMode === mode ? "bg-white text-zinc-900 dark:bg-[#333333] dark:text-white" : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200")}
+            className={cn("flex-1 py-2 text-[13px] font-medium rounded-lg transition-colors flex items-center justify-center gap-1.5", videoSettingsMode === mode ? "bg-white text-zinc-900 dark:bg-[#26262A] dark:text-white" : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200")}
           >
-            {VIDEO_MODE_LABELS[mode].icon} {VIDEO_MODE_LABELS[mode].label}
+            {VIDEO_MODE_LABELS[mode].icon} {translateAgentsPcCreativeText(VIDEO_MODE_LABELS[mode].labelKey)}
           </button>
         ))}
       </div>
 
       <div className="flex flex-col gap-3">
-        <div className="text-[12px] text-zinc-500 font-medium">选择比例</div>
+        <div className="text-[12px] text-zinc-500 font-medium dark:text-[#B4B7BE]">{translateAgentsPcCreativeText('agents.creative.video.ratio')}</div>
         <div className="flex justify-between gap-1.5">
           {ratios.map(ratio => (
             <button
               key={ratio}
               onClick={() => setVideoRatio(ratio)}
-              className={cn("flex-1 flex flex-col items-center justify-center py-2.5 rounded-xl transition-colors", videoRatio === ratio ? "bg-black/10 text-zinc-900 dark:bg-[#333333] dark:text-white" : "text-zinc-500 dark:text-zinc-400 hover:bg-black/5 dark:hover:bg-[#2a2a2a]")}
+              className={cn("flex-1 flex flex-col items-center justify-center py-2.5 rounded-xl transition-colors", videoRatio === ratio ? "bg-black/10 text-zinc-900 dark:bg-[#26262A] dark:text-white" : "text-zinc-500 dark:text-zinc-400 hover:bg-black/5 dark:hover:bg-[#26262A]")}
             >
               <RatioIcon ratio={ratio} active={videoRatio === ratio} />
               <span className="text-[11px] font-medium">{ratio}</span>
@@ -130,8 +131,8 @@ export const VideoSettingsDropdown: React.FC<VideoSettingsDropdownProps> = ({
         </div>
 
       <div className="flex flex-col gap-3">
-        <div className="text-[12px] text-zinc-500 font-medium flex items-center justify-between">
-          <span>选择分辨率</span>
+        <div className="text-[12px] text-zinc-500 font-medium flex items-center justify-between dark:text-[#B4B7BE]">
+          <span>{translateAgentsPcCreativeText('agents.creative.video.resolution')}</span>
           {outputAudio && setAudio !== undefined && (
             <button
               onClick={() => setAudio(!audio)}
@@ -139,10 +140,12 @@ export const VideoSettingsDropdown: React.FC<VideoSettingsDropdownProps> = ({
                 "flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-md transition-colors",
                 audio
                   ? "text-[#4080FF] bg-[#4080FF]/10"
-                  : "text-zinc-500 bg-black/5 dark:bg-[#2a2a2a] dark:text-zinc-400"
+                  : "text-zinc-500 bg-black/5 dark:bg-[#26262A] dark:text-zinc-400"
               )}
             >
-              <Volume2 size={11} /> {audio ? '含音频' : '无音频'}
+              <Volume2 size={11} /> {audio
+                ? translateAgentsPcCreativeText('agents.creative.video.withAudio')
+                : translateAgentsPcCreativeText('agents.creative.video.withoutAudio')}
             </button>
           )}
         </div>
@@ -151,7 +154,7 @@ export const VideoSettingsDropdown: React.FC<VideoSettingsDropdownProps> = ({
             <button
               key={resolution}
               onClick={() => setVideoResolution(resolution)}
-              className={cn("flex-1 py-2.5 rounded-xl transition-colors text-[13px] font-medium", videoResolution.toUpperCase() === resolution.toUpperCase() ? "bg-black/10 text-zinc-900 dark:bg-[#333333] dark:text-white" : "bg-black/5 text-zinc-500 dark:bg-[#2f2f2f] dark:text-zinc-400 hover:bg-black/10 dark:hover:bg-[#333333]")}
+              className={cn("flex-1 py-2.5 rounded-xl transition-colors text-[13px] font-medium", videoResolution.toUpperCase() === resolution.toUpperCase() ? "bg-black/10 text-zinc-900 dark:bg-[#26262A] dark:text-white" : "bg-black/5 text-zinc-500 dark:bg-[#26262A] dark:text-zinc-400 hover:bg-black/10 dark:hover:bg-[#26262A]")}
             >
               {resolution}
               {resolution === '1080P' && <Sparkles size={10} className="inline text-[#4080FF] fill-[#4080FF] -mt-0.5 ml-0.5" />}
@@ -161,10 +164,10 @@ export const VideoSettingsDropdown: React.FC<VideoSettingsDropdownProps> = ({
         </div>
 
       <div className="flex flex-col gap-3">
-        <div className="text-[12px] text-zinc-500 font-medium">时长</div>
+        <div className="text-[12px] text-zinc-500 font-medium dark:text-[#B4B7BE]">{translateAgentsPcCreativeText('agents.creative.video.duration')}</div>
         {!hasDurationKnob ? (
           <div className="text-[12px] text-zinc-500 dark:text-zinc-400 py-2">
-            该模型由服务商决定时长
+            {translateAgentsPcCreativeText('agents.creative.video.vendorDuration')}
           </div>
         ) : discreteDurations.length > 0 ? (
           <div className="flex gap-2.5">
@@ -172,7 +175,7 @@ export const VideoSettingsDropdown: React.FC<VideoSettingsDropdownProps> = ({
               <button
                 key={seconds}
                 onClick={() => setVideoDuration(seconds)}
-                className={cn("flex-1 py-2.5 rounded-xl transition-colors text-[13px] font-medium", videoDuration === seconds ? "bg-black/10 text-zinc-900 dark:bg-[#333333] dark:text-white" : "bg-black/5 text-zinc-500 dark:bg-[#2f2f2f] dark:text-zinc-400 hover:bg-black/10 dark:hover:bg-[#333333]")}
+                className={cn("flex-1 py-2.5 rounded-xl transition-colors text-[13px] font-medium", videoDuration === seconds ? "bg-black/10 text-zinc-900 dark:bg-[#26262A] dark:text-white" : "bg-black/5 text-zinc-500 dark:bg-[#26262A] dark:text-zinc-400 hover:bg-black/10 dark:hover:bg-[#26262A]")}
               >
                 {seconds}s
               </button>
@@ -187,17 +190,20 @@ export const VideoSettingsDropdown: React.FC<VideoSettingsDropdownProps> = ({
               step={durationRange?.stepSeconds ?? 1}
               value={videoDuration}
               onChange={(e) => setVideoDuration(Number(e.target.value))}
-              className="flex-1 h-[3px] bg-black/10 dark:bg-[#333333] rounded-full appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:rounded-full hover:[&::-webkit-slider-thumb]:scale-110 transition-all focus:outline-none"
+              className="flex-1 h-[3px] bg-black/10 dark:bg-[#26262A] rounded-full appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:rounded-full hover:[&::-webkit-slider-thumb]:scale-110 transition-all focus:outline-none"
             />
-            <div className="w-16 h-8 bg-black/5 dark:bg-[#2f2f2f] rounded-lg flex items-center justify-center text-sm shrink-0">
+            <div className="w-16 h-8 bg-black/5 dark:bg-[#26262A] rounded-lg flex items-center justify-center text-sm shrink-0">
               <span className="font-medium text-zinc-900 dark:text-white">{videoDuration}</span>
-              <span className="text-zinc-500 ml-1">s</span>
+              <span className="text-zinc-500 ml-1 dark:text-[#B4B7BE]">s</span>
             </div>
           </div>
         )}
         {isDurationOutOfRange(videoDuration, durationRange) && (
           <span className="text-[11px] text-amber-500">
-            该模型支持 {durationRange?.minSeconds}–{durationRange?.maxSeconds} 秒
+            {translateAgentsPcCreativeText('agents.creative.video.durationRange', {
+              min: durationRange?.minSeconds ?? '',
+              max: durationRange?.maxSeconds ?? '',
+            })}
           </span>
         )}
       </div>

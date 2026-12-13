@@ -107,6 +107,7 @@ export const SidebarSessionItem: React.FC<SidebarSessionItemProps> = ({
       {!isEditingTitle && (
         <div className="absolute right-2 top-2.5 flex items-center gap-0.5 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity z-30">
           <button
+            aria-label={isPinned ? t('unpinChat') : t('pinChat')}
             onClick={(e) => {
               e.stopPropagation();
               togglePin(e, session.id);
@@ -122,6 +123,7 @@ export const SidebarSessionItem: React.FC<SidebarSessionItemProps> = ({
           </button>
           <div className="relative">
             <button
+              aria-label={t('sessionItem.moreActions')}
               onClick={(e) => handleDropdownClick(e, session.id)}
               className="p-1 rounded text-[var(--ag-color-rail-text-muted,#7F91B0)] hover:text-zinc-200 hover:bg-zinc-700/50 transition-colors"
             >

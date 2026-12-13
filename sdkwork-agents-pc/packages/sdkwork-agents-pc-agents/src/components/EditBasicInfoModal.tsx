@@ -15,15 +15,18 @@ import {
 } from '@sdkwork/agents-pc-agent-authoring';
 
 import { toast } from './Toast';
+import { t } from '../i18n';
 
-const AVATAR_UPLOAD_COPY = {
-  pickImage: '上传头像',
-  replaceImage: '更换头像',
-  removeImage: '移除',
-  retryUpload: '重试',
-  uploading: '上传中',
-  uploadFailed: '上传失败',
-} as const;
+function resolveAvatarUploadCopy() {
+  return {
+    pickImage: t('agents.editor.basicInfo.avatar.pickImage'),
+    replaceImage: t('agents.editor.basicInfo.avatar.replaceImage'),
+    removeImage: t('agents.editor.basicInfo.avatar.removeImage'),
+    retryUpload: t('agents.editor.basicInfo.avatar.retryUpload'),
+    uploading: t('agents.editor.basicInfo.avatar.uploading'),
+    uploadFailed: t('agents.editor.basicInfo.avatar.uploadFailed'),
+  };
+}
 
 /**
  * Chinese labels of the assignable roles.
@@ -33,23 +36,26 @@ const AVATAR_UPLOAD_COPY = {
  * Chinese copy. A code added to the shared catalog without a label still
  * renders, falling back to the code itself.
  */
-const ASSIGNABLE_ROLE_LABELS: Record<string, string> = {
-  app_user: '应用用户',
-  org_admin: '组织管理员',
-  org_assistant: '组织助理',
-  org_auditor: '组织审计员',
-  org_finance: '组织财务',
-  org_operations: '组织运营',
-  platform_system_admin: '平台系统管理员',
-  platform_super_admin: '平台超级管理员',
-  skills_admin_operator: '技能运营管理员',
-  skills_marketplace_user: '技能市场用户',
+const ASSIGNABLE_ROLE_LABEL_KEYS: Record<string, string> = {
+  app_user: 'agents.editor.basicInfo.role.app_user',
+  org_admin: 'agents.editor.basicInfo.role.org_admin',
+  org_assistant: 'agents.editor.basicInfo.role.org_assistant',
+  org_auditor: 'agents.editor.basicInfo.role.org_auditor',
+  org_finance: 'agents.editor.basicInfo.role.org_finance',
+  org_operations: 'agents.editor.basicInfo.role.org_operations',
+  platform_system_admin: 'agents.editor.basicInfo.role.platform_system_admin',
+  platform_super_admin: 'agents.editor.basicInfo.role.platform_super_admin',
+  skills_admin_operator: 'agents.editor.basicInfo.role.skills_admin_operator',
+  skills_marketplace_user: 'agents.editor.basicInfo.role.skills_marketplace_user',
 };
 
-const ASSIGNABLE_ROLES = AGENT_ASSIGNABLE_ROLE_CODES.map((code) => ({
-  code,
-  label: ASSIGNABLE_ROLE_LABELS[code] ?? code,
-}));
+/** Resolves the role labels for the language the host projects right now. */
+function resolveAssignableRoles() {
+  return AGENT_ASSIGNABLE_ROLE_CODES.map((code) => ({
+    code,
+    label: ASSIGNABLE_ROLE_LABEL_KEYS[code] ? t(ASSIGNABLE_ROLE_LABEL_KEYS[code]) : code,
+  }));
+}
 
 /**
  * Maps the modal's persisted avatar string (a `drive://` uri, a legacy
@@ -118,7 +124,7 @@ export const EditBasicInfoModal: React.FC<EditBasicInfoModalProps> = ({
       typeof avatarAppResourceId === 'function' ? avatarAppResourceId() : avatarAppResourceId ?? null,
     onFailed: (failure) => {
       console.error('Avatar Drive upload failed', failure.error);
-      toast('头像上传失败，请检查登录状态和 Drive 服务', 'error');
+      toast(t('agents.editor.basicInfo.avatarUploadFailed'), 'error');
     },
     onUploaded: (values) => {
       setTempAvatar(values[values.length - 1]?.uri ?? '');
@@ -139,6 +145,8 @@ export const EditBasicInfoModal: React.FC<EditBasicInfoModalProps> = ({
 
   if (!isOpen) return null;
 
+  const assignableRoles = resolveAssignableRoles();
+
   const handleSave = async (): Promise<void> => {
     if (!tempName.trim() || avatarSnapshot.isUploading || anchoringAvatar) return;
     let avatarForSave = tempAvatar;
@@ -155,7 +163,7 @@ export const EditBasicInfoModal: React.FC<EditBasicInfoModalProps> = ({
         avatarForSave = values[values.length - 1]?.uri ?? '';
       } catch (error) {
         console.error('Avatar Drive upload failed', error);
-        toast('头像上传失败，请检查登录状态和 Drive 服务', 'error');
+        toast(t('agents.editor.basicInfo.avatarUploadFailed'), 'error');
         return;
       } finally {
         setAnchoringAvatar(false);
@@ -169,10 +177,10 @@ export const EditBasicInfoModal: React.FC<EditBasicInfoModalProps> = ({
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="flex w-[480px] flex-col overflow-hidden rounded-xl bg-slate-50 dark:bg-[#222]"
+        className="flex w-[480px] flex-col overflow-hidden rounded-xl bg-slate-50 dark:bg-[#202024]"
       >
-        <div className="flex items-center justify-between bg-slate-50 dark:bg-[#1a1a1a] p-4">
-          <h3 className="font-medium text-slate-800 dark:text-gray-200">编辑基础信息</h3>
+        <div className="flex items-center justify-between bg-slate-50 dark:bg-[#1B1B1E] p-4">
+          <h3 className="font-medium text-slate-800 dark:text-gray-200">{t('agents.editor.basicInfo.modalTitle')}</h3>
         </div>
         <div className="space-y-4 p-6">
           <div className="mb-2 flex flex-col items-center justify-center">
@@ -182,40 +190,40 @@ export const EditBasicInfoModal: React.FC<EditBasicInfoModalProps> = ({
               value={toAvatarUploadValue(tempAvatar)}
               shape="circle"
               sizePx={80}
-              copy={AVATAR_UPLOAD_COPY}
+              copy={resolveAvatarUploadCopy()}
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-sm text-slate-500 dark:text-gray-400">智能体名称</label>
+            <label className="mb-1.5 block text-sm text-slate-500 dark:text-gray-400">{t('agents.editor.basicInfo.nameLabel')}</label>
             <input
               type="text"
               value={tempName}
               onChange={(event) => setTempName(event.target.value)}
-              className="w-full rounded-lg bg-slate-50 dark:bg-[#181818] px-3 py-2.5 text-sm text-slate-800 dark:text-gray-200 outline-none transition-colors"
+              className="w-full rounded-lg bg-slate-50 dark:bg-[#151517] px-3 py-2.5 text-sm text-slate-800 dark:text-gray-200 outline-none transition-colors"
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-sm text-slate-500 dark:text-gray-400">简介</label>
+            <label className="mb-1.5 block text-sm text-slate-500 dark:text-gray-400">{t('agents.editor.basicInfo.descriptionLabel')}</label>
             <textarea
               value={tempDesc}
               onChange={(event) => setTempDesc(event.target.value)}
-              className="custom-scrollbar h-20 w-full resize-none rounded-lg bg-slate-50 dark:bg-[#181818] px-3 py-2.5 text-sm text-slate-800 dark:text-gray-200 outline-none transition-colors"
+              className="custom-scrollbar h-20 w-full resize-none rounded-lg bg-slate-50 dark:bg-[#151517] px-3 py-2.5 text-sm text-slate-800 dark:text-gray-200 outline-none transition-colors"
             />
           </div>
           <div>
             <label className="mb-1.5 block text-sm text-slate-500 dark:text-gray-400">
-              可见角色
+              {t('agents.editor.basicInfo.rolesLabel')}
             </label>
-            <div className="grid gap-1.5 rounded-lg bg-slate-50 px-3 py-2.5 dark:bg-[#181818]">
+            <div className="grid gap-1.5 rounded-lg bg-slate-50 px-3 py-2.5 dark:bg-[#151517]">
               <label className="flex items-center gap-2 text-sm text-slate-800 dark:text-gray-200">
                 <input
                   type="checkbox"
                   checked={tempAllowedRoleCodes.length === 0}
                   onChange={() => setTempAllowedRoleCodes([])}
                 />
-                <span>全部角色（默认）</span>
+                <span>{t('agents.editor.basicInfo.allRoles')}</span>
               </label>
-              {ASSIGNABLE_ROLES.map((role) => (
+              {assignableRoles.map((role) => (
                 <label
                   key={role.code}
                   className="flex items-center gap-2 text-sm text-slate-800 dark:text-gray-200"
@@ -234,20 +242,20 @@ export const EditBasicInfoModal: React.FC<EditBasicInfoModalProps> = ({
                     }}
                   />
                   <span>
-                    {role.label}（{role.code}）
+                    {t('agents.editor.basicInfo.roleOption', { label: role.label, code: role.code })}
                   </span>
                 </label>
               ))}
             </div>
           </div>
           </div>
-            <div className="flex justify-end gap-2 bg-slate-50 dark:bg-[#1a1a1a] p-4">
+            <div className="flex justify-end gap-2 bg-slate-50 dark:bg-[#1B1B1E] p-4">
           <button
             type="button"
             onClick={onClose}
             className="rounded bg-slate-900/5 dark:bg-white/5 px-4 py-2 text-sm text-slate-700 dark:text-gray-300 hover:bg-slate-900/10 dark:hover:bg-white/10"
           >
-            取消
+            {t('agents.editor.basicInfo.cancel')}
           </button>
           <button
             type="button"
@@ -255,7 +263,7 @@ export const EditBasicInfoModal: React.FC<EditBasicInfoModalProps> = ({
             onClick={() => void handleSave()}
             className="rounded bg-[#165DFF] px-4 py-2 text-sm text-white transition-colors hover:bg-[#4080FF] active:bg-[#0E42D2] disabled:bg-[#165DFF]/50"
           >
-            {avatarSnapshot.isUploading || anchoringAvatar ? '上传中' : '保存'}
+            {avatarSnapshot.isUploading || anchoringAvatar ? t('agents.editor.basicInfo.uploading') : t('agents.editor.basicInfo.save')}
           </button>
         </div>
       </motion.div>

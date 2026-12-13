@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState, type ComponentType } from 'react';
 import { ArrowLeft, Blocks, BookOpen, ChevronRight, Compass, Plug, Users } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@sdkwork/agents-pc-commons';
 
 /**
@@ -40,7 +41,7 @@ const CAPABILITY_VIEWS: Record<CapabilityKey, ComponentType> = {
 
 interface DiscoverEntry {
   readonly key: DiscoverEntryKey;
-  readonly label: string;
+  readonly labelKey: string;
   readonly glyph: LucideIcon;
 }
 
@@ -55,7 +56,7 @@ const DISCOVER_BLOCKS: readonly DiscoverBlock[] = [
     entries: [
       {
         key: 'inspiration',
-        label: '灵感',
+        labelKey: 'discoverInspiration',
         glyph: Compass,
       },
     ],
@@ -65,7 +66,7 @@ const DISCOVER_BLOCKS: readonly DiscoverBlock[] = [
     entries: [
       {
         key: 'knowledge',
-        label: '知识库',
+        labelKey: 'discoverKnowledge',
         glyph: BookOpen,
       },
     ],
@@ -75,17 +76,17 @@ const DISCOVER_BLOCKS: readonly DiscoverBlock[] = [
     entries: [
       {
         key: 'expert',
-        label: '专家',
+        labelKey: 'discoverExpert',
         glyph: Users,
       },
       {
         key: 'skill',
-        label: '技能',
+        labelKey: 'discoverSkill',
         glyph: Blocks,
       },
       {
         key: 'connector',
-        label: '连接器',
+        labelKey: 'discoverConnector',
         glyph: Plug,
       },
     ],
@@ -109,13 +110,14 @@ function ViewFallback() {
 }
 
 export function DiscoverView({ onOpenInspiration, onStartChat, className }: DiscoverViewProps) {
+  const { t } = useTranslation('common');
   const [activeKey, setActiveKey] = useState<CapabilityKey | null>(null);
   const active = activeKey ? CAPABILITY_VIEWS[activeKey] : null;
 
   if (activeKey && active) {
     const ActiveView = active;
     return (
-      <div className={cn('flex h-full min-h-0 flex-col bg-[var(--ag-color-bg,#F4F7FC)]', className)}>
+    <div className={cn('flex h-full min-h-0 flex-col bg-[var(--ag-color-background,#F4F7FC)]', className)}>
         <div className="shrink-0 px-6 pt-5">
           <button
             type="button"
@@ -123,7 +125,7 @@ export function DiscoverView({ onOpenInspiration, onStartChat, className }: Disc
             className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[13px] font-medium text-[var(--ag-color-text-secondary,#5B6B88)] transition-colors hover:bg-[var(--ag-color-surface-muted,#EAF1FB)] hover:text-[var(--ag-color-text-primary,#0A1B3D)]"
           >
             <ArrowLeft size={15} aria-hidden />
-            返回发现
+            {t('discoverBack')}
           </button>
         </div>
         <div className="min-h-0 flex-1">
@@ -151,14 +153,14 @@ export function DiscoverView({ onOpenInspiration, onStartChat, className }: Disc
   return (
     <div
       className={cn(
-        'flex h-full min-h-0 flex-col overflow-y-auto bg-[var(--ag-color-bg,#F4F7FC)]',
+        'flex h-full min-h-0 flex-col overflow-y-auto bg-[var(--ag-color-background,#F4F7FC)]',
         className,
       )}
     >
       <div className="mx-auto w-full max-w-3xl px-8 py-8">
         <header className="mb-5">
           <h1 className="text-[22px] font-semibold text-[var(--ag-color-text-primary,#0A1B3D)]">
-            发现
+            {t('discoverTitle')}
           </h1>
         </header>
 
@@ -190,7 +192,7 @@ export function DiscoverView({ onOpenInspiration, onStartChat, className }: Disc
                       <Glyph size={20} />
                     </span>
                     <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-[var(--ag-color-text-primary,#0A1B3D)]">
-                      {entry.label}
+                      {t(entry.labelKey)}
                     </span>
                     <ChevronRight
                       size={18}

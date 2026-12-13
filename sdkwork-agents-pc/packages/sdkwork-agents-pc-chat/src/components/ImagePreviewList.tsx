@@ -15,7 +15,7 @@ export const ImagePreviewList: React.FC<ImagePreviewListProps> = ({ images, isUs
       isUser ? "justify-end" : "justify-start"
     )}>
       {images.map((img, i) => (
-        <div key={i} className="relative rounded-2xl overflow-hidden bg-[#f7f7f7] dark:bg-[#282828]">
+        <div key={i} className="relative rounded-2xl overflow-hidden bg-[#f7f7f7] dark:bg-[#26262A]">
           <img src={img} alt="Uploaded content" className="max-h-64 object-contain" />
         </div>
       ))}

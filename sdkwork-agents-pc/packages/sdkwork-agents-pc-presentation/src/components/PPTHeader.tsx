@@ -16,25 +16,25 @@ export const PPTHeader: React.FC<PPTHeaderProps> = ({ layout, setLayout, theme, 
   const { t } = useTranslation(['common', 'ppt']);
 
   return (
-    <header className="h-14 flex items-center justify-between px-6 shrink-0 z-10 bg-white dark:bg-[#0f0f0f]">
+    <header className="h-14 flex items-center justify-between px-6 shrink-0 z-10 bg-white dark:bg-[#151517]">
       <div className="flex items-center gap-4">
         <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-200">{t('ppt:webPPTCreator')}</h2>
-          <div className="flex bg-gray-100 dark:bg-[#1a1a1a] rounded-lg p-1">
+          <div className="flex bg-gray-100 dark:bg-[#1B1B1E] rounded-lg p-1">
           <button
             onClick={() => setLayout('edit')}
-            className={cn("px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-2", layout === 'edit' ? "bg-white dark:bg-[#2f2f2f] text-blue-600 dark:text-white" : "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200")}
+            className={cn("px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-2", layout === 'edit' ? "bg-white dark:bg-[#26262A] text-blue-600 dark:text-white" : "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200")}
           >
             <FileText size={14} /> {t('ppt:edit')}
           </button>
           <button
             onClick={() => setLayout('split')}
-            className={cn("px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-2", layout === 'split' ? "bg-white dark:bg-[#2f2f2f] text-blue-600 dark:text-white" : "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200")}
+            className={cn("px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-2", layout === 'split' ? "bg-white dark:bg-[#26262A] text-blue-600 dark:text-white" : "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200")}
           >
             <SplitSquareHorizontal size={14} /> {t('ppt:split')}
           </button>
           <button
             onClick={() => setLayout('preview')}
-            className={cn("px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-2", layout === 'preview' ? "bg-white dark:bg-[#2f2f2f] text-blue-600 dark:text-white" : "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200")}
+            className={cn("px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-2", layout === 'preview' ? "bg-white dark:bg-[#26262A] text-blue-600 dark:text-white" : "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200")}
           >
             <Play size={14} /> {t('ppt:preview')}
           </button>
@@ -43,15 +43,15 @@ export const PPTHeader: React.FC<PPTHeaderProps> = ({ layout, setLayout, theme, 
 
       <div className="flex items-center gap-4">
         <div className="relative group">
-          <button className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 bg-gray-50 dark:bg-[#1a1a1a] px-3 py-1.5 rounded-lg transition-colors">
+          <button className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 bg-gray-50 dark:bg-[#1B1B1E] px-3 py-1.5 rounded-lg transition-colors">
             <Settings size={14} /> {t('ppt:theme')}: {theme}
           </button>
-            <div className="absolute right-0 top-full mt-1 w-32 bg-white dark:bg-[#1a1a1a] rounded-lg opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-opacity z-50 overflow-hidden text-sm max-h-48 overflow-y-auto">
+            <div className="absolute right-0 top-full mt-1 w-32 bg-white dark:bg-[#1B1B1E] rounded-lg opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-opacity z-50 overflow-hidden text-sm max-h-48 overflow-y-auto">
             {themes.map(tOption => (
               <button
                 key={tOption}
                 onClick={() => setTheme(tOption)}
-                className={cn("w-full text-left px-3 py-2 hover:bg-gray-100 dark:hover:bg-[#2f2f2f] transition-colors", theme === tOption ? "text-blue-600 dark:text-indigo-400 font-medium" : "text-gray-600 dark:text-gray-300")}
+                className={cn("w-full text-left px-3 py-2 hover:bg-gray-100 dark:hover:bg-[#26262A] transition-colors", theme === tOption ? "text-blue-600 dark:text-indigo-400 font-medium" : "text-gray-600 dark:text-gray-300")}
               >
                 {tOption}
               </button>

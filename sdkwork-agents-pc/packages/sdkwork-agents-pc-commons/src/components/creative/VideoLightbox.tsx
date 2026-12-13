@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Download, X, Play, Pause, Volume2, VolumeX } from 'lucide-react';
 import { cn } from '../MarkdownRenderer';
+import { translateAgentsPcCreativeText } from '../../i18n/registry';
 
 interface VideoLightboxProps {
   videoUrls: string[];
@@ -108,21 +109,26 @@ export const VideoLightbox: React.FC<VideoLightboxProps> = ({
     >
       {/* Top Panel Actions */}
       <div className="absolute top-0 inset-x-0 h-16 flex items-center justify-between px-6 bg-[#0A1B3D]/45 z-10">
-        <div className="text-zinc-400 text-sm font-medium font-mono">
-          视频 {activeIndex + 1} / {videoUrls.length || 1}
+        <div className="text-zinc-400 text-sm font-medium font-mono dark:text-[#8A8E96]">
+          {translateAgentsPcCreativeText('agents.creative.lightbox.videoCounter', {
+            current: activeIndex + 1,
+            total: videoUrls.length || 1,
+          })}
         </div>
         <div className="flex items-center gap-3">
           <button
             onClick={toggleMute}
             className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white transition-colors cursor-pointer"
-            title={isMuted ? "取消静音" : "静音"}
+            title={isMuted
+              ? translateAgentsPcCreativeText('agents.creative.lightbox.unmute')
+              : translateAgentsPcCreativeText('agents.creative.lightbox.mute')}
           >
             {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
           </button>
           <button
             onClick={handleDownloadClick}
             className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white transition-colors cursor-pointer"
-            title="下载视频"
+            title={translateAgentsPcCreativeText('agents.creative.lightbox.downloadVideo')}
           >
             <Download size={18} />
           </button>
@@ -131,7 +137,7 @@ export const VideoLightbox: React.FC<VideoLightboxProps> = ({
             className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white text-sm transition-colors cursor-pointer font-medium flex items-center gap-1"
           >
             <X size={16} />
-            <span>关闭 ESC</span>
+            <span>{translateAgentsPcCreativeText('agents.creative.lightbox.closeEsc')}</span>
           </button>
         </div>
         </div>
@@ -142,7 +148,7 @@ export const VideoLightbox: React.FC<VideoLightboxProps> = ({
           <button
             onClick={handlePrev}
             className="absolute -left-16 p-3 rounded-full bg-white/5 hover:bg-white/10 text-white transition-all hover:scale-105 active:scale-95 cursor-pointer hidden md:flex items-center justify-center"
-            title="上一个"
+            title={translateAgentsPcCreativeText('agents.creative.lightbox.previous')}
           >
             <span className="text-xl">←</span>
           </button>
@@ -175,7 +181,7 @@ export const VideoLightbox: React.FC<VideoLightboxProps> = ({
           <button
             onClick={handleNext}
             className="absolute -right-16 p-3 rounded-full bg-white/5 hover:bg-white/10 text-white transition-all hover:scale-105 active:scale-95 cursor-pointer hidden md:flex items-center justify-center"
-            title="下一个"
+            title={translateAgentsPcCreativeText('agents.creative.lightbox.next')}
           >
             <span className="text-xl">→</span>
           </button>
@@ -199,7 +205,7 @@ export const VideoLightbox: React.FC<VideoLightboxProps> = ({
               )}
             >
               {/* Fallback container with play indicator badge since we can't easily extract thumbnail from video on client side without loadedmetadata */}
-              <div className="absolute inset-0 bg-[#161618] flex items-center justify-center text-zinc-500 hover:text-zinc-300">
+              <div className="absolute inset-0 bg-[#161618] flex items-center justify-center text-zinc-500 hover:text-zinc-300 dark:text-[#B4B7BE]">
                 <Play size={14} fill="currentColor" />
               </div>
             </button>

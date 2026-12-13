@@ -28,15 +28,15 @@ import { t } from '../copy/mobileAgentTexts';
 import { createAgentAvatarUploadImageService } from '@sdkwork/agents-h5-core/sdk/driveUploadService';
 
 const AVATAR_UPLOAD_COPY = {
-  pickImage: '上传头像',
-  replaceImage: '更换头像',
-  removeImage: '移除',
-  retryUpload: '重试',
-  uploading: '上传中',
-  uploadFailed: '上传失败',
-  chooseFromAlbum: '从相册选择',
-  takePhoto: '拍照',
-  cancel: '取消',
+  pickImage: 'agents.mobile.form.avatar.pick',
+  replaceImage: 'agents.mobile.form.avatar.replace',
+  removeImage: 'agents.mobile.form.avatar.remove',
+  retryUpload: 'agents.mobile.form.avatar.retry',
+  uploading: 'agents.mobile.form.avatar.uploading',
+  uploadFailed: 'agents.mobile.form.avatar.uploadFailed',
+  chooseFromAlbum: 'agents.mobile.form.avatar.chooseAlbum',
+  takePhoto: 'agents.mobile.form.avatar.takePhoto',
+  cancel: 'agents.mobile.confirm.cancel',
 } as const;
 
 /**
@@ -341,7 +341,17 @@ export const CreateAgentMobileView: React.FC<CreateAgentMobileViewProps> = ({
                 sources={['album', 'camera']}
                 shape="rounded"
                 sizePx={64}
-                copy={AVATAR_UPLOAD_COPY}
+                copy={{
+                  pickImage: t(AVATAR_UPLOAD_COPY.pickImage),
+                  replaceImage: t(AVATAR_UPLOAD_COPY.replaceImage),
+                  removeImage: t(AVATAR_UPLOAD_COPY.removeImage),
+                  retryUpload: t(AVATAR_UPLOAD_COPY.retryUpload),
+                  uploading: t(AVATAR_UPLOAD_COPY.uploading),
+                  uploadFailed: t(AVATAR_UPLOAD_COPY.uploadFailed),
+                  chooseFromAlbum: t(AVATAR_UPLOAD_COPY.chooseFromAlbum),
+                  takePhoto: t(AVATAR_UPLOAD_COPY.takePhoto),
+                  cancel: t(AVATAR_UPLOAD_COPY.cancel),
+                }}
               />
             </div>
 

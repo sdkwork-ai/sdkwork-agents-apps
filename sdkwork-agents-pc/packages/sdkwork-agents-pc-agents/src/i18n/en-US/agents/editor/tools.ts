@@ -1,0 +1,21 @@
+/** Tool and MCP picker modal (en-US). */
+export const agentsPcEditorToolsEnUs = {
+  "agents.editor.tools.title": "Choose tools and MCP",
+  "agents.editor.tools.subtitle": "Give the agent external interaction capabilities so it can handle real-world tasks more effectively.",
+  "agents.editor.tools.searchPlaceholder": "Search tools...",
+  "agents.editor.tools.typeLabel": "Tool types",
+  "agents.editor.tools.tab.official": "Built-in tools",
+  "agents.editor.tools.tab.mcp": "Third-party MCP",
+  "agents.editor.tools.tab.custom": "Custom API (Custom)",
+  "agents.editor.tools.loading": "Loading the tool catalog...",
+  "agents.editor.tools.loadFailed": "The tool catalog could not be loaded",
+  "agents.editor.tools.retry": "Retry",
+  "agents.editor.tools.customHint": "Connect your own tool service through the MCP Marketplace, then pick it from the third-party MCP list",
+  "agents.editor.tools.empty": "No matching item",
+  "agents.editor.tools.loadingMore": "Loading...",
+  "agents.editor.tools.loadMore": "Load more",
+  "agents.editor.tools.selectedPrefix": "Selected ",
+  "agents.editor.tools.selectedSuffix": " items",
+  "agents.editor.tools.cancel": "Cancel",
+  "agents.editor.tools.confirm": "Enable",
+} as const;

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { X, Heart, MoreHorizontal, Maximize2, Play, Pause, Volume2, VolumeX } from 'lucide-react';
 import { cn } from '@sdkwork/agents-pc-commons';
 import { VideoLightbox } from '@sdkwork/agents-pc-commons';
+import { translateInspirationText as t } from '../i18n';
 
 interface VideoDetailModalProps {
   isOpen: boolean;
@@ -121,9 +122,10 @@ export const VideoDetailModal: React.FC<VideoDetailModalProps> = ({ isOpen, onCl
   return (
     <div className="fixed inset-0 z-50 flex bg-[#0a0a0a]/95 animate-in fade-in duration-200">
       {/* Close Button */}
-      <button
-        onClick={onClose}
-        className="absolute top-6 left-6 p-2.5 bg-white/10 hover:bg-white/20 rounded-full text-zinc-400 hover:text-white transition-colors z-[60]"
+                <button
+                  aria-label={t('agents.inspiration.common.close')}
+                  onClick={onClose}
+        className="absolute top-6 left-6 p-2.5 bg-white/10 hover:bg-white/20 rounded-full text-zinc-400 hover:text-white transition-colors z-[60] dark:text-[#8A8E96]"
       >
         <X size={20} />
       </button>
@@ -215,17 +217,19 @@ export const VideoDetailModal: React.FC<VideoDetailModalProps> = ({ isOpen, onCl
                     className={cn(
                       "px-2.5 py-0.5 rounded-full text-[11px] transition-colors font-medium",
                       isFollowed
-                        ? "bg-zinc-800 text-zinc-400 hover:bg-zinc-700"
+                        ? "bg-zinc-800 text-zinc-400 hover:bg-zinc-700 dark:text-[#8A8E96]"
                         : "bg-[#165DFF] text-white hover:bg-[#4080FF]"
                     )}
                   >
-                    {isFollowed ? '已关注' : '+ 关注'}
+                    {isFollowed
+                      ? t('agents.inspiration.video.followed')
+                      : t('agents.inspiration.video.follow')}
                   </button>
                 </div>
-                <div className="flex items-center gap-2 text-[11px] text-zinc-500 mt-0.5">
-                  <span>刚刚</span>
+                <div className="flex items-center gap-2 text-[11px] text-zinc-500 mt-0.5 dark:text-[#B4B7BE]">
+                  <span>{t('agents.inspiration.video.justNow')}</span>
                   <span className="w-1 h-1 rounded-full bg-zinc-600"></span>
-                  <span>AI 智能视频</span>
+                  <span>{t('agents.inspiration.video.aiVideo')}</span>
                 </div>
                 </div>
                 </div>
@@ -234,13 +238,13 @@ export const VideoDetailModal: React.FC<VideoDetailModalProps> = ({ isOpen, onCl
                 onClick={handleLike}
                 className={cn(
                   "flex items-center gap-1.5 p-2 rounded-lg transition-colors",
-                  isLiked ? "text-red-500 bg-red-500/10" : "text-zinc-400 hover:text-white"
+                  isLiked ? "text-red-500 bg-red-500/10" : "text-zinc-400 hover:text-white dark:text-[#8A8E96]"
                 )}
               >
                 <Heart size={18} fill={isLiked ? "currentColor" : "none"} />
                 <span className="text-[13px] font-mono">{likesCount}</span>
               </button>
-              <button className="text-zinc-400 hover:text-white p-2 rounded-lg transition-colors">
+              <button className="text-zinc-400 hover:text-white p-2 rounded-lg transition-colors dark:text-[#8A8E96]">
                 <MoreHorizontal size={18} />
               </button>
             </div>
@@ -250,33 +254,33 @@ export const VideoDetailModal: React.FC<VideoDetailModalProps> = ({ isOpen, onCl
           <div className="p-6 flex-1 overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-white/10 [&::-webkit-scrollbar-track]:bg-transparent hover:[&::-webkit-scrollbar-thumb]:bg-white/20">
             <div className="mb-6">
               <h3 className="text-zinc-200 text-[15px] font-semibold mb-2">{video.title}</h3>
-              <p className="text-zinc-400 text-[13px] leading-relaxed break-words whitespace-pre-wrap">
-                {video.desc || "这件精美的AI视频作品向大家展现了人工智能时代创作的无限可能性，每一个画面的生成、光影的流转都融入了艺术家对未来的深度思考。"}
+              <p className="text-zinc-400 text-[13px] leading-relaxed break-words whitespace-pre-wrap dark:text-[#8A8E96]">
+                {video.desc || t('agents.inspiration.video.defaultDescription')}
               </p>
             </div>
 
               <div className="p-4 bg-[#1e1e1e] rounded-xl mb-6">
-              <div className="text-[11px] text-zinc-500 uppercase tracking-wider mb-1.5 font-semibold">生成模型</div>
+              <div className="text-[11px] text-zinc-500 uppercase tracking-wider mb-1.5 font-semibold dark:text-[#B4B7BE]">{t('agents.inspiration.video.modelTitle')}</div>
               <div className="text-[13px] text-zinc-300">Seedance 2.0 (High Definition Video Model)</div>
             </div>
 
               <div className="p-4 bg-[#1e1e1e] rounded-xl">
-              <div className="text-[11px] text-zinc-500 uppercase tracking-wider mb-1.5 font-semibold">推荐提示词</div>
-              <p className="text-[12px] text-zinc-400 leading-normal italic">
+              <div className="text-[11px] text-zinc-500 uppercase tracking-wider mb-1.5 font-semibold dark:text-[#B4B7BE]">{t('agents.inspiration.video.promptTitle')}</div>
+              <p className="text-[12px] text-zinc-400 leading-normal italic dark:text-[#8A8E96]">
                 "stunning AI video production, high fidelity details, unreal engine 5 style, dramatic lighting, volumetric effects, cinematic atmosphere, masterpiece..."
               </p>
             </div>
             </div>
 
           {/* Action Footer */}
-          <div className="p-6 pt-4 flex items-center gap-3 bg-zinc-100 dark:bg-[#141414]">
-            <button className="flex-1 bg-black/10 hover:bg-black/15 text-zinc-800 dark:bg-[#333333] dark:hover:bg-[#3a3a3a] dark:text-zinc-200 py-2.5 rounded-xl text-[13px] font-medium transition-colors flex items-center justify-center gap-1.5">
+          <div className="p-6 pt-4 flex items-center gap-3 bg-zinc-100 dark:bg-[#151517]">
+            <button className="flex-1 bg-black/10 hover:bg-black/15 text-zinc-800 dark:bg-[#26262A] dark:hover:bg-[#26262A] dark:text-zinc-200 py-2.5 rounded-xl text-[13px] font-medium transition-colors flex items-center justify-center gap-1.5">
               <Play size={14} />
-              做同款视频
+              {t('agents.inspiration.video.makeSimilar')}
             </button>
               <button className="flex-1 bg-[#165DFF] text-white hover:bg-[#4080FF] py-2.5 rounded-xl text-[13px] font-semibold transition-colors flex items-center justify-center gap-1.5">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
-              参考此视频
+              {t('agents.inspiration.video.useAsReference')}
             </button>
           </div>
           </div>

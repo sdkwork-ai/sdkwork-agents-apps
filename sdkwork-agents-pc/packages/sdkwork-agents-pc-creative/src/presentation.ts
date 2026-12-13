@@ -4,6 +4,7 @@ import {
   type CreativeCreationTypeId,
 } from '@sdkwork/agents-pc-core/sdk/creationTypes';
 
+import { translateCreativeText } from './i18n';
 import type { CreativeMediaItem, CreativeMessage } from './types';
 
 /**
@@ -51,22 +52,34 @@ const OPERATION_TO_MODE: Record<string, CreativeCreationTypeId> = {
 };
 
 /** Precise operation copy (what the turn actually ran). */
-const OPERATION_LABELS: Record<string, string> = {
-  text_to_image: '图片生成',
-  image_edit: '图片编辑',
-  text_to_video: '视频生成',
-  image_to_video: '图生视频',
-  video_extend: '视频延长',
-  text_to_music: '音乐生成',
-  lyrics_to_music: '歌词成曲',
-  sound_effect: '音效生成',
-  sound_effects: '音效生成',
-  speech: '语音合成',
-  transcription: '语音转写',
-  translation: '语音翻译',
-  avatar: '数字人',
-  avatar_video: '数字人',
-  motion_mimicry: '动作模仿',
+const OPERATION_LABEL_KEYS: Record<string, string> = {
+  text_to_image: 'agents.creative.operation.text_to_image',
+  image_edit: 'agents.creative.operation.image_edit',
+  text_to_video: 'agents.creative.operation.text_to_video',
+  image_to_video: 'agents.creative.operation.image_to_video',
+  video_extend: 'agents.creative.operation.video_extend',
+  text_to_music: 'agents.creative.operation.text_to_music',
+  lyrics_to_music: 'agents.creative.operation.lyrics_to_music',
+  sound_effect: 'agents.creative.operation.sound_effect',
+  sound_effects: 'agents.creative.operation.sound_effects',
+  speech: 'agents.creative.operation.speech',
+  transcription: 'agents.creative.operation.transcription',
+  translation: 'agents.creative.operation.translation',
+  avatar: 'agents.creative.operation.avatar',
+  avatar_video: 'agents.creative.operation.avatar_video',
+  motion_mimicry: 'agents.creative.operation.motion_mimicry',
+};
+
+/** Creation-family label keys, resolved at render time. */
+const MODE_LABEL_KEYS: Record<string, string> = {
+  image: 'agents.creative.mode.image',
+  video: 'agents.creative.mode.video',
+  music: 'agents.creative.mode.music',
+  voice: 'agents.creative.mode.voice',
+  sfx: 'agents.creative.mode.sfx',
+  digital_human: 'agents.creative.mode.digital_human',
+  action: 'agents.creative.mode.action',
+  agent: 'agents.creative.mode.agent',
 };
 
 /** Media family that decides the result stage and the pending placeholder. */
@@ -112,13 +125,16 @@ export function creativeModeLabel(
   modeOrModality: string | undefined | null,
   operationType?: string | undefined | null,
 ): string {
-  return creativeModeDefinition(modeOrModality, operationType).label;
+  const definition = creativeModeDefinition(modeOrModality, operationType);
+  const key = MODE_LABEL_KEYS[definition.id];
+  return key ? translateCreativeText(key) : definition.label;
 }
 
 export function creativeOperationLabel(operationType: string | undefined | null): string | null {
   const operation = normalize(operationType);
   if (!operation) return null;
-  return OPERATION_LABELS[operation] ?? null;
+  const key = OPERATION_LABEL_KEYS[operation];
+  return key ? translateCreativeText(key) : null;
 }
 
 /**
@@ -133,10 +149,10 @@ export function creativeDisplayLabel(
   // while it runs instead of downgrading the chip to the image command it
   // dispatches internally.
   if (normalize(modeOrModality) === 'agent') {
-    return creativeModeDefinition('agent').label;
+    return creativeModeLabel('agent');
   }
   return creativeOperationLabel(operationType)
-    ?? creativeModeDefinition(modeOrModality, operationType).label;
+    ?? creativeModeLabel(modeOrModality, operationType);
 }
 
 /** The result family, so every modality gets the matching stage. */
@@ -150,21 +166,41 @@ export function creativeMediaFamily(
   return 'image';
 }
 
+/** Audio result family, so the row and its caption resolve the same branch. */
+export type CreativeAudioFamily = 'music' | 'voice' | 'sfx' | 'audio';
+
+const AUDIO_CAPTION_KEYS: Record<CreativeAudioFamily, string> = {
+  music: 'agents.creative.audio.music',
+  voice: 'agents.creative.audio.voice',
+  sfx: 'agents.creative.audio.sfx',
+  audio: 'agents.creative.audio.audio',
+};
+
+/** The audio family of a turn ("音乐" / "配音" / "音效" / "音频"). */
+export function creativeAudioFamily(
+  modeOrModality: string | undefined | null,
+  operationType?: string | undefined | null,
+): CreativeAudioFamily {
+  switch (resolveCreativeMode(modeOrModality, operationType)) {
+    case 'music':
+      return 'music';
+    case 'voice':
+      return 'voice';
+    case 'sfx':
+      return 'sfx';
+    default:
+      return 'audio';
+  }
+}
+
 /** Caption of one audio result row ("音乐" / "配音" / "音效"). */
 export function creativeAudioCaption(
   modeOrModality: string | undefined | null,
   operationType?: string | undefined | null,
 ): string {
-  switch (resolveCreativeMode(modeOrModality, operationType)) {
-    case 'music':
-      return '音乐';
-    case 'voice':
-      return '配音';
-    case 'sfx':
-      return '音效';
-    default:
-      return '音频';
-  }
+  return translateCreativeText(
+    AUDIO_CAPTION_KEYS[creativeAudioFamily(modeOrModality, operationType)],
+  );
 }
 
 /**
@@ -218,7 +254,7 @@ export function formatCreativeTime(value: string | undefined, now: Date = new Da
   const sameDay = date.getFullYear() === now.getFullYear()
     && date.getMonth() === now.getMonth()
     && date.getDate() === now.getDate();
-  if (sameDay) return `今天 ${clock}`;
+  if (sameDay) return translateCreativeText('agents.creative.time.today', { time: clock });
   return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${clock}`;
 }
 

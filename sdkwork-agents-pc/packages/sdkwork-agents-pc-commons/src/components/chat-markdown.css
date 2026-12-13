@@ -124,7 +124,7 @@
 
 .dark .chat-markdown .chat-md-inline-code {
   border-color: transparent;
-  background: #2a2a2a;
+  background: #26262A;
   color: #ff85c0;
 }
 
@@ -160,7 +160,7 @@
 }
 
 .dark .chat-markdown .chat-md-divider {
-  background: #333;
+  background: #26262A;
 }
 
 .chat-markdown .chat-md-table-wrap {
@@ -207,7 +207,7 @@
 }
 
 .dark .chat-markdown .chat-md-table-header {
-  background: #1f1f1f;
+  background: #1B1B1E;
 }
 
 .chat-markdown .chat-md-table-header:last-child,

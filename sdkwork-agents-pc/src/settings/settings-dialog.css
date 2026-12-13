@@ -1,0 +1,148 @@
+/*
+ * Workbench settings dialog
+ * (`APP_IDENTITY_SETTINGS_COMPOSITION_SPEC.md` section 3).
+ *
+ * One flat surface on the navy scrim: no card border and no elevation, per
+ * `specs/client-theme.spec.json` (`border` transparent, `elevation.shadow`
+ * none). Depth comes from the tonal split between the navigation rail and the
+ * content panel, exactly like the workbench behind it.
+ *
+ * The platform center keeps every behavioral responsibility. This sheet only
+ * (1) maps the platform SDK input tokens onto the `--ag-*` palette,
+ * (2) reshapes the platform's page-shaped two-card grid into the dialog's
+ * flush columns, and (3) removes the platform page header, whose title,
+ * description, and back affordance the dialog header replaces.
+ */
+
+.agents-settings-dialog {
+  /* Inputs read by `@sdkwork/settings-pc-react`'s settings.css. Declaring them
+     on the dialog root wins over the inherited SDK defaults, because the
+     platform derives its `--sdk-settings-*` values from these names at the
+     `.sdk-settings` element. */
+  --sdk-color-surface-canvas: var(--ag-color-background);
+  --sdk-color-surface-panel: var(--ag-color-surface);
+  --sdk-color-surface-panel-muted: var(--ag-color-surface-muted);
+  --sdk-color-border-default: color-mix(in srgb, var(--ag-color-text-primary) 10%, transparent);
+  --sdk-color-border-subtle: color-mix(in srgb, var(--ag-color-text-primary) 6%, transparent);
+  --sdk-color-text-primary: var(--ag-color-text-primary);
+  --sdk-color-text-secondary: var(--ag-color-text-secondary);
+  --sdk-color-text-muted: var(--ag-color-text-tertiary);
+  --sdk-color-brand-primary: var(--ag-color-primary);
+  --sdk-color-brand-primary-soft: var(--ag-color-primary-subtle);
+  --sdk-color-danger: var(--ag-color-danger);
+  --sdk-color-danger-soft: var(--ag-color-danger-bg);
+  --sdk-color-warning: var(--ag-color-warning-text);
+  --sdk-color-warning-soft: var(--ag-color-warning-bg);
+  --sdk-radius-panel: var(--ag-radius-md);
+  --sdk-radius-field: var(--ag-radius-sm);
+}
+
+/* Structural hairline: marks where the fixed header ends and the scrolling
+   center begins, not a decorative card outline. */
+.agents-settings-dialog__header {
+  border-bottom: 1px solid color-mix(in srgb, var(--ag-color-text-primary) 6%, transparent);
+}
+
+.agents-settings-dialog .sdk-settings {
+  gap: 0;
+  grid-template-columns: 216px minmax(0, 1fr);
+}
+
+/* The platform header is a page header: title, description, and a "back"
+   control. The dialog owns that copy, so the platform one is removed rather
+   than duplicated. */
+.agents-settings-dialog .sdk-settings__header {
+  display: none;
+}
+
+.agents-settings-dialog .sdk-settings__nav {
+  background: var(--ag-color-surface-muted);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.agents-settings-dialog .sdk-settings__main {
+  background: var(--ag-color-surface);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.agents-settings-dialog .sdk-settings-search {
+  background: var(--ag-color-surface);
+}
+
+.agents-settings-dialog .sdk-settings-search__input {
+  font-size: 13px;
+}
+
+/* The rail owns the muted fill here, so hover and search surfaces lift to the
+   dialog surface instead of disappearing into the rail. */
+.agents-settings-dialog .sdk-settings-nav-item:hover {
+  background: var(--ag-color-surface);
+}
+
+.agents-settings-dialog .sdk-settings__body {
+  padding: 20px 24px 24px;
+}
+
+/* Rows hang directly on the content panel; the platform's nested card would
+   paint a second surface inside the dialog. */
+.agents-settings-dialog .sdk-settings-section__rows {
+  background: transparent;
+  border: 0;
+}
+
+.agents-settings-dialog-scrim {
+  animation: agents-settings-dialog-fade 140ms var(--ag-motion-easing, cubic-bezier(0.2, 0, 0, 1));
+}
+
+.agents-settings-dialog {
+  animation: agents-settings-dialog-rise 160ms var(--ag-motion-easing, cubic-bezier(0.2, 0, 0, 1));
+}
+
+@keyframes agents-settings-dialog-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes agents-settings-dialog-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.99);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agents-settings-dialog,
+  .agents-settings-dialog-scrim {
+    animation: none;
+  }
+}
+
+/* A narrow window cannot keep both columns legible. The platform stacks here
+   too, but its row sizing assumes a full page, so the dialog splits its own
+   definite height instead. */
+@media (max-width: 860px) {
+  .agents-settings-dialog .sdk-settings {
+    grid-template-columns: minmax(0, 1fr);
+    /* A percentage row against the dialog's definite height: an `auto` row
+       sized by the rail's own content would starve the content panel. */
+    grid-template-rows: minmax(0, 34%) minmax(0, 1fr);
+  }
+
+  .agents-settings-dialog .sdk-settings__body {
+    padding: 16px;
+  }
+}

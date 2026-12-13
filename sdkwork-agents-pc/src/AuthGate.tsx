@@ -6,6 +6,7 @@ import {
 import { Bot, LoaderCircle, ShieldCheck } from 'lucide-react';
 import { lazy, Suspense, type ReactNode, useEffect, useMemo, useState } from 'react';
 import { BrowserRouter, useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 
 import { AGENTS_AUTH_APPEARANCE } from './authAppearance';
 import { getAgentsPcIamRuntime, hydrateAgentsPcIamSession } from './bootstrap/iamRuntime';
@@ -141,6 +142,7 @@ function AuthGateContent({ children }: AuthGateProps) {
 }
 
 function AuthLoadingState() {
+  const { t } = useTranslation('common');
   return (
     <div
       aria-busy="true"
@@ -159,10 +161,10 @@ function AuthLoadingState() {
         <h1 className="relative text-lg font-semibold tracking-tight text-zinc-100">SDKWork Agents</h1>
         <div className="relative mt-3 flex items-center gap-2 text-sm text-zinc-400">
           <LoaderCircle className="animate-spin text-[#4080FF]" size={16} />
-          <span>正在验证安全会话…</span>
+          <span>{t('authVerifyingSession')}</span>
         </div>
         <p className="relative mt-3 max-w-xs text-xs leading-5 text-zinc-600">
-          正在通过 IAM 确认身份与工作区访问权限
+          {t('authVerifyingDescription')}
         </p>
       </div>
       </div>

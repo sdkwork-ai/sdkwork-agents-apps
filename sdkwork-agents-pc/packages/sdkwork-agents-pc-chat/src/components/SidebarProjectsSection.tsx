@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { ChevronDown, Plus, MoreHorizontal, Folder } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@sdkwork/agents-pc-commons";
 import { SidebarProjectContextMenu } from "./SidebarProjectContextMenu";
 import type { ChatProject } from "../services/ProjectService";
@@ -23,6 +24,7 @@ export const SidebarProjectsSection: React.FC<SidebarProjectsSectionProps> = ({
   onProjectRename,
   onProjectDelete,
 }) => {
+  const { t } = useTranslation("chat");
   const [activeProjectDropdown, setActiveProjectDropdown] = useState<string | null>(null);
   const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
   const [editingProject, setEditingProject] = useState<string | null>(null);
@@ -55,19 +57,21 @@ export const SidebarProjectsSection: React.FC<SidebarProjectsSectionProps> = ({
     <div className="px-2" id="sidebar-projects-section">
       <div className="flex items-center justify-between px-2.5 mb-2 group cursor-pointer">
         <div className="flex items-center gap-1.5 text-zinc-100 text-[15px] font-bold">
-          项目 <ChevronDown size={14} className="text-zinc-400" />
+          {t("sidebarProjects.title")} <ChevronDown size={14} className="text-zinc-400 dark:text-[#8A8E96]" />
         </div>
-        <div className="flex items-center gap-2 text-zinc-500">
+        <div className="flex items-center gap-2 text-zinc-500 dark:text-[#B4B7BE]">
           <Plus
+            aria-label={t("sidebarProjects.newProject")}
             size={16}
             className="cursor-pointer hover:text-zinc-100 transition-colors"
             onClick={(e) => {
               e.stopPropagation();
-              const newTitle = `新项目 ${projects.length + 1}`;
+              const newTitle = t("sidebarProjects.newProjectName", { index: projects.length + 1 });
               onProjectCreate?.(newTitle);
             }}
           />
           <MoreHorizontal
+            aria-label={t("sidebarProjects.moreActions")}
             size={16}
             className="cursor-pointer hover:text-zinc-100 transition-colors"
           />
@@ -122,13 +126,13 @@ export const SidebarProjectsSection: React.FC<SidebarProjectsSectionProps> = ({
                       "transition-colors shrink-0",
                       activeProject === project.projectId
                         ? "text-indigo-400"
-                        : "text-zinc-400 group-hover:text-indigo-400"
+                        : "text-zinc-400 group-hover:text-indigo-400 dark:text-[#8A8E96]"
                     )}
                   />
                   <span className="text-[14px] truncate">{project.name}</span>
                 </div>
                 <div
-                  className="p-1 rounded text-zinc-500 opacity-0 group-hover:opacity-100 hover:text-zinc-300 hover:bg-zinc-700/50 transition-all shrink-0 cursor-pointer"
+                  className="p-1 rounded text-zinc-500 opacity-0 group-hover:opacity-100 hover:text-zinc-300 hover:bg-zinc-700/50 transition-all shrink-0 cursor-pointer dark:text-[#B4B7BE]"
                   onClick={(e) => handleProjectDropdownClick(e, project.projectId)}
                 >
                   <MoreHorizontal size={14} />
@@ -148,8 +152,8 @@ export const SidebarProjectsSection: React.FC<SidebarProjectsSectionProps> = ({
             )}
           </div>
         ))}
-        <button className="flex items-center gap-3 text-zinc-500 font-medium rounded-lg transition-all w-full py-1.5 px-2.5 hover:bg-white/5 hover:text-zinc-300 mt-1">
-          <span className="text-[13px]">查看更多</span>
+        <button className="flex items-center gap-3 text-zinc-500 font-medium rounded-lg transition-all w-full py-1.5 px-2.5 hover:bg-white/5 hover:text-zinc-300 mt-1 dark:text-[#B4B7BE]">
+          <span className="text-[13px]">{t("sidebarProjects.viewMore")}</span>
         </button>
       </div>
       </div>

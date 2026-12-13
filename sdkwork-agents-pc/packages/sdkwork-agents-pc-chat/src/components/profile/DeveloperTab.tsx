@@ -11,7 +11,7 @@ export const DeveloperTab: React.FC<DeveloperTabProps> = ({ t, handleCopyCode })
     <div className="space-y-6">
       <div>
         <h3 className="text-lg font-bold text-gray-900 dark:text-white tracking-tight">{t('integrationTitle')}</h3>
-        <p className="text-xs text-gray-500 mt-1">{t('developerSubtitle')}</p>
+        <p className="text-xs text-gray-500 mt-1 dark:text-[#B4B7BE]">{t('developerSubtitle')}</p>
       </div>
 
       <div className="space-y-4">
@@ -49,8 +49,8 @@ await ChatService.streamChat({
         </div>
 
           <div className="p-4 rounded-xl bg-gray-50/50 dark:bg-zinc-900/20 text-xs font-semibold text-gray-600 dark:text-zinc-300">
-          <p className="mb-2 uppercase text-[10px] tracking-wider text-gray-400">{t('quickDevRef')}</p>
-          <ul className="list-disc leading-loose pl-4 font-mono text-[11px] text-gray-500">
+          <p className="mb-2 uppercase text-[10px] tracking-wider text-gray-400 dark:text-[#8A8E96]">{t('quickDevRef')}</p>
+          <ul className="list-disc leading-loose pl-4 font-mono text-[11px] text-gray-500 dark:text-[#B4B7BE]">
             <li>ChatService.streamChat(options: StreamOptions)</li>
             <li>ChatMessage: &#123; id: string; role: 'user' | 'model'; text: string; images?: string[] &#125;</li>
             <li>ChatSession: &#123; id: string; title: string; messages: ChatMessage[]; updatedAt: number &#125;</li>

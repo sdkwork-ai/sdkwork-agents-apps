@@ -38,16 +38,16 @@ export function ChatCodeBlock({
     }
 
   return (
-    <figure className="chat-md-code-block my-4 min-w-0 overflow-hidden rounded-xl bg-[#f7f7f7] text-left dark:bg-[#1e1e1e]">
-      <figcaption className="flex items-center justify-between bg-[#ebebeb] px-4 py-2.5 text-xs text-gray-500 dark:bg-[#171717] dark:text-gray-300">
+    <figure className="chat-md-code-block my-4 min-w-0 overflow-hidden rounded-xl bg-[#f7f7f7] text-left dark:bg-[#1B1B1E]">
+      <figcaption className="flex items-center justify-between bg-[#ebebeb] px-4 py-2.5 text-xs text-gray-500 dark:bg-[#151517] dark:text-gray-300">
         <div className="flex items-center gap-4">
           <span className="font-mono text-[#165DFF] dark:text-[#4080FF]">{languageLabel}</span>
           {onOpenArtifact && (
-            <div className="flex rounded-lg bg-[#d9d9d9] p-0.5 dark:bg-[#0f0f0f]">
+            <div className="flex rounded-lg bg-[#d9d9d9] p-0.5 dark:bg-[#151517]">
               <button
                 type="button"
                 onClick={() => onOpenArtifact(languageLabel, displayCode, 'code')}
-                className="flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium text-gray-600 transition-colors hover:bg-[#e5e5e5] hover:text-gray-900 dark:text-gray-400 dark:hover:bg-[#2f2f2f] dark:hover:text-gray-200"
+                className="flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium text-gray-600 transition-colors hover:bg-[#e5e5e5] hover:text-gray-900 dark:text-gray-400 dark:hover:bg-[#26262A] dark:hover:text-gray-200"
               >
                 <Code size={14} />
                 {t('code')}
@@ -56,7 +56,7 @@ export function ChatCodeBlock({
                 <button
                   type="button"
                   onClick={() => onOpenArtifact(languageLabel, displayCode, 'preview')}
-                  className="flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium text-gray-600 transition-colors hover:bg-[#e5e5e5] hover:text-gray-900 dark:text-gray-400 dark:hover:bg-[#2f2f2f] dark:hover:text-gray-200"
+                  className="flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium text-gray-600 transition-colors hover:bg-[#e5e5e5] hover:text-gray-900 dark:text-gray-400 dark:hover:bg-[#26262A] dark:hover:text-gray-200"
                 >
                   <Play size={14} />
                   {t('preview')}
@@ -82,7 +82,7 @@ export function ChatCodeBlock({
       </figcaption>
       <pre
         tabIndex={0}
-        className="max-w-full overflow-x-auto bg-[#1e1e1e] px-0 py-3 text-[13.5px] leading-[1.625rem] text-gray-100 [tab-size:2] dark:bg-[#0f0f0f]"
+        className="max-w-full overflow-x-auto bg-[#1e1e1e] px-0 py-3 text-[13.5px] leading-[1.625rem] text-gray-100 [tab-size:2] dark:bg-[#151517]"
       >
         <code className="block min-w-max whitespace-pre font-mono">
           {renderHighlightedCodeLines(displayCode || '\u00a0', languageLabel)}

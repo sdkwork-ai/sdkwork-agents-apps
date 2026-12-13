@@ -25,7 +25,7 @@ function toastClassName(type: ToastType): string {
     // The neutral variant keeps white copy in both themes, so it needs a surface
     // that stays dark in both: a hardcoded dark pill would float off-theme on the
     // light console, and a light pill would make its own text unreadable.
-    'bg-slate-800 dark:bg-[#2b2b2d]'
+    'bg-slate-800 dark:bg-[#26262A]'
   }`;
 }
 

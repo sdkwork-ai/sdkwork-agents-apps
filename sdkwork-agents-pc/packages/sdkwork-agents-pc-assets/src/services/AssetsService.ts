@@ -6,6 +6,7 @@ import {
 import { agentsDriveUploadService } from '@sdkwork/agents-pc-core/sdk/driveUploadService';
 
 import type { AssetItem } from '../components/AssetDetailModal';
+import { getAssetsLocale, t } from '../i18n';
 
 async function resolveResourceUrl(resource: MediaResource | undefined): Promise<string | undefined> {
   if (!resource) return undefined;
@@ -36,12 +37,12 @@ function toAssetType(asset: CatalogAssetItem): AssetItem['type'] | null {
 }
 
 function toAspectRatio(resource: MediaResource | undefined): string {
-  if (!resource?.width || !resource.height) return '原始比例';
+  if (!resource?.width || !resource.height) return t('agents.assets.detail.aspectRatio.original');
   return `${resource.width}:${resource.height}`;
 }
 
 function toResolution(resource: MediaResource | undefined): string {
-  if (!resource?.width || !resource.height) return '原始';
+  if (!resource?.width || !resource.height) return t('agents.assets.detail.resolution.original');
   return `${resource.width} × ${resource.height}`;
 }
 
@@ -71,7 +72,7 @@ async function toAssetItem(asset: CatalogAssetItem): Promise<AssetItem | null> {
 function formatGroupDate(createdAt: string): string {
   const date = new Date(createdAt);
   if (Number.isNaN(date.getTime())) return createdAt;
-  return new Intl.DateTimeFormat('zh-CN', {
+  return new Intl.DateTimeFormat(getAssetsLocale(), {
     month: 'long',
     day: 'numeric',
   }).format(date);

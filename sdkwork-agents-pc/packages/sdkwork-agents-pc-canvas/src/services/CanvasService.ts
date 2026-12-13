@@ -11,6 +11,7 @@ import {
 } from '@sdkwork/agents-pc-core/session';
 
 import type { CanvasGroup, CanvasNode, Connection } from '../types';
+import { t } from '../i18n';
 
 async function loadGenerationsService() {
   const { agentsGenerationsService } = await import(
@@ -27,8 +28,8 @@ const INITIAL_NODES: CanvasNode[] = [
     y: 160,
     width: 320,
     height: 250,
-    title: '第1步：剧本构想',
-    content: '在一个充满赛博朋克霓虹的未来都市中，一个小型的发光Octo章鱼侦探，正在雨夜中寻找神秘的代码卷轴...',
+    title: t('agents.canvas.service.initial.node1.title'),
+    content: t('agents.canvas.service.initial.node1.content'),
     groupId: 'group-initial'
   },
   {
@@ -38,8 +39,8 @@ const INITIAL_NODES: CanvasNode[] = [
     y: 120,
     width: 320,
     height: 380,
-    title: '第2步：角色渲染',
-    prompt: '在一个充满赛博朋克霓虹的未来都市中，一个小型的发光Octo章鱼侦探，正在雨夜中寻找神秘的代码卷轴...',
+    title: t('agents.canvas.service.initial.node2.title'),
+    prompt: t('agents.canvas.service.initial.node1.content'),
     model: '5.0-lite',
     ratio: '16:9',
     status: 'idle',
@@ -52,7 +53,7 @@ const INITIAL_NODES: CanvasNode[] = [
     y: 180,
     width: 320,
     height: 340,
-    title: '第3步：动态镜头',
+    title: t('agents.canvas.service.initial.node3.title'),
     model: '2.0-fast',
     duration: 5,
     status: 'idle',
@@ -63,7 +64,7 @@ const INITIAL_NODES: CanvasNode[] = [
 const INITIAL_GROUPS: CanvasGroup[] = [
   {
     id: 'group-initial',
-    title: '剧本与创意大纲阶段',
+    title: t('agents.canvas.group.initialTitle'),
     color: 'cyan',
     x: 100,
     y: 60,
@@ -157,9 +158,9 @@ export class CanvasService {
   }
 
   private static toProgressMessage(record: GenerationRecord): string {
-    if (record.status === 'succeeded') return '生成完毕';
-    if (record.status === 'running') return '正在渲染生成结果...';
-    return '生成任务已进入队列...';
+    if (record.status === 'succeeded') return t('agents.canvas.service.progress.succeeded');
+    if (record.status === 'running') return t('agents.canvas.service.progress.running');
+    return t('agents.canvas.service.progress.queued');
   }
 
   static async generateImage(prompt: string, ratio: string, onProgress: (p: number, msg: string) => void, model?: string): Promise<string> {
@@ -182,7 +183,7 @@ export class CanvasService {
     const media = await generationsService.listMediaResults(record.id);
     const image = media.find(item => item.kind === 'image');
     if (!image) {
-      throw new Error('图片生成完成，但未返回可预览的图片资源。');
+      throw new Error(t('agents.canvas.service.error.imageResult'));
     }
     return image.url;
   }
@@ -206,7 +207,7 @@ export class CanvasService {
     const media = await generationsService.listMediaResults(record.id);
     const video = media.find(item => item.kind === 'video');
     if (!video) {
-      throw new Error('视频生成完成，但未返回可预览的视频资源。');
+      throw new Error(t('agents.canvas.service.error.videoResult'));
     }
     return video.url;
   }

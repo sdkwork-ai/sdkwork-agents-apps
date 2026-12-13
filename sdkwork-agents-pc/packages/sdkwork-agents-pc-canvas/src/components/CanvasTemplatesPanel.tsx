@@ -20,7 +20,8 @@ import {
   writeAccountScopedItem,
 } from '@sdkwork/agents-pc-core/session';
 
-import { Template, SYSTEM_TEMPLATES } from '../data/templates';
+import { Template, getSystemTemplates } from '../data/templates';
+import { t } from '../i18n';
 
 interface CanvasTemplatesPanelProps {
   showTemplates: boolean;
@@ -69,7 +70,7 @@ export const CanvasTemplatesPanel: React.FC<CanvasTemplatesPanelProps> = ({
       writeAccountScopedItem(LOCAL_STORAGE_KEY, JSON.stringify(updated));
       setCustomTemplates(updated);
     } catch (e) {
-      showToast('模板保存失败，可能存储空间不足', 'error');
+      showToast(t('agents.canvas.templatesPanel.toast.storageFailed'), 'error');
     }
   };
 
@@ -77,13 +78,13 @@ export const CanvasTemplatesPanel: React.FC<CanvasTemplatesPanelProps> = ({
   const handleSaveAsTemplate = (e: React.FormEvent) => {
     e.preventDefault();
     if (nodes.length === 0) {
-      showToast('当前画布无内容，无法保存为模板', 'error');
+      showToast(t('agents.canvas.templatesPanel.toast.emptyCanvas'), 'error');
       return;
     }
 
     const trimmedName = newTemplateName.trim();
     if (!trimmedName) {
-      showToast('请输入模板名称', 'error');
+      showToast(t('agents.canvas.templatesPanel.toast.nameRequired'), 'error');
       return;
     }
 
@@ -111,7 +112,7 @@ export const CanvasTemplatesPanel: React.FC<CanvasTemplatesPanelProps> = ({
     const newTemplate: Template = {
       id: `tmpl-${Date.now()}`,
       name: trimmedName,
-      description: newTemplateDesc.trim() || '用户自定义画布预设模板',
+      description: newTemplateDesc.trim() || t('agents.canvas.templatesPanel.toast.defaultDescription'),
       category: 'custom',
       nodes: normalizedNodes,
       groups: normalizedGroups,
@@ -122,14 +123,14 @@ export const CanvasTemplatesPanel: React.FC<CanvasTemplatesPanelProps> = ({
     saveToStorage(updated);
     setNewTemplateName('');
     setNewTemplateDesc('');
-    showToast(`模板 "${trimmedName}" 保存成功`, 'success');
+    showToast(t('agents.canvas.templatesPanel.toast.saveSuccess', { name: trimmedName }), 'success');
   };
 
   // Delete Custom Template
   const handleDeleteTemplate = (id: string, name: string) => {
-    const updated = customTemplates.filter(t => t.id !== id);
+    const updated = customTemplates.filter(template => template.id !== id);
     saveToStorage(updated);
-    showToast(`已删除模板 "${name}"`, 'success');
+    showToast(t('agents.canvas.templatesPanel.toast.deleted', { name }), 'success');
   };
 
   // Apply template
@@ -145,6 +146,8 @@ export const CanvasTemplatesPanel: React.FC<CanvasTemplatesPanelProps> = ({
 
   if (!showTemplates) return null;
 
+  const systemTemplates = getSystemTemplates();
+
   return (
     <div className="absolute top-[84px] right-6 w-88 bg-[#141416]/95 backdrop-blur-md p-5 rounded-2xl z-40 select-none flex flex-col max-h-[calc(100vh-120px)] animate-in slide-in-from-right duration-200">
       {/* Header */}
@@ -153,13 +156,13 @@ export const CanvasTemplatesPanel: React.FC<CanvasTemplatesPanelProps> = ({
           <span className="p-1 rounded bg-[#165DFF]/10 text-[#4080FF]">
             <Library size={14} />
           </span>
-          <span className="text-[13px] font-extrabold text-zinc-100 tracking-wide">高级模板库 (Templates)</span>
+          <span className="text-[13px] font-extrabold text-zinc-100 tracking-wide">{t('agents.canvas.templatesPanel.title')}</span>
         </div>
         <button
           onClick={() => setShowTemplates(false)}
           className="text-xs text-zinc-500 hover:text-zinc-300 bg-white/5 hover:bg-white/10 px-2 py-1 rounded cursor-pointer transition-colors"
         >
-          关闭
+          {t('agents.canvas.common.close')}
         </button>
       </div>
 
@@ -173,7 +176,7 @@ export const CanvasTemplatesPanel: React.FC<CanvasTemplatesPanelProps> = ({
               : 'text-zinc-500 hover:text-zinc-300'
           }`}
         >
-          系统预设工作流
+          {t('agents.canvas.templatesPanel.tabSystem')}
         </button>
         <button
           onClick={() => setActiveTab('custom')}
@@ -183,14 +186,14 @@ export const CanvasTemplatesPanel: React.FC<CanvasTemplatesPanelProps> = ({
               : 'text-zinc-500 hover:text-zinc-300'
           }`}
         >
-          自定义模板
+          {t('agents.canvas.templatesPanel.tabCustom')}
         </button>
       </div>
 
       {/* Tab Contents */}
       <div className="flex-1 overflow-y-auto pr-1 space-y-3.5 scrollbar-thin max-h-[350px]">
         {activeTab === 'system' ? (
-          SYSTEM_TEMPLATES.map(tmpl => (
+          systemTemplates.map(tmpl => (
             <div
               key={tmpl.id}
               className="p-3.5 bg-white/5 hover:bg-white/[0.08] rounded-xl transition-all duration-200"
@@ -203,9 +206,18 @@ export const CanvasTemplatesPanel: React.FC<CanvasTemplatesPanelProps> = ({
                     ? 'bg-purple-500/10 text-purple-400'
                     : 'bg-amber-500/10 text-amber-400'
                 }`}>
-                  {tmpl.category === 'workflow' ? 'AI 创作流' : tmpl.category === 'collaboration' ? '多代理并联' : '脑暴图谱'}
+                  {tmpl.category === 'workflow'
+                    ? t('agents.canvas.templatesPanel.categoryWorkflow')
+                    : tmpl.category === 'collaboration'
+                      ? t('agents.canvas.templatesPanel.categoryCollaboration')
+                      : t('agents.canvas.templatesPanel.categoryBrainstorm')}
                 </span>
-                <span className="text-[9px] text-zinc-500 font-medium">包含: {tmpl.nodes.length}卡片 / {tmpl.connections.length}流向</span>
+                <span className="text-[9px] text-zinc-500 font-medium">
+                  {t('agents.canvas.templatesPanel.meta', {
+                    cards: tmpl.nodes.length,
+                    connections: tmpl.connections.length,
+                  })}
+                </span>
               </div>
 
               <h4 className="text-xs font-bold text-zinc-200 mb-1">{tmpl.name}</h4>
@@ -218,14 +230,14 @@ export const CanvasTemplatesPanel: React.FC<CanvasTemplatesPanelProps> = ({
                   className="flex-1 py-1.5 bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white rounded-lg text-[10px] font-bold cursor-pointer transition-colors flex items-center justify-center gap-1"
                 >
                   <Plus size={10} />
-                  <span>追加到画布</span>
+                  <span>{t('agents.canvas.templatesPanel.appendCanvas')}</span>
                 </button>
                 <button
                   onClick={() => handleApplyTemplate(tmpl, 'replace')}
                   className="flex-1 py-1.5 bg-[#165DFF]/10 hover:bg-[#165DFF] hover:text-white text-[#4080FF] rounded-lg text-[10px] font-bold cursor-pointer transition-colors flex items-center justify-center gap-1"
                 >
                   <Play size={10} className="fill-current shrink-0" />
-                  <span>覆盖载入</span>
+                  <span>{t('agents.canvas.templatesPanel.replaceLoad')}</span>
                 </button>
               </div>
               </div>
@@ -235,17 +247,17 @@ export const CanvasTemplatesPanel: React.FC<CanvasTemplatesPanelProps> = ({
           <div className="space-y-3.5">
             {/* Create form inside Custom Tab */}
             <form onSubmit={handleSaveAsTemplate} className="p-3 bg-zinc-900/50 rounded-xl shrink-0 space-y-2.5">
-              <h5 className="text-[10px] font-bold text-zinc-400 uppercase tracking-wide">保存当前画布为新模板</h5>
+              <h5 className="text-[10px] font-bold text-zinc-400 uppercase tracking-wide">{t('agents.canvas.templatesPanel.customFormTitle')}</h5>
               <input
                 type="text"
-                placeholder="模板名称 (如: 我的写稿流程)..."
+                placeholder={t('agents.canvas.templatesPanel.namePlaceholder')}
                 value={newTemplateName}
                 onChange={(e) => setNewTemplateName(e.target.value)}
                 className="w-full bg-black/40 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-zinc-600 focus:outline-none"
               />
               <input
                 type="text"
-                placeholder="模板简介 (可选)..."
+                placeholder={t('agents.canvas.templatesPanel.descPlaceholder')}
                 value={newTemplateDesc}
                 onChange={(e) => setNewTemplateDesc(e.target.value)}
                 className="w-full bg-black/40 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-zinc-600 focus:outline-none"
@@ -255,14 +267,14 @@ export const CanvasTemplatesPanel: React.FC<CanvasTemplatesPanelProps> = ({
                 className="w-full bg-[var(--ag-color-primary,#165DFF)] text-white py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5"
               >
                 <Plus size={12} />
-                <span>立即保存预设</span>
+                <span>{t('agents.canvas.templatesPanel.savePreset')}</span>
               </button>
             </form>
 
             {customTemplates.length === 0 ? (
               <div className="py-8 text-center flex flex-col items-center justify-center gap-2">
                 <Workflow size={24} className="text-zinc-700 animate-pulse" />
-                <span className="text-[10px] text-zinc-600">暂无自定义模板，可在上方进行保存</span>
+                <span className="text-[10px] text-zinc-600">{t('agents.canvas.templatesPanel.customEmpty')}</span>
               </div>
             ) : (
               customTemplates.map(tmpl => (
@@ -271,12 +283,17 @@ export const CanvasTemplatesPanel: React.FC<CanvasTemplatesPanelProps> = ({
                   className="p-3.5 bg-white/5 hover:bg-white/[0.08] rounded-xl transition-all duration-200 group"
                 >
                   <div className="flex items-start justify-between gap-2 mb-1">
-                    <span className="text-[9px] text-zinc-500 font-medium">配置: {tmpl.nodes.length}卡片 / {tmpl.connections.length}流向</span>
+                    <span className="text-[9px] text-zinc-500 font-medium">
+                      {t('agents.canvas.templatesPanel.customMeta', {
+                        cards: tmpl.nodes.length,
+                        connections: tmpl.connections.length,
+                      })}
+                    </span>
                     <button
                       type="button"
                       onClick={() => handleDeleteTemplate(tmpl.id, tmpl.name)}
                       className="text-zinc-500 hover:text-rose-400 p-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity"
-                      title="删除此模板"
+                      title={t('agents.canvas.templatesPanel.deleteTitle')}
                     >
                       <Trash2 size={11} />
                     </button>
@@ -291,14 +308,14 @@ export const CanvasTemplatesPanel: React.FC<CanvasTemplatesPanelProps> = ({
                       className="flex-1 py-1.5 bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white rounded-lg text-[10px] font-bold cursor-pointer transition-colors flex items-center justify-center gap-1"
                     >
                       <Plus size={10} />
-                      <span>追加载入</span>
+                      <span>{t('agents.canvas.templatesPanel.appendLoad')}</span>
                     </button>
                     <button
                       onClick={() => handleApplyTemplate(tmpl, 'replace')}
                       className="flex-1 py-1.5 bg-[#165DFF]/10 hover:bg-[#165DFF] hover:text-white text-[#4080FF] rounded-lg text-[10px] font-bold cursor-pointer transition-colors flex items-center justify-center gap-1"
                     >
                       <Play size={10} className="fill-current shrink-0" />
-                      <span>覆盖载入</span>
+                      <span>{t('agents.canvas.templatesPanel.replaceLoad')}</span>
                     </button>
                   </div>
                   </div>

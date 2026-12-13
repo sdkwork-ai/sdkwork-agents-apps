@@ -1,5 +1,6 @@
 import React from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import {
   Share,
   UserPlus,
@@ -41,6 +42,7 @@ export const SidebarSessionContextMenu: React.FC<
   onMoveToProject,
   canDelete,
 }) => {
+  const { t } = useTranslation("chat");
   return createPortal(
     <div
       className="fixed mt-1 w-[180px] bg-[#2A2A2D] rounded-xl py-1.5 z-[9999] animate-in fade-in zoom-in-95 duration-100"
@@ -48,12 +50,12 @@ export const SidebarSessionContextMenu: React.FC<
       onClick={(e) => e.stopPropagation()}
     >
       <button className="w-full flex items-center gap-3 px-3 py-2 text-[13px] text-zinc-300 hover:text-white hover:bg-white/5 transition-colors text-left">
-        <Share size={14} className="text-zinc-400" />
-        分享
+        <Share size={14} className="text-zinc-400 dark:text-[#8A8E96]" />
+        {t("sessionMenu.share")}
       </button>
       <button className="w-full flex items-center gap-3 px-3 py-2 text-[13px] text-zinc-300 hover:text-white hover:bg-white/5 transition-colors text-left">
-        <UserPlus size={14} className="text-zinc-400" />
-        开始群聊
+        <UserPlus size={14} className="text-zinc-400 dark:text-[#8A8E96]" />
+        {t("sessionMenu.startGroupChat")}
       </button>
       <button
         onClick={(e) => {
@@ -62,19 +64,19 @@ export const SidebarSessionContextMenu: React.FC<
         }}
         className="w-full flex items-center gap-3 px-3 py-2 text-[13px] text-zinc-300 hover:text-white hover:bg-white/5 transition-colors text-left"
       >
-        <Edit3 size={14} className="text-zinc-400" />
-        重命名
+        <Edit3 size={14} className="text-zinc-400 dark:text-[#8A8E96]" />
+        {t("sessionMenu.rename")}
       </button>
 
       <div className="relative group/project">
         <button className="w-full flex items-center justify-between px-3 py-2 text-[13px] text-zinc-300 hover:text-white hover:bg-white/5 transition-colors text-left">
           <div className="flex items-center gap-3">
-            <FolderInput size={14} className="text-zinc-400" />
-            移至项目
+            <FolderInput size={14} className="text-zinc-400 dark:text-[#8A8E96]" />
+            {t("sessionMenu.moveToProject")}
           </div>
           <ChevronRight
             size={14}
-            className="text-zinc-500 group-hover/project:text-zinc-400"
+            className="text-zinc-500 group-hover/project:text-zinc-400 dark:text-[#B4B7BE]"
           />
         </button>
 
@@ -82,8 +84,8 @@ export const SidebarSessionContextMenu: React.FC<
         <div className="absolute left-full top-0 ml-1 w-[200px] bg-[#2A2A2D] rounded-xl py-1.5 opacity-0 invisible group-hover/project:opacity-100 group-hover/project:visible transition-all duration-100 z-50">
           <div className="px-1.5 mb-1 pb-1">
             <button className="w-full flex items-center gap-2.5 px-2.5 py-2 text-[13px] text-zinc-300 hover:text-white hover:bg-white/5 rounded-lg transition-colors text-left">
-              <FolderPlus size={14} className="text-zinc-400" />
-              新项目
+              <FolderPlus size={14} className="text-zinc-400 dark:text-[#8A8E96]" />
+              {t("sessionMenu.newProject")}
             </button>
           </div>
           <div className="max-h-[220px] overflow-y-auto custom-scrollbar px-1.5 space-y-0.5">
@@ -98,7 +100,7 @@ export const SidebarSessionContextMenu: React.FC<
               >
                 <Folder
                   size={14}
-                  className="text-zinc-400 group-hover/item:text-indigo-400 transition-colors"
+                  className="text-zinc-400 group-hover/item:text-indigo-400 transition-colors dark:text-[#8A8E96]"
                 />
                 <span className="truncate">{project.name}</span>
               </button>
@@ -114,12 +116,12 @@ export const SidebarSessionContextMenu: React.FC<
         }}
         className="w-full flex items-center gap-3 px-3 py-2 text-[13px] text-zinc-300 hover:text-white hover:bg-white/5 transition-colors text-left"
       >
-        <Pin size={14} className="text-zinc-400" />
-        {isPinned ? "取消置顶" : "置顶聊天"}
+        <Pin size={14} className="text-zinc-400 dark:text-[#8A8E96]" />
+        {isPinned ? t("sessionMenu.unpin") : t("sessionMenu.pin")}
       </button>
       <button className="w-full flex items-center gap-3 px-3 py-2 text-[13px] text-zinc-300 hover:text-white hover:bg-white/5 transition-colors text-left">
-        <Archive size={14} className="text-zinc-400" />
-        归档
+        <Archive size={14} className="text-zinc-400 dark:text-[#8A8E96]" />
+        {t("sessionMenu.archive")}
       </button>
       {canDelete && (
         <button
@@ -130,7 +132,7 @@ export const SidebarSessionContextMenu: React.FC<
           className="w-full flex items-center gap-3 px-3 py-2 text-[13px] text-red-400 hover:text-red-300 hover:bg-red-400/10 transition-colors text-left mt-0.5"
         >
           <Trash2 size={14} />
-          删除
+          {t("sessionMenu.delete")}
         </button>
       )}
     </div>,

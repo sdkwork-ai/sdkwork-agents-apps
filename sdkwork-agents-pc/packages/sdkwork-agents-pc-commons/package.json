@@ -14,7 +14,12 @@
       "default": "./src/index.ts"
     },
     "./chat-markdown.css": "./src/components/chat-markdown.css",
-    "./i18n": "./src/i18n/index.ts"
+    "./i18n": "./src/i18n/index.ts",
+    "./locale": {
+      "types": "./src/i18n/runtime.ts",
+      "import": "./src/i18n/runtime.ts",
+      "default": "./src/i18n/runtime.ts"
+    }
   },
   "dependencies": {
     "@sdkwork/agents-pc-core": "workspace:*",

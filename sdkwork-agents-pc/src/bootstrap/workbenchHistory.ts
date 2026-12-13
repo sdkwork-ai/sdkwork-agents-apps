@@ -3,9 +3,10 @@
  *
  * The PC workbench historically kept its sidebar selection in component state.
  * History mode gives each top-level tab a real URL (`/chat`, `/discover`, ...)
- * so refresh, deep links, and Back/Forward work without a host router. An
- * embedding host that already configured a navigation port keeps ownership;
- * this module is a no-op in that case.
+ * and the membership entry its own path (`/membership`) so refresh, deep links,
+ * and Back/Forward work without a host router. An embedding host that already
+ * configured a navigation port keeps ownership; this module is a no-op in that
+ * case.
  */
 
 import {
@@ -27,6 +28,17 @@ const TAB_PATHS: Record<WorkbenchTab, string> = {
   discover: '/discover',
   canvas: '/canvas',
 };
+
+/**
+ * Path of the membership (`Go Pro`) surface.
+ *
+ * The membership page is not a workbench tab: it replaces the rendered tab body
+ * with the membership catalog page (`app.agents.membership.catalog`), so it owns
+ * a path of its own instead of borrowing a tab's. Keeping it out of
+ * {@link TAB_PATHS} is what lets a rail click return to the previously open tab
+ * through the browser's Back button.
+ */
+export const AGENTS_MEMBERSHIP_PATH = '/membership';
 
 const PATH_BY_TAB = new Map<string, WorkbenchTab>(
   Object.entries(TAB_PATHS).map(([tab, path]) => [path, tab as WorkbenchTab]),
@@ -56,6 +68,24 @@ function resolveWorkbenchLocation(): WorkbenchLocation {
   };
 }
 
+function isMembershipPathname(pathname: string): boolean {
+  return normalizePathname(pathname) === AGENTS_MEMBERSHIP_PATH;
+}
+
+/**
+ * Pushes the membership path as a real history entry.
+ *
+ * `pushState` does not fire `popstate`, so the workbench is notified explicitly
+ * — the same contract {@link navigateToTab} honours.
+ */
+function openMembershipSurface(): void {
+  if (isMembershipPathname(window.location.pathname)) {
+    return;
+  }
+  window.history.pushState({ surface: 'membership' }, '', AGENTS_MEMBERSHIP_PATH);
+  window.dispatchEvent(new PopStateEvent('popstate', { state: { surface: 'membership' } }));
+}
+
 /**
  * Installs the standalone history port before the first render.
  *
@@ -67,7 +97,12 @@ export function initializeAgentsWorkbenchHistory(): void {
     return;
   }
 
-  if (!resolveTabFromPathname(window.location.pathname)) {
+  // The membership path addresses no tab, so it has to be recognized before the
+  // unknown-path normalization would rewrite a deep link to the default tab.
+  if (
+    !isMembershipPathname(window.location.pathname)
+    && !resolveTabFromPathname(window.location.pathname)
+  ) {
     window.history.replaceState(
       null,
       '',
@@ -77,6 +112,8 @@ export function initializeAgentsWorkbenchHistory(): void {
 
   configureAgentsWorkbenchNavigation({
     resolveLocation: resolveWorkbenchLocation,
+    resolveMembershipFromLocation: () => isMembershipPathname(window.location.pathname),
+    navigateToMembership: openMembershipSurface,
     navigateToTab: (tab) => {
       const path = TAB_PATHS[tab];
       if (normalizePathname(window.location.pathname) === path) {

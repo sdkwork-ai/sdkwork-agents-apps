@@ -1,5 +1,6 @@
 import type { AgentConfig } from '../services/AgentService';
 import { listAgentCategoryLeaves } from '../services/agentTaxonomy';
+import { t } from '../i18n';
 
 /**
  * Market filters use the professional domain level of the agent taxonomy.
@@ -10,16 +11,16 @@ import { listAgentCategoryLeaves } from '../services/agentTaxonomy';
  * (`specs/AGENTS_AGENT_KIND_AND_RUNTIME_SPEC.md` section 5).
  */
 export const AGENT_MARKET_CATEGORIES = [
-  { id: 'all', label: '全部 Agent' },
-  { id: 'technology', label: '技术与工程' },
-  { id: 'business', label: '商业与增长' },
-  { id: 'corporate', label: '企业职能' },
-  { id: 'education', label: '教育培训' },
-  { id: 'health', label: '健康与福祉' },
-  { id: 'public-service', label: '公共服务' },
-  { id: 'lifestyle', label: '生活服务' },
-  { id: 'content', label: '内容与媒体' },
-  { id: 'industrial', label: '制造与供应链' },
+  { id: 'all', get label() { return t('agents.catalog.market.all'); } },
+  { id: 'technology', get label() { return t('agents.catalog.market.technology'); } },
+  { id: 'business', get label() { return t('agents.catalog.market.business'); } },
+  { id: 'corporate', get label() { return t('agents.catalog.market.corporate'); } },
+  { id: 'education', get label() { return t('agents.catalog.market.education'); } },
+  { id: 'health', get label() { return t('agents.catalog.market.health'); } },
+  { id: 'public-service', get label() { return t('agents.catalog.market.publicService'); } },
+  { id: 'lifestyle', get label() { return t('agents.catalog.market.lifestyle'); } },
+  { id: 'content', get label() { return t('agents.catalog.market.content'); } },
+  { id: 'industrial', get label() { return t('agents.catalog.market.industrial'); } },
 ] as const;
 
 export type AgentMarketCategoryId = typeof AGENT_MARKET_CATEGORIES[number]['id'];

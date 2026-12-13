@@ -11,6 +11,12 @@ import { Plus, Trash2 } from 'lucide-react';
 import { ModalWrapper, cn, toast } from '@sdkwork/agents-pc-commons';
 
 import {
+  formatAssetsNumber,
+  t,
+  tAssetsType,
+  type AgentsPcAssetsMessageKey,
+} from '../../i18n';
+import {
   libraryService,
   libraryUploadResourceId,
   type LibraryAssetInput,
@@ -22,64 +28,157 @@ import { SlotField, type SlotDraft } from './SlotField';
 
 interface ProfileFieldConfig {
   key: string;
-  label: string;
-  placeholder?: string;
+  labelKey: AgentsPcAssetsMessageKey;
+  placeholderKey?: AgentsPcAssetsMessageKey;
   /** `list` renders as a comma-separated trait list. */
   kind?: 'text' | 'list' | 'long';
 }
 
-const TYPE_LABEL: Record<Exclude<LibraryAssetType, 'voice'>, string> = {
-  character: '角色',
-  prop: '道具',
-  scene: '场景',
-};
-
 const PROFILE_FIELDS: Record<Exclude<LibraryAssetType, 'voice'>, ProfileFieldConfig[]> = {
   character: [
-    { key: 'role', label: '角色定位', placeholder: '主角 / 反派 / 配角' },
-    { key: 'gender', label: '性别', placeholder: '女 / 男 / 其他' },
-    { key: 'ageRange', label: '年龄段', placeholder: '25-35' },
-    { key: 'personality', label: '性格特质', kind: 'list', placeholder: '冷静, 果断' },
-    { key: 'appearance', label: '外貌特征', kind: 'long', placeholder: '发型、瞳色、体型、标志性特征' },
-    { key: 'background', label: '人物背景', kind: 'long', placeholder: '身世、动机、人物关系' },
-    { key: 'style', label: '视觉风格', placeholder: '写实国风 / 赛博朋克' },
+    {
+      key: 'role',
+      labelKey: 'agents.assets.editor.field.character.role.label',
+      placeholderKey: 'agents.assets.editor.field.character.role.placeholder',
+    },
+    {
+      key: 'gender',
+      labelKey: 'agents.assets.editor.field.character.gender.label',
+      placeholderKey: 'agents.assets.editor.field.character.gender.placeholder',
+    },
+    {
+      key: 'ageRange',
+      labelKey: 'agents.assets.editor.field.character.ageRange.label',
+      placeholderKey: 'agents.assets.editor.field.character.ageRange.placeholder',
+    },
+    {
+      key: 'personality',
+      labelKey: 'agents.assets.editor.field.character.personality.label',
+      kind: 'list',
+      placeholderKey: 'agents.assets.editor.field.character.personality.placeholder',
+    },
+    {
+      key: 'appearance',
+      labelKey: 'agents.assets.editor.field.character.appearance.label',
+      kind: 'long',
+      placeholderKey: 'agents.assets.editor.field.character.appearance.placeholder',
+    },
+    {
+      key: 'background',
+      labelKey: 'agents.assets.editor.field.character.background.label',
+      kind: 'long',
+      placeholderKey: 'agents.assets.editor.field.character.background.placeholder',
+    },
+    {
+      key: 'style',
+      labelKey: 'agents.assets.editor.field.character.style.label',
+      placeholderKey: 'agents.assets.editor.field.character.style.placeholder',
+    },
   ],
   prop: [
-    { key: 'category', label: '道具类别', placeholder: '武器 / 载具 / 家具' },
-    { key: 'material', label: '主要材质', placeholder: '金属 / 木质 / 织物' },
-    { key: 'dimensions', label: '尺寸描述', placeholder: '约 1.2m × 0.3m' },
-    { key: 'scale', label: '相对比例', placeholder: '人物高度的一半' },
-    { key: 'style', label: '视觉风格', placeholder: '写实国风 / 蒸汽朋克' },
-    { key: 'story', label: '叙事意义', kind: 'long', placeholder: '道具在故事中的作用' },
+    {
+      key: 'category',
+      labelKey: 'agents.assets.editor.field.prop.category.label',
+      placeholderKey: 'agents.assets.editor.field.prop.category.placeholder',
+    },
+    {
+      key: 'material',
+      labelKey: 'agents.assets.editor.field.prop.material.label',
+      placeholderKey: 'agents.assets.editor.field.prop.material.placeholder',
+    },
+    {
+      key: 'dimensions',
+      labelKey: 'agents.assets.editor.field.prop.dimensions.label',
+      placeholderKey: 'agents.assets.editor.field.prop.dimensions.placeholder',
+    },
+    {
+      key: 'scale',
+      labelKey: 'agents.assets.editor.field.prop.scale.label',
+      placeholderKey: 'agents.assets.editor.field.prop.scale.placeholder',
+    },
+    {
+      key: 'style',
+      labelKey: 'agents.assets.editor.field.prop.style.label',
+      placeholderKey: 'agents.assets.editor.field.prop.style.placeholder',
+    },
+    {
+      key: 'story',
+      labelKey: 'agents.assets.editor.field.prop.story.label',
+      kind: 'long',
+      placeholderKey: 'agents.assets.editor.field.prop.story.placeholder',
+    },
   ],
   scene: [
-    { key: 'location', label: '场景地点', placeholder: '江南古镇 / 废弃工厂' },
-    { key: 'timeOfDay', label: '时间', placeholder: '清晨 / 夜晚' },
-    { key: 'weather', label: '天气氛围', placeholder: '薄雾 / 暴雨' },
-    { key: 'era', label: '年代设定', placeholder: '民国 / 近未来' },
-    { key: 'mood', label: '情绪基调', placeholder: '温暖 / 压抑' },
-    { key: 'style', label: '视觉风格', placeholder: '写实国风 / 胶片质感' },
+    {
+      key: 'location',
+      labelKey: 'agents.assets.editor.field.scene.location.label',
+      placeholderKey: 'agents.assets.editor.field.scene.location.placeholder',
+    },
+    {
+      key: 'timeOfDay',
+      labelKey: 'agents.assets.editor.field.scene.timeOfDay.label',
+      placeholderKey: 'agents.assets.editor.field.scene.timeOfDay.placeholder',
+    },
+    {
+      key: 'weather',
+      labelKey: 'agents.assets.editor.field.scene.weather.label',
+      placeholderKey: 'agents.assets.editor.field.scene.weather.placeholder',
+    },
+    {
+      key: 'era',
+      labelKey: 'agents.assets.editor.field.scene.era.label',
+      placeholderKey: 'agents.assets.editor.field.scene.era.placeholder',
+    },
+    {
+      key: 'mood',
+      labelKey: 'agents.assets.editor.field.scene.mood.label',
+      placeholderKey: 'agents.assets.editor.field.scene.mood.placeholder',
+    },
+    {
+      key: 'style',
+      labelKey: 'agents.assets.editor.field.scene.style.label',
+      placeholderKey: 'agents.assets.editor.field.scene.style.placeholder',
+    },
   ],
 };
 
 /** Single-value slots each type renders as labelled upload tiles. */
-const SINGLE_SLOTS: Record<Exclude<LibraryAssetType, 'voice'>, { role: LibrarySlotRole; label: string; hint?: string }[]> = {
+const SINGLE_SLOTS: Record<
+  Exclude<LibraryAssetType, 'voice'>,
+  { role: LibrarySlotRole; labelKey: AgentsPcAssetsMessageKey; hintKey?: AgentsPcAssetsMessageKey }[]
+> = {
   character: [
-    { role: 'face', label: '人脸图', hint: '正面清晰人脸，用于身份一致性' },
-    { role: 'three_view_front', label: '三视图 · 正面' },
-    { role: 'three_view_side', label: '三视图 · 侧面' },
-    { role: 'three_view_back', label: '三视图 · 背面' },
-    { role: 'cover', label: '封面图', hint: '未设置时使用人脸图' },
+    {
+      role: 'face',
+      labelKey: 'agents.assets.editor.slot.face',
+      hintKey: 'agents.assets.editor.slot.faceHint',
+    },
+    { role: 'three_view_front', labelKey: 'agents.assets.editor.slot.threeViewFront' },
+    { role: 'three_view_side', labelKey: 'agents.assets.editor.slot.threeViewSide' },
+    { role: 'three_view_back', labelKey: 'agents.assets.editor.slot.threeViewBack' },
+    {
+      role: 'cover',
+      labelKey: 'agents.assets.editor.slot.cover',
+      hintKey: 'agents.assets.editor.slot.coverHintCharacter',
+    },
   ],
   prop: [
-    { role: 'three_view_front', label: '三视图 · 正面' },
-    { role: 'three_view_side', label: '三视图 · 侧面' },
-    { role: 'three_view_back', label: '三视图 · 背面' },
-    { role: 'cover', label: '封面图' },
+    { role: 'three_view_front', labelKey: 'agents.assets.editor.slot.threeViewFront' },
+    { role: 'three_view_side', labelKey: 'agents.assets.editor.slot.threeViewSide' },
+    { role: 'three_view_back', labelKey: 'agents.assets.editor.slot.threeViewBack' },
+    { role: 'cover', labelKey: 'agents.assets.editor.slot.cover' },
   ],
   scene: [
-    { role: 'scene_image', label: '场景主图', hint: '建立镜头，体现环境与氛围' },
-    { role: 'cover', label: '封面图', hint: '未设置时使用场景主图' },
+    {
+      role: 'scene_image',
+      labelKey: 'agents.assets.editor.slot.sceneImage',
+      hintKey: 'agents.assets.editor.slot.sceneImageHint',
+    },
+    {
+      role: 'cover',
+      labelKey: 'agents.assets.editor.slot.cover',
+      hintKey: 'agents.assets.editor.slot.coverHintScene',
+    },
   ],
 };
 
@@ -123,6 +222,7 @@ export const EntityEditorDialog: React.FC<EntityEditorDialogProps> = ({
   onClose,
   onSaved,
 }) => {
+  const typeLabel = tAssetsType(assetType);
   const fields = PROFILE_FIELDS[assetType];
   const singleSlots = SINGLE_SLOTS[assetType];
   const resourceId = useMemo(
@@ -160,7 +260,7 @@ export const EntityEditorDialog: React.FC<EntityEditorDialogProps> = ({
   const handleSubmit = async () => {
     const trimmedTitle = title.trim();
     if (trimmedTitle === '') {
-      setError('请填写名称');
+      setError(t('agents.assets.editor.error.nameRequired'));
       return;
     }
     setSaving(true);
@@ -202,11 +302,18 @@ export const EntityEditorDialog: React.FC<EntityEditorDialogProps> = ({
       const saved = asset === undefined
         ? await libraryService.createLibraryAsset(input)
         : await libraryService.updateLibraryAsset(asset.id, input);
-      toast(asset === undefined ? `${TYPE_LABEL[assetType]}已创建` : `${TYPE_LABEL[assetType]}已更新`, 'success');
+      toast(
+        asset === undefined
+          ? t('agents.assets.editor.toast.created', { type: typeLabel })
+          : t('agents.assets.editor.toast.updated', { type: typeLabel }),
+        'success',
+      );
       onSaved(saved);
       onClose();
     } catch (saveError) {
-      const message = saveError instanceof Error ? saveError.message : '保存失败';
+      const message = saveError instanceof Error
+        ? saveError.message
+        : t('agents.assets.editor.error.saveFailed');
       setError(message);
       toast(message, 'error');
     } finally {
@@ -218,7 +325,9 @@ export const EntityEditorDialog: React.FC<EntityEditorDialogProps> = ({
     <ModalWrapper
       isOpen={isOpen}
       onClose={onClose}
-      title={asset === undefined ? `新建${TYPE_LABEL[assetType]}` : `编辑${TYPE_LABEL[assetType]}`}
+      title={asset === undefined
+        ? t('agents.assets.editor.title.create', { type: typeLabel })
+        : t('agents.assets.editor.title.edit', { type: typeLabel })}
       width="w-[760px]"
       footer={(
         <div className="flex items-center justify-end gap-2">
@@ -227,7 +336,7 @@ export const EntityEditorDialog: React.FC<EntityEditorDialogProps> = ({
             onClick={onClose}
             className="rounded-ag-md px-3 py-1.5 text-xs font-medium text-[var(--ag-color-text-secondary,#5B6B88)] hover:bg-[var(--ag-color-surface-muted,#EAF1FB)]"
           >
-            取消
+            {t('agents.assets.editor.action.cancel')}
           </button>
           <button
             type="button"
@@ -235,7 +344,9 @@ export const EntityEditorDialog: React.FC<EntityEditorDialogProps> = ({
             onClick={() => void handleSubmit()}
             className="rounded-ag-md bg-[var(--ag-color-primary,#165DFF)] px-3 py-1.5 text-xs font-medium text-white hover:bg-[var(--ag-color-primary-hover,#4080FF)] disabled:opacity-60"
           >
-            {saving ? '保存中…' : '保存'}
+            {saving
+              ? t('agents.assets.editor.action.saving')
+              : t('agents.assets.editor.action.save')}
           </button>
         </div>
       )}
@@ -249,20 +360,20 @@ export const EntityEditorDialog: React.FC<EntityEditorDialogProps> = ({
 
         <div className="grid grid-cols-2 gap-3">
           <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-[var(--ag-color-text-secondary,#5B6B88)]">名称</span>
+            <span className="text-xs font-medium text-[var(--ag-color-text-secondary,#5B6B88)]">{t('agents.assets.editor.field.name')}</span>
             <input
               value={title}
               onChange={(event) => setTitle(event.target.value)}
-              placeholder={`${TYPE_LABEL[assetType]}名称`}
+              placeholder={t('agents.assets.editor.field.namePlaceholder', { type: typeLabel })}
               className="rounded-ag-md bg-[var(--ag-color-surface-muted,#EAF1FB)] px-3 py-2 text-sm text-[var(--ag-color-text-primary,#0A1B3D)] outline-none focus:ring-2 focus:ring-[var(--ag-color-primary,#165DFF)]/30"
             />
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-[var(--ag-color-text-secondary,#5B6B88)]">简介</span>
+            <span className="text-xs font-medium text-[var(--ag-color-text-secondary,#5B6B88)]">{t('agents.assets.editor.field.description')}</span>
             <input
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              placeholder="一句话说明，用于检索与生成提示"
+              placeholder={t('agents.assets.editor.field.descriptionPlaceholder')}
               className="rounded-ag-md bg-[var(--ag-color-surface-muted,#EAF1FB)] px-3 py-2 text-sm text-[var(--ag-color-text-primary,#0A1B3D)] outline-none focus:ring-2 focus:ring-[var(--ag-color-primary,#165DFF)]/30"
             />
           </label>
@@ -270,14 +381,14 @@ export const EntityEditorDialog: React.FC<EntityEditorDialogProps> = ({
 
         <section className="flex flex-col gap-3">
           <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--ag-color-text-tertiary,#8A97AD)]">
-            图像参考
+            {t('agents.assets.editor.section.references')}
           </h3>
           <div className="flex flex-wrap gap-3">
             {singleSlots.map((slot) => (
               <div key={slot.role} className="w-[calc(25%-0.75rem)] min-w-[120px]">
                 <SlotField
-                  label={slot.label}
-                  hint={slot.hint}
+                  label={t(slot.labelKey)}
+                  {...(slot.hintKey === undefined ? {} : { hint: t(slot.hintKey) })}
                   value={drafts[slot.role] ?? {}}
                   resourceId={resourceId}
                   onChange={(next) => setDraft(slot.role, next)}
@@ -291,7 +402,7 @@ export const EntityEditorDialog: React.FC<EntityEditorDialogProps> = ({
           <section className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--ag-color-text-tertiary,#8A97AD)]">
-                服装
+                {t('agents.assets.editor.section.costumes')}
               </h3>
               <button
                 type="button"
@@ -299,19 +410,21 @@ export const EntityEditorDialog: React.FC<EntityEditorDialogProps> = ({
                 className="flex items-center gap-1 rounded-ag-md px-2 py-1 text-xs text-[var(--ag-color-primary,#165DFF)] hover:bg-[var(--ag-color-surface-muted,#EAF1FB)]"
               >
                 <Plus size={12} />
-                添加服装
+                {t('agents.assets.editor.costumes.add')}
               </button>
             </div>
             {costumes.length === 0 ? (
               <p className="text-xs text-[var(--ag-color-text-tertiary,#8A97AD)]">
-                尚未添加服装；服装不影响人脸与三视图。
+                {t('agents.assets.editor.costumes.empty')}
               </p>
             ) : (
               <div className="flex flex-wrap gap-3">
                 {costumes.map((costume, index) => (
                   <div key={`costume-${index}`} className="flex w-[calc(25%-0.75rem)] min-w-[120px] flex-col gap-1">
                     <SlotField
-                      label={`服装 ${index + 1}`}
+                      label={t('agents.assets.editor.costumes.item', {
+                        index: formatAssetsNumber(index + 1),
+                      })}
                       value={costume.draft}
                       resourceId={resourceId}
                       onChange={(next) => setCostumes((current) => current.map((entry, entryIndex) =>
@@ -322,12 +435,14 @@ export const EntityEditorDialog: React.FC<EntityEditorDialogProps> = ({
                         value={costume.label}
                         onChange={(event) => setCostumes((current) => current.map((entry, entryIndex) =>
                           entryIndex === index ? { ...entry, label: event.target.value } : entry))}
-                        placeholder="服装名称"
+                        placeholder={t('agents.assets.editor.costumes.namePlaceholder')}
                         className="min-w-0 flex-1 rounded-ag-sm bg-[var(--ag-color-surface-muted,#EAF1FB)] px-2 py-1 text-[11px] text-[var(--ag-color-text-primary,#0A1B3D)] outline-none"
                       />
                       <button
                         type="button"
-                        aria-label={`移除服装 ${index + 1}`}
+                        aria-label={t('agents.assets.editor.costumes.remove', {
+                          index: formatAssetsNumber(index + 1),
+                        })}
                         onClick={() => setCostumes((current) =>
                           current.filter((_entry, entryIndex) => entryIndex !== index))}
                         className="rounded-ag-sm p-1 text-[var(--ag-color-danger,#F53F3F)] hover:bg-[var(--ag-color-danger,#F53F3F)]/10"
@@ -344,7 +459,7 @@ export const EntityEditorDialog: React.FC<EntityEditorDialogProps> = ({
 
         <section className="flex flex-col gap-3">
           <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--ag-color-text-tertiary,#8A97AD)]">
-            {TYPE_LABEL[assetType]}资料
+            {t('agents.assets.editor.section.profile', { type: typeLabel })}
           </h3>
           <div className="grid grid-cols-2 gap-3">
             {fields.map((field) => (
@@ -353,13 +468,15 @@ export const EntityEditorDialog: React.FC<EntityEditorDialogProps> = ({
                 className={cn('flex flex-col gap-1.5', field.kind === 'long' ? 'col-span-2' : undefined)}
               >
                 <span className="text-xs font-medium text-[var(--ag-color-text-secondary,#5B6B88)]">
-                  {field.label}
+                  {t(field.labelKey)}
                 </span>
                 {field.kind === 'long' ? (
                   <textarea
                     value={values[field.key] ?? ''}
                     onChange={(event) => setField(field.key, event.target.value)}
-                    placeholder={field.placeholder}
+                    placeholder={field.placeholderKey === undefined
+                      ? undefined
+                      : t(field.placeholderKey)}
                     rows={2}
                     className="resize-none rounded-ag-md bg-[var(--ag-color-surface-muted,#EAF1FB)] px-3 py-2 text-sm text-[var(--ag-color-text-primary,#0A1B3D)] outline-none focus:ring-2 focus:ring-[var(--ag-color-primary,#165DFF)]/30"
                   />
@@ -367,7 +484,9 @@ export const EntityEditorDialog: React.FC<EntityEditorDialogProps> = ({
                   <input
                     value={values[field.key] ?? ''}
                     onChange={(event) => setField(field.key, event.target.value)}
-                    placeholder={field.placeholder}
+                    placeholder={field.placeholderKey === undefined
+                      ? undefined
+                      : t(field.placeholderKey)}
                     className="rounded-ag-md bg-[var(--ag-color-surface-muted,#EAF1FB)] px-3 py-2 text-sm text-[var(--ag-color-text-primary,#0A1B3D)] outline-none focus:ring-2 focus:ring-[var(--ag-color-primary,#165DFF)]/30"
                   />
                 )}

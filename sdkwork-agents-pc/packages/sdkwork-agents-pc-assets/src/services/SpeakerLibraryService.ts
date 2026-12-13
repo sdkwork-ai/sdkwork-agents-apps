@@ -13,6 +13,7 @@ import {
 } from '@sdkwork/agents-pc-core/sdk/voiceAppSdkClient';
 
 import type { LibraryAsset } from '../types';
+import { t } from '../i18n';
 import { libraryService, libraryUploadResourceId, extractNodeId, type LibrarySlotInput } from './LibraryService';
 
 /** Capture path a speaker was cloned from. */
@@ -73,12 +74,9 @@ interface VoiceProfileRecord {
   consent?: Record<string, unknown>;
 }
 
-const CONSENT_STATEMENT =
-  '我确认所提交的音频为我本人的声音，或我已获得声音权利人的明确授权，可将该声音用于声音克隆与合成。';
-
 /** @returns the canonical consent statement this library presents. */
 export function speakerConsentStatement(): string {
-  return CONSENT_STATEMENT;
+  return t('agents.assets.voice.consent.statement');
 }
 
 /** @returns whether the voice app SDK is configured for this deployment. */
@@ -249,7 +247,7 @@ export class SpeakerLibraryService {
     });
     const profileId = readString(profile, ['id', 'profileId', 'profileNo']);
     if (profileId === undefined) {
-      throw new Error('声音克隆已提交，但未返回发音人标识');
+      throw new Error(t('agents.assets.voice.error.profileIdMissing'));
     }
     const slots: LibrarySlotInput[] = [
       { slot: 'sample', driveNodeId: audio.metadata.driveNodeId ?? extractNodeId(audio.uri) },

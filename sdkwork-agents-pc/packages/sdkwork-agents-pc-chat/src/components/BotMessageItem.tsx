@@ -81,7 +81,7 @@ const ThinkingBlock: React.FC<{ content: string; streaming: boolean; active: boo
 
   if (!content) return null;
   return (
-    <div className="mb-2 overflow-hidden rounded-lg bg-gray-50/80 dark:bg-[#232323]">
+    <div className="mb-2 overflow-hidden rounded-lg bg-gray-50/80 dark:bg-[#202024]">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -330,7 +330,7 @@ const ToolMediaPlaceholder: React.FC<{ kind: ToolMediaKind }> = ({ kind }) => {
   const Icon = kind === 'image' ? ImageIcon : kind === 'video' ? Video : Volume2;
   return (
     <div className="mx-2 mb-2 flex items-center gap-3 rounded-md bg-[var(--ag-color-surface-muted,#EAF1FB)] px-3 py-3">
-      <div className="flex size-10 shrink-0 items-center justify-center rounded-md bg-[#e6f4ff] dark:bg-[#11263d]">
+      <div className="flex size-10 shrink-0 items-center justify-center rounded-md bg-[#e6f4ff] dark:bg-[#16305C]">
         <Icon size={18} className="text-[#165DFF]" />
       </div>
       <div className="flex min-w-0 flex-col gap-0.5">
@@ -373,7 +373,7 @@ const ToolArgsSummary: React.FC<{ tool: ChatToolCall }> = ({ tool }) => {
       {quoteRows.map((row) => (
         <blockquote
           key={row.label}
-          className="rounded-md bg-[#e6f4ff]/60 px-2.5 py-1.5 text-xs leading-relaxed text-gray-700 dark:bg-[#11263d]/60 dark:text-gray-200"
+          className="rounded-md bg-[#e6f4ff]/60 px-2.5 py-1.5 text-xs leading-relaxed text-gray-700 dark:bg-[#16305C]/60 dark:text-gray-200"
         >
           <span className="mb-0.5 block text-[11px] text-gray-400 dark:text-gray-500">
             {rowLabel(row)}
@@ -395,7 +395,7 @@ const ToolArgsSummary: React.FC<{ tool: ChatToolCall }> = ({ tool }) => {
         <summary className="cursor-pointer select-none text-[11px] text-gray-400 transition-colors hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300">
           {tCommon('toolArgs.rawJson', { defaultValue: '原始参数' })}
         </summary>
-        <pre className="mt-1 max-h-40 overflow-auto rounded-md bg-gray-100/80 px-2 py-1.5 text-[11px] whitespace-pre-wrap break-all text-gray-500 dark:bg-[#161616] dark:text-gray-400">
+        <pre className="mt-1 max-h-40 overflow-auto rounded-md bg-gray-100/80 px-2 py-1.5 text-[11px] whitespace-pre-wrap break-all text-gray-500 dark:bg-[#151517] dark:text-gray-400">
           {JSON.stringify(parsed, null, 2)}
         </pre>
       </details>
@@ -470,6 +470,10 @@ const ToolMediaResult: React.FC<{ tool: ChatToolCall }> = ({ tool }) => {
 /** Collapsible tool/skill/MCP invocation card. */
 const ToolCallCard: React.FC<{ tool: ChatToolCall }> = ({ tool }) => {
   const { t: tCommon } = useTranslation('common');
+  // Avatar and motion-transfer titles only exist in this package's `chat`
+  // catalog, so they resolve locally instead of through the shared `common`
+  // defaults (which would otherwise fall back to Chinese copy).
+  const { i18n: chatI18n, t: tChat } = useTranslation('chat');
   const [open, setOpen] = React.useState(false);
   const running = tool.status === 'running';
   const failed = tool.status === 'error';
@@ -477,12 +481,14 @@ const ToolCallCard: React.FC<{ tool: ChatToolCall }> = ({ tool }) => {
   const progress = running ? mediaProgress(tool) : null;
   const hasMedia = (tool.media?.length ?? 0) > 0;
   const title = display.titleKey
-    ? tCommon(display.titleKey, { defaultValue: display.fallback })
+    ? chatI18n.exists(display.titleKey, { ns: 'chat' })
+      ? tChat(display.titleKey)
+      : tCommon(display.titleKey, { defaultValue: display.fallback })
     : tool.name || tCommon('toolCall', { defaultValue: '工具调用' });
   return (
     <div
       className={cn(
-        'mb-1.5 w-full overflow-hidden rounded-md bg-gray-50/60 dark:bg-[#1f1f1f]',
+        'mb-1.5 w-full overflow-hidden rounded-md bg-gray-50/60 dark:bg-[#1B1B1E]',
         failed
         ? ''
         : '',
@@ -491,7 +497,7 @@ const ToolCallCard: React.FC<{ tool: ChatToolCall }> = ({ tool }) => {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center gap-1.5 px-2 py-1.5 text-left text-xs text-gray-600 transition-colors hover:bg-gray-100/70 dark:text-gray-300 dark:hover:bg-[#2a2a2a]"
+        className="flex w-full items-center gap-1.5 px-2 py-1.5 text-left text-xs text-gray-600 transition-colors hover:bg-gray-100/70 dark:text-gray-300 dark:hover:bg-[#26262A]"
         aria-expanded={open}
       >
         {running ? (
@@ -499,7 +505,7 @@ const ToolCallCard: React.FC<{ tool: ChatToolCall }> = ({ tool }) => {
         ) : tool.status === 'completed' ? (
           <CheckCircle2 size={13} className="text-emerald-500 dark:text-emerald-400" />
         ) : (
-          <Wrench size={13} className="text-gray-400" />
+          <Wrench size={13} className="text-gray-400 dark:text-[#8A8E96]" />
         )}
         <span className="truncate font-medium">{title}</span>
         {progress && (
@@ -580,7 +586,7 @@ export const BotMessageItem: React.FC<BotMessageItemProps> = ({
 
         {!isStreaming && message.citations && message.citations.length > 0 && (
           <div
-            className="mt-1 w-full rounded-lg bg-gray-50/60 px-2.5 py-2 dark:bg-[#1f1f1f]/60"
+            className="mt-1 w-full rounded-lg bg-gray-50/60 px-2.5 py-2 dark:bg-[#1B1B1E]/60"
             data-chat-citations
           >
             <div className="flex items-center gap-1.5 text-[11px] font-medium text-gray-500 dark:text-gray-400">
@@ -606,7 +612,7 @@ export const BotMessageItem: React.FC<BotMessageItemProps> = ({
             <button
               type="button"
               onClick={() => handleCopy(message.text, message.id)}
-              className="rounded-md p-1.5 text-gray-400 transition-colors hover:bg-[#e5e5e5] hover:text-gray-900 dark:hover:bg-[#2f2f2f] dark:hover:text-gray-200"
+              className="rounded-md p-1.5 text-gray-400 transition-colors hover:bg-[#e5e5e5] hover:text-gray-900 dark:hover:bg-[#26262A] dark:hover:text-gray-200"
               title={tCommon('copy')}
             >
               {copiedId === message.id ? (
@@ -619,7 +625,7 @@ export const BotMessageItem: React.FC<BotMessageItemProps> = ({
               type="button"
               onClick={() => handleFeedback(message.id, 'up')}
               className={cn(
-                'rounded-md p-1.5 transition-colors hover:bg-[#e5e5e5] dark:hover:bg-[#2f2f2f]',
+                'rounded-md p-1.5 transition-colors hover:bg-[#e5e5e5] dark:hover:bg-[#26262A]',
                 feedback[message.id] === 'up'
                 ? 'text-[#165DFF]'
                   : 'text-gray-400 hover:text-gray-900 dark:hover:text-gray-200',
@@ -632,7 +638,7 @@ export const BotMessageItem: React.FC<BotMessageItemProps> = ({
               type="button"
               onClick={() => handleFeedback(message.id, 'down')}
               className={cn(
-                'rounded-md p-1.5 transition-colors hover:bg-[#e5e5e5] dark:hover:bg-[#2f2f2f]',
+                'rounded-md p-1.5 transition-colors hover:bg-[#e5e5e5] dark:hover:bg-[#26262A]',
                 feedback[message.id] === 'down'
                   ? 'text-red-500 dark:text-red-400'
                   : 'text-gray-400 hover:text-gray-900 dark:hover:text-gray-200',

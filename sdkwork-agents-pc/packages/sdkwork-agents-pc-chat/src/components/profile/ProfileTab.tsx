@@ -36,7 +36,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
     <div className="space-y-6">
       <div>
         <h3 className="text-lg font-bold text-gray-900 dark:text-white tracking-tight">{t('profile')}</h3>
-        <p className="text-xs text-gray-500 mt-1">{t('profileSubtitle')}</p>
+        <p className="text-xs text-gray-500 mt-1 dark:text-[#B4B7BE]">{t('profileSubtitle')}</p>
       </div>
 
         <div className="flex items-center gap-5 p-5 rounded-2xl bg-gray-50/50 dark:bg-zinc-900/40">
@@ -45,17 +45,17 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
         </div>
         <div>
           <h4 className="font-semibold text-sm text-gray-900 dark:text-zinc-100">{username}</h4>
-          <p className="text-xs text-gray-500 mt-0.5">{email}</p>
+          <p className="text-xs text-gray-500 mt-0.5 dark:text-[#B4B7BE]">{email}</p>
           <div className="mt-2.5 flex items-center gap-2">
             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold tracking-wider bg-emerald-500/10 text-emerald-500 dark:bg-emerald-500/20">{t('verifiedEmail')}</span>
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold tracking-wider bg-[#165DFF]/10 text-[#165DFF] dark:bg-[#165DFF]/20">{t('proWorkspace')}</span>
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold tracking-wider bg-[#165DFF]/10 text-[#165DFF] dark:bg-[#4080FF]/20">{t('proWorkspace')}</span>
           </div>
           </div>
           </div>
 
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-1.5">
-          <label className="block text-xs font-semibold text-gray-500 tracking-wide">{t('username')}</label>
+          <label className="block text-xs font-semibold text-gray-500 tracking-wide dark:text-[#B4B7BE]">{t('username')}</label>
           <input
             type="text"
             value={username}
@@ -65,7 +65,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
         </div>
 
         <div className="space-y-1.5">
-          <label className="block text-xs font-semibold text-gray-500 tracking-wide">{t('email')}</label>
+          <label className="block text-xs font-semibold text-gray-500 tracking-wide dark:text-[#B4B7BE]">{t('email')}</label>
           <input
             type="email"
             value={email}
@@ -75,7 +75,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
         </div>
 
         <div className="col-span-2 space-y-1.5">
-          <label className="block text-xs font-semibold text-gray-500 tracking-wide">{t('bio')}</label>
+          <label className="block text-xs font-semibold text-gray-500 tracking-wide dark:text-[#B4B7BE]">{t('bio')}</label>
           <textarea
             rows={2}
             value={bio}
@@ -86,14 +86,14 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
         </div>
 
       <div className="space-y-2">
-        <label className="block text-xs font-semibold text-gray-500 tracking-wide">{t('changeAvatar')}</label>
+        <label className="block text-xs font-semibold text-gray-500 tracking-wide dark:text-[#B4B7BE]">{t('changeAvatar')}</label>
         <div className="flex gap-2.5">
           {AVATAR_COLOR_TEMPLATES.map((color, idx) => (
             <button
               key={color.name}
               onClick={() => setAvatarIndex(idx)}
               className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all ${color.class} hover:scale-110 active:scale-95 ${
-                avatarIndex === idx ? 'ring-2 ring-violet-500 ring-offset-2 dark:ring-offset-[#1d1d1d]' : 'opacity-85'
+                avatarIndex === idx ? 'ring-2 ring-violet-500 ring-offset-2 dark:ring-offset-[#1B1B1E]' : 'opacity-85'
               }`}
               title={color.name}
             >

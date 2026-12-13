@@ -146,14 +146,14 @@ export function SelectionModal({
               {title}
             </h3>
             {description ? (
-              <p id={descriptionId} className="mt-1 text-sm text-zinc-400">
+              <p id={descriptionId} className="mt-1 text-sm text-zinc-400 dark:text-[#8A8E96]">
                 {description}
               </p>
             ) : null}
           </div>
           <button
             type="button"
-            className="rounded p-1 text-lg leading-none text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+            className="rounded p-1 text-lg leading-none text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200 dark:text-[#8A8E96]"
             onClick={onCancel}
             aria-label={closeLabel}
           >
@@ -172,7 +172,7 @@ export function SelectionModal({
             placeholder={searchPlaceholder}
             aria-label={searchPlaceholder}
             data-autofocus
-            className="w-full rounded-md border border-zinc-700 bg-zinc-800/60 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="w-full rounded-md border border-zinc-700 bg-zinc-800/60 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:placeholder:text-[#B4B7BE]"
           />
         </div>
 
@@ -191,7 +191,7 @@ export function SelectionModal({
               </label>
             ) : null}
             {visibleOptions.length === 0 ? (
-              <p className="px-2 py-6 text-center text-sm text-zinc-500">{noMatchLabel}</p>
+              <p className="px-2 py-6 text-center text-sm text-zinc-500 dark:text-[#B4B7BE]">{noMatchLabel}</p>
             ) : (
               visibleOptions.map((option) => (
                 <label
@@ -210,7 +210,7 @@ export function SelectionModal({
                   <span className="min-w-0">
                     <span className="block text-zinc-200">{option.label}</span>
                     {option.description ? (
-                      <span className="mt-0.5 block break-all font-mono text-xs text-zinc-500">
+                      <span className="mt-0.5 block break-all font-mono text-xs text-zinc-500 dark:text-[#B4B7BE]">
                         {option.description}
                       </span>
                     ) : null}
@@ -222,12 +222,12 @@ export function SelectionModal({
         </div>
 
         <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800 px-5 py-3">
-          <div className="flex items-center gap-2 text-sm text-zinc-400">
+          <div className="flex items-center gap-2 text-sm text-zinc-400 dark:text-[#8A8E96]">
             <span>{selectedCountLabel(draft.length)}</span>
             {clearLabel && draft.length > 0 ? (
               <button
                 type="button"
-                className="rounded px-2 py-1 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+                className="rounded px-2 py-1 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200 dark:text-[#8A8E96]"
                 onClick={() => setDraft([])}
               >
                 {clearLabel}

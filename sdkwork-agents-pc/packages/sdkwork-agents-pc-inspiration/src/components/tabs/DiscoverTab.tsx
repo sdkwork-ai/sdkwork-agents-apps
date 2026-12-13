@@ -1,6 +1,7 @@
 import React from 'react';
 import { Copy, ImageIcon, Heart, Users } from 'lucide-react';
 import { cn } from '@sdkwork/agents-pc-commons';
+import { translateInspirationText as t } from '../../i18n';
 
 interface DiscoverTabProps {
   discoverData: {
@@ -18,11 +19,11 @@ const BannerItem = ({ item, onClick }: { item: any, onClick: (item: any) => void
     <img src={item.src} alt={item.alt} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
     <div className="absolute inset-0 bg-[var(--ag-color-scrim,rgba(10,27,61,0.45))]" />
     <div className="absolute inset-0 flex flex-col justify-center px-10">
-      <div className="text-[var(--ag-color-primary-subtle,#E8F0FF)] text-[13px] font-bold tracking-wider mb-1.5 uppercase">AI影像创作单元</div>
-      <div className="text-white text-3xl font-extrabold tracking-tight mb-2 leading-tight">2026大学生AI艺术季</div>
+      <div className="text-[var(--ag-color-primary-subtle,#E8F0FF)] text-[13px] font-bold tracking-wider mb-1.5 uppercase">{t('agents.inspiration.discover.unitLabel')}</div>
+      <div className="text-white text-3xl font-extrabold tracking-tight mb-2 leading-tight">{t('agents.inspiration.discover.eventTitle')}</div>
       <div className="text-white/60 text-[12px] flex items-center gap-1.5">
         <Users size={12} />
-        <span>已有 {item.likes} 人参与创作</span>
+        <span>{t('agents.inspiration.discover.participants', { count: item.likes })}</span>
       </div>
     </div>
   </div>
@@ -46,8 +47,8 @@ const GalleryItem = ({ item, className, onClick }: { key?: React.Key, item: any,
           <span className="text-white/80 text-[11px] truncate">{item.author}</span>
         </div>
         <div className="flex items-center gap-2.5 text-white/70 shrink-0">
-          <div title="复制提示词" className="cursor-pointer" onClick={(e) => { e.stopPropagation(); navigator.clipboard.writeText(item.prompt || ''); }}><Copy size={13} className="hover:text-white transition-colors" /></div>
-          <div title="查看图片" className="cursor-pointer"><ImageIcon size={13} className="hover:text-white transition-colors" /></div>
+          <div title={t('agents.inspiration.discover.copyPrompt')} className="cursor-pointer" onClick={(e) => { e.stopPropagation(); navigator.clipboard.writeText(item.prompt || ''); }}><Copy size={13} className="hover:text-white transition-colors" /></div>
+          <div title={t('agents.inspiration.discover.viewImage')} className="cursor-pointer"><ImageIcon size={13} className="hover:text-white transition-colors" /></div>
           <div className="flex items-center gap-1 hover:text-white cursor-pointer transition-colors">
             <Heart size={13} />
             <span className="text-[11px] font-mono">{item.likes}</span>

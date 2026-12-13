@@ -1,5 +1,6 @@
 import React from 'react';
 import { Paperclip, ImageIcon, Globe, Telescope } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface PlusMenuPopupProps {
   menuRef: React.RefObject<HTMLDivElement | null>;
@@ -14,6 +15,7 @@ export const PlusMenuPopup: React.FC<PlusMenuPopupProps> = ({
   setInputMode,
   fileInputRef
 }) => {
+  const { t } = useTranslation('chat');
   return (
     <div
       ref={menuRef}
@@ -31,7 +33,7 @@ export const PlusMenuPopup: React.FC<PlusMenuPopupProps> = ({
             <Paperclip size={16} className="text-zinc-300" />
           </div>
           <div className="flex-1">
-            <div className="text-zinc-200 text-[14px] font-medium flex items-center gap-2">添加照片和文件 <span className="text-zinc-500 text-[12px] font-normal">从电脑上传</span></div>
+            <div className="text-zinc-200 text-[14px] font-medium flex items-center gap-2">{t('plusMenu.addPhotos')} <span className="text-zinc-500 text-[12px] font-normal dark:text-[#B4B7BE]">{t('plusMenu.uploadFromComputer')}</span></div>
           </div>
         </button>
 
@@ -42,7 +44,7 @@ export const PlusMenuPopup: React.FC<PlusMenuPopupProps> = ({
             <ImageIcon size={20} className="text-[#3b82f6]" />
           </div>
           <div className="flex-1">
-            <div className="text-zinc-200 text-[14px] font-medium">创建图片 <span className="text-zinc-500 text-[12px] font-normal ml-2">可视化呈现任何内容</span></div>
+            <div className="text-zinc-200 text-[14px] font-medium">{t('plusMenu.createImage')} <span className="text-zinc-500 text-[12px] font-normal ml-2 dark:text-[#B4B7BE]">{t('plusMenu.createImageHint')}</span></div>
           </div>
         </button>
 
@@ -53,7 +55,7 @@ export const PlusMenuPopup: React.FC<PlusMenuPopupProps> = ({
             <Globe size={20} className="text-[#10b981]" />
           </div>
           <div className="flex-1">
-            <div className="text-zinc-200 text-[14px] font-medium">网页搜索 <span className="text-zinc-500 text-[12px] font-normal ml-2">查找实时新闻和信息</span></div>
+            <div className="text-zinc-200 text-[14px] font-medium">{t('plusMenu.webSearch')} <span className="text-zinc-500 text-[12px] font-normal ml-2 dark:text-[#B4B7BE]">{t('plusMenu.webSearchHint')}</span></div>
           </div>
         </button>
 
@@ -64,7 +66,7 @@ export const PlusMenuPopup: React.FC<PlusMenuPopupProps> = ({
             <Telescope size={20} className="text-[#6366f1]" />
           </div>
           <div className="flex-1">
-            <div className="text-zinc-200 text-[14px] font-medium">深度研究 <span className="text-zinc-500 text-[12px] font-normal ml-2">获取详细报告</span></div>
+            <div className="text-zinc-200 text-[14px] font-medium">{t('plusMenu.deepResearch')} <span className="text-zinc-500 text-[12px] font-normal ml-2 dark:text-[#B4B7BE]">{t('plusMenu.deepResearchHint')}</span></div>
           </div>
         </button>
 
@@ -76,7 +78,7 @@ export const PlusMenuPopup: React.FC<PlusMenuPopupProps> = ({
           </div>
           <div className="flex-1 truncate">
             <div className="text-zinc-200 text-[14px] font-medium flex items-center gap-2">
-              OpenAI Platform <span className="text-zinc-500 text-[12px] font-normal truncate">Create an OpenAI API key after connecting Platform.</span>
+              OpenAI Platform <span className="text-zinc-500 text-[12px] font-normal truncate dark:text-[#B4B7BE]">Create an OpenAI API key after connecting Platform.</span>
             </div>
             </div>
         </button>
@@ -87,15 +89,15 @@ export const PlusMenuPopup: React.FC<PlusMenuPopupProps> = ({
           </div>
           <div className="flex-1 truncate">
             <div className="text-zinc-200 text-[14px] font-medium flex items-center gap-2">
-              AutoTrader <span className="text-zinc-500 text-[12px] font-normal truncate">AutoTrader - Canada's Most Trusted Marketplace to Buy and Sell Cars, Trucks, Boats & Mor...</span>
+              AutoTrader <span className="text-zinc-500 text-[12px] font-normal truncate dark:text-[#B4B7BE]">AutoTrader - Canada's Most Trusted Marketplace to Buy and Sell Cars, Trucks, Boats & Mor...</span>
             </div>
             </div>
         </button>
 
         <div className="h-px bg-white/5 my-1 mx-4"></div>
 
-        <div className="px-4 py-2 flex items-center text-[12px] text-zinc-500">
-          <input type="text" placeholder="输入以搜索插件、文件和技能" className="w-full bg-transparent focus:ring-0 outline-none text-zinc-200 placeholder-zinc-500 p-0" />
+        <div className="px-4 py-2 flex items-center text-[12px] text-zinc-500 dark:text-[#B4B7BE]">
+          <input type="text" placeholder={t('plusMenu.searchPlaceholder')} className="w-full bg-transparent focus:ring-0 outline-none text-zinc-200 placeholder-zinc-500 p-0" />
         </div>
         </div>
         </div>

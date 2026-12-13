@@ -7,6 +7,7 @@ import {
   IMAGE_RESOLUTION_OPTIONS,
   imageDimensionsFor,
 } from './imageDimensions';
+import { translateAgentsPcCreativeText } from '../../i18n/registry';
 
 // Ratio Icon specifically designed for all aspect ratios
 const ImageRatioIcon = ({ ratio, active }: { ratio: string; active: boolean }) => {
@@ -121,9 +122,21 @@ export const ImageSettingsDropdown: React.FC<ImageSettingsDropdownProps> = ({
   const ratios = ratioOptions && ratioOptions.length > 0 ? ratioOptions : IMAGE_RATIO_OPTIONS;
   const resolutions = resolutionOptions && resolutionOptions.length > 0 ? resolutionOptions : IMAGE_RESOLUTION_OPTIONS;
   const recommended = [
-    { ratio: '1:1', label: '1:1 正方形', desc: '社交头像 / 设计插画' },
-    { ratio: '16:9', label: '16:9 电脑宽屏', desc: '影视壁纸 / 宣传横幅' },
-    { ratio: '9:16', label: '9:16 手机竖屏', desc: '小红书 / 抖音短视频' },
+    {
+      ratio: '1:1',
+      labelKey: 'agents.creative.image.preset.square',
+      descKey: 'agents.creative.image.preset.squareDesc',
+    },
+    {
+      ratio: '16:9',
+      labelKey: 'agents.creative.image.preset.wide',
+      descKey: 'agents.creative.image.preset.wideDesc',
+    },
+    {
+      ratio: '9:16',
+      labelKey: 'agents.creative.image.preset.tall',
+      descKey: 'agents.creative.image.preset.tallDesc',
+    },
   ].filter((preset) => ratios.includes(preset.ratio));
 
   // Update dimensions when ratio or resolution changes
@@ -175,7 +188,7 @@ export const ImageSettingsDropdown: React.FC<ImageSettingsDropdownProps> = ({
     <div
       ref={dropdownRef}
       className={cn(
-        "absolute left-0 sm:left-[110px] w-[calc(100vw-32px)] sm:w-[410px] max-w-[410px] bg-white rounded-2xl p-5 z-50 animate-in fade-in zoom-in-95 duration-100 flex flex-col gap-5 overflow-y-auto custom-scrollbar select-none dark:bg-[#1e1e1e]",
+        "absolute left-0 sm:left-[110px] w-[calc(100vw-32px)] sm:w-[410px] max-w-[410px] bg-white rounded-2xl p-5 z-50 animate-in fade-in zoom-in-95 duration-100 flex flex-col gap-5 overflow-y-auto custom-scrollbar select-none dark:bg-[#1B1B1E]",
         placement === 'top' ? "bottom-full mb-2" : "top-full mt-2"
       )}
       style={{ maxHeight: maxHeight === null ? '60vh' : `${maxHeight}px` }}
@@ -186,12 +199,12 @@ export const ImageSettingsDropdown: React.FC<ImageSettingsDropdownProps> = ({
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <div className="text-[12px] text-zinc-500 dark:text-zinc-400 font-semibold flex items-center gap-1.5">
-              <span>常用预设比例</span>
+              <span>{translateAgentsPcCreativeText('agents.creative.image.presets')}</span>
                 <span className="bg-[#165DFF]/10 text-[#4080FF] text-[8px] font-bold px-1 py-0.5 rounded scale-90 origin-left">
-                推荐
+                {translateAgentsPcCreativeText('agents.creative.image.recommended')}
               </span>
             </div>
-            <span className="text-[10px] text-zinc-500 font-medium">点击快速应用</span>
+            <span className="text-[10px] text-zinc-500 font-medium dark:text-[#B4B7BE]">{translateAgentsPcCreativeText('agents.creative.image.quickApply')}</span>
           </div>
           <div className="grid grid-cols-3 gap-2.5">
             {recommended.map(preset => (
@@ -203,7 +216,7 @@ export const ImageSettingsDropdown: React.FC<ImageSettingsDropdownProps> = ({
                   "flex flex-col items-center justify-center p-3 rounded-xl transition-all text-left cursor-pointer select-none",
                   imageRatio === preset.ratio
                   ? "bg-[#165DFF]/10 text-[#4080FF]"
-                  : "bg-zinc-50 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 dark:bg-[#252525] dark:text-zinc-400 dark:hover:bg-[#2a2a2a] dark:hover:text-zinc-200"
+                  : "bg-zinc-50 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 dark:bg-[#202024] dark:text-zinc-400 dark:hover:bg-[#26262A] dark:hover:text-zinc-200"
                 )}
               >
                 <div className="h-5 flex items-center justify-center mb-1.5">
@@ -217,8 +230,8 @@ export const ImageSettingsDropdown: React.FC<ImageSettingsDropdownProps> = ({
                     <div className={cn("w-[10px] h-[18px] border-[1.5px] rounded-sm transition-colors", imageRatio === preset.ratio ? "border-[#165DFF]" : "border-[#8A97AD]")} />
                   )}
                 </div>
-                <span className="font-bold text-[12px] leading-tight text-center">{preset.label}</span>
-                <span className="text-[8px] text-zinc-500 mt-1 text-center scale-95 font-medium leading-tight">{preset.desc}</span>
+                <span className="font-bold text-[12px] leading-tight text-center">{translateAgentsPcCreativeText(preset.labelKey)}</span>
+                <span className="text-[8px] text-zinc-500 mt-1 text-center scale-95 font-medium leading-tight dark:text-[#B4B7BE]">{translateAgentsPcCreativeText(preset.descKey)}</span>
               </button>
             ))}
           </div>
@@ -226,7 +239,7 @@ export const ImageSettingsDropdown: React.FC<ImageSettingsDropdownProps> = ({
 
         {/* Regular Ratios Grid */}
         <div className="flex flex-col gap-2">
-          <div className="text-[12px] text-zinc-500 font-semibold">所有比例</div>
+          <div className="text-[12px] text-zinc-500 font-semibold dark:text-[#B4B7BE]">{translateAgentsPcCreativeText('agents.creative.image.allRatios')}</div>
           <div className="grid grid-cols-5 gap-2">
             {ratios.map(ratio => (
               <button
@@ -236,12 +249,14 @@ export const ImageSettingsDropdown: React.FC<ImageSettingsDropdownProps> = ({
                 className={cn(
                   "flex flex-col items-center justify-center py-2.5 rounded-xl transition-all text-[11px] font-medium cursor-pointer",
                   imageRatio === ratio
-                  ? "bg-zinc-100 text-zinc-900 dark:bg-[#333333] dark:text-white"
-                  : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-[#2a2a2a] dark:hover:text-white"
+                  ? "bg-zinc-100 text-zinc-900 dark:bg-[#26262A] dark:text-white"
+                  : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-[#26262A] dark:hover:text-white"
                 )}
               >
                 <ImageRatioIcon ratio={ratio} active={imageRatio === ratio} />
-                <span>{ratio}</span>
+                <span>{ratio === '智能'
+                  ? translateAgentsPcCreativeText('agents.creative.image.smartRatio')
+                  : ratio}</span>
               </button>
             ))}
           </div>
@@ -250,13 +265,13 @@ export const ImageSettingsDropdown: React.FC<ImageSettingsDropdownProps> = ({
 
       {/* Resolution Section */}
       <div className="flex flex-col gap-3">
-        <div className="text-[12px] text-zinc-500 font-medium">选择分辨率</div>
+        <div className="text-[12px] text-zinc-500 font-medium dark:text-[#B4B7BE]">{translateAgentsPcCreativeText('agents.creative.image.chooseResolution')}</div>
         <div className="flex gap-2.5 relative">
           {resolutions.map((resolution) => (
             <div key={resolution} className="flex-1 relative flex flex-col pt-2.5">
               {resolution === '1K' && (
                 <span className="absolute top-0 left-1/2 -translate-x-1/2 bg-[#4080FF]/20 text-[#4080FF] px-1.5 py-0.5 rounded-md text-[9px] font-bold scale-90 whitespace-nowrap z-20">
-                  限免1次
+                  {translateAgentsPcCreativeText('agents.creative.input.freeTrialOnce')}
                 </span>
               )}
               <button
@@ -264,11 +279,15 @@ export const ImageSettingsDropdown: React.FC<ImageSettingsDropdownProps> = ({
                 className={cn(
                   "w-full py-2.5 rounded-xl transition-all text-[13px] font-medium cursor-pointer flex items-center justify-center gap-1",
                   imageResolution === resolution
-                  ? "bg-zinc-100 text-zinc-900 dark:bg-[#333333] dark:text-white"
-                  : "bg-zinc-100 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900 dark:bg-[#2f2f2f] dark:text-zinc-400 dark:hover:bg-[#333333] dark:hover:text-white"
+                  ? "bg-zinc-100 text-zinc-900 dark:bg-[#26262A] dark:text-white"
+                  : "bg-zinc-100 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900 dark:bg-[#26262A] dark:text-zinc-400 dark:hover:bg-[#26262A] dark:hover:text-white"
                 )}
               >
-                <span>{resolution === '1K' ? '标清 1K' : resolution === '2K' ? '高清 2K' : '超清 4K'}</span>
+                <span>{resolution === '1K'
+                  ? translateAgentsPcCreativeText('agents.creative.image.resolution.1K')
+                  : resolution === '2K'
+                    ? translateAgentsPcCreativeText('agents.creative.image.resolution.2K')
+                    : translateAgentsPcCreativeText('agents.creative.image.resolution.4K')}</span>
                 {resolution !== '1K' && <span className="text-[#4080FF] text-xs font-semibold">✦</span>}
               </button>
             </div>
@@ -278,7 +297,7 @@ export const ImageSettingsDropdown: React.FC<ImageSettingsDropdownProps> = ({
 
       {maxCount > 1 && setImageCount !== undefined && (
         <div className="flex flex-col gap-3">
-          <div className="text-[12px] text-zinc-500 font-medium">生成数量</div>
+          <div className="text-[12px] text-zinc-500 font-medium dark:text-[#B4B7BE]">{translateAgentsPcCreativeText('agents.creative.image.count')}</div>
           <div className="flex gap-2.5">
             {Array.from({ length: maxCount }, (_, index) => index + 1).map((count) => (
               <button
@@ -287,8 +306,8 @@ export const ImageSettingsDropdown: React.FC<ImageSettingsDropdownProps> = ({
                 className={cn(
                   "flex-1 py-2.5 rounded-xl transition-all text-[13px] font-medium cursor-pointer",
                   imageCount === count
-                  ? "bg-zinc-100 text-zinc-900 dark:bg-[#333333] dark:text-white"
-                  : "bg-zinc-100 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900 dark:bg-[#2f2f2f] dark:text-zinc-400 dark:hover:bg-[#333333] dark:hover:text-white"
+                  ? "bg-zinc-100 text-zinc-900 dark:bg-[#26262A] dark:text-white"
+                  : "bg-zinc-100 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900 dark:bg-[#26262A] dark:text-zinc-400 dark:hover:bg-[#26262A] dark:hover:text-white"
                 )}
               >
                 {count}
@@ -300,13 +319,13 @@ export const ImageSettingsDropdown: React.FC<ImageSettingsDropdownProps> = ({
 
       {/* Manual Dimensions Section */}
       <div className="flex flex-col gap-3">
-        <div className="text-[12px] text-zinc-500 font-medium flex items-center justify-between">
-          <span>尺寸</span>
-          {!customSize && <span className="text-[10px] text-zinc-500">该模型由所选比例决定尺寸</span>}
+        <div className="text-[12px] text-zinc-500 font-medium flex items-center justify-between dark:text-[#B4B7BE]">
+          <span>{translateAgentsPcCreativeText('agents.creative.image.size')}</span>
+          {!customSize && <span className="text-[10px] text-zinc-500 dark:text-[#B4B7BE]">{translateAgentsPcCreativeText('agents.creative.image.sizeFixedByRatio')}</span>}
         </div>
         <div className={cn("flex items-center gap-3", !customSize && "opacity-60")}>
           {/* Width Input */}
-          <div className="flex-1 flex items-center bg-zinc-100 rounded-xl px-3 py-2 transition-all dark:bg-[#252525]">
+          <div className="flex-1 flex items-center bg-zinc-100 rounded-xl px-3 py-2 transition-all dark:bg-[#202024]">
             <span className="text-zinc-400 text-xs font-medium mr-2 select-none dark:text-zinc-500">W</span>
             <input
               type="text"
@@ -323,16 +342,18 @@ export const ImageSettingsDropdown: React.FC<ImageSettingsDropdownProps> = ({
             className={cn(
               "p-2 rounded-lg transition-colors cursor-pointer",
               imageAspectRatioLocked
-              ? "bg-zinc-100 text-[#0E42D2] hover:text-[#0E42D2] dark:bg-[#2f2f2f] dark:text-[#4080FF] dark:hover:text-[#4080FF]"
+              ? "bg-zinc-100 text-[#0E42D2] hover:text-[#0E42D2] dark:bg-[#26262A] dark:text-[#4080FF] dark:hover:text-[#4080FF]"
               : "bg-transparent text-zinc-400 hover:text-zinc-600 dark:text-zinc-500 dark:hover:text-zinc-300"
             )}
-            title={imageAspectRatioLocked ? "解除比例锁定" : "锁定比例"}
+            title={imageAspectRatioLocked
+              ? translateAgentsPcCreativeText('agents.creative.image.unlockRatio')
+              : translateAgentsPcCreativeText('agents.creative.image.lockRatio')}
           >
             {imageAspectRatioLocked ? <Link2 size={16} /> : <Link2Off size={16} />}
           </button>
 
           {/* Height Input */}
-          <div className="flex-1 flex items-center bg-zinc-100 rounded-xl px-3 py-2 transition-all dark:bg-[#252525]">
+          <div className="flex-1 flex items-center bg-zinc-100 rounded-xl px-3 py-2 transition-all dark:bg-[#202024]">
             <span className="text-zinc-400 text-xs font-medium mr-2 select-none dark:text-zinc-500">H</span>
             <input
               type="text"
@@ -343,7 +364,7 @@ export const ImageSettingsDropdown: React.FC<ImageSettingsDropdownProps> = ({
             />
           </div>
 
-          <span className="text-zinc-500 text-xs font-semibold font-mono pr-1 select-none">PX</span>
+          <span className="text-zinc-500 text-xs font-semibold font-mono pr-1 select-none dark:text-[#B4B7BE]">PX</span>
         </div>
         </div>
         </div>

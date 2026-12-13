@@ -1,6 +1,7 @@
 import React from 'react';
 import { Clock, Award, Users } from 'lucide-react';
 import type { Activity } from '../../types';
+import { translateInspirationText as t } from '../../i18n';
 
 interface ActivitiesTabProps {
   filteredActivities: Activity[];
@@ -12,7 +13,7 @@ export const ActivitiesTab: React.FC<ActivitiesTabProps> = ({ filteredActivities
     <div>
       {filteredActivities.length === 0 ? (
             <div className="text-center py-20 text-[var(--ag-color-text-tertiary,#8A97AD)] text-sm">
-              没有找到相关的赛事活动
+              {t('agents.inspiration.activities.empty')}
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-5">
@@ -57,7 +58,7 @@ export const ActivitiesTab: React.FC<ActivitiesTabProps> = ({ filteredActivities
                         </div>
                         <span className="shrink-0 text-[var(--ag-color-text-secondary,#5B6B88)] flex items-center gap-1 font-mono">
                           <Users size={11} />
-                          已有 {activity.participants} 人参与
+                          {t('agents.inspiration.activities.participants', { count: activity.participants })}
                         </span>
                       </div>
                     </div>

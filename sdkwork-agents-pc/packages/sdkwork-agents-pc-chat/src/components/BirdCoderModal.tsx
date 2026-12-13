@@ -1,5 +1,6 @@
 import React from 'react';
 import { GitPullRequest, MessageSquare, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface BirdCoderModalProps {
   isOpen: boolean;
@@ -7,6 +8,7 @@ interface BirdCoderModalProps {
 }
 
 export const BirdCoderModal: React.FC<BirdCoderModalProps> = ({ isOpen, onClose }) => {
+  const { t } = useTranslation('chat');
   if (!isOpen) return null;
 
   return (
@@ -17,7 +19,7 @@ export const BirdCoderModal: React.FC<BirdCoderModalProps> = ({ isOpen, onClose 
       >
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 z-10 p-2 text-black/50 hover:text-black hover:bg-white/10 rounded-full transition-colors"
+          className="absolute top-4 right-4 z-10 p-2 text-black/50 hover:text-black hover:bg-white/10 rounded-full transition-colors dark:hover:text-[#F2F3F5]"
         >
           <X size={20} />
         </button>
@@ -41,7 +43,7 @@ export const BirdCoderModal: React.FC<BirdCoderModalProps> = ({ isOpen, onClose 
               </span>
               thread, then use
               <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/80 rounded-full mx-2 mt-2 text-[15px]">
-                <GitPullRequest size={16} className="text-zinc-800" />
+                <GitPullRequest size={16} className="text-zinc-800 dark:text-[#F2F3F5]" />
                 <span className="text-purple-600 font-semibold">GitHub</span>
               </span>
               to open a PR
@@ -51,17 +53,17 @@ export const BirdCoderModal: React.FC<BirdCoderModalProps> = ({ isOpen, onClose 
 
         {/* Bottom Content Section */}
         <div className="bg-[#222222] p-10 flex flex-col items-center text-center">
-          <h2 className="text-[26px] font-bold text-white mb-4">用 BirdCoder 构建应用、网站和工具</h2>
-          <p className="text-[15px] text-zinc-400 leading-relaxed mb-8 max-w-md mx-auto">
-            从一个想法开始，其余的交给 BirdCoder。它可以更新代码、文档和项目文件，然后向你展示变更内容，方便你审阅并继续推进。
+          <h2 className="text-[26px] font-bold text-white mb-4">{t('birdCoder.title')}</h2>
+          <p className="text-[15px] text-zinc-400 leading-relaxed mb-8 max-w-md mx-auto dark:text-[#8A8E96]">
+            {t('birdCoder.description')}
           </p>
 
           <div className="flex items-center gap-4 w-full justify-center">
             <button className="px-6 py-2.5 rounded-full text-zinc-300 hover:bg-white/5 hover:text-white transition-colors text-[15px] font-medium min-w-[140px]">
-              了解更多
+              {t('birdCoder.learnMore')}
             </button>
-            <button className="px-6 py-2.5 rounded-full bg-white text-black hover:bg-zinc-200 transition-colors text-[15px] font-medium min-w-[140px]">
-              下载 Windows 版
+            <button className="px-6 py-2.5 rounded-full bg-white text-black hover:bg-zinc-200 transition-colors text-[15px] font-medium min-w-[140px] dark:bg-[#1B1B1E] dark:text-[#F2F3F5]">
+              {t('birdCoder.downloadWindows')}
             </button>
           </div>
           </div>

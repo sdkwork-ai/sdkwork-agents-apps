@@ -17,6 +17,7 @@ import { createDefaultAvatar } from '../services/DefaultAvatarService';
 import { VoiceConfig } from '../services/VoiceService';
 import type { KnowledgeBase } from '../services/KnowledgeSelectionService';
 import { agentsH5DriveUploadService, createAgentAvatarUploadImageService } from '@sdkwork/agents-h5-core/sdk/driveUploadService';
+import { t } from '../copy/mobileAgentTexts';
 
 function mergeCapabilitySnapshots<T extends { id: string }>(
   previous: T[],
@@ -52,8 +53,8 @@ interface SectionProps {
   extra?: React.ReactNode;
 }
 
-const DEFAULT_AGENT_WELCOME_MESSAGE = DEFAULT_AGENT_CONFIG.welcomeMessage;
-const DEFAULT_AGENT_SUGGESTED_PROMPTS = DEFAULT_AGENT_CONFIG.suggestedPrompts;
+const defaultAgentWelcomeMessage = (): string => DEFAULT_AGENT_CONFIG.welcomeMessage;
+const defaultAgentSuggestedPrompts = (): string[] => DEFAULT_AGENT_CONFIG.suggestedPrompts;
 const DEFAULT_AGENT_AVATAR = createDefaultAvatar('agent');
 const DEFAULT_TEST_USER_AVATAR = createDefaultAvatar('user');
 
@@ -127,7 +128,7 @@ const CapabilityBlock: React.FC<{
             onClick={(e) => { e.stopPropagation(); onEdit(); }}
             className="text-[11px] font-medium bg-[var(--color-surface-strong,#DCE8F9)] hover:bg-[var(--color-surface-strong,#DCE8F9)] text-[var(--color-text-primary,#0A1B3D)] px-2.5 py-1 rounded transition-colors relative z-10"
           >
-            {items.length > 0 ? '管理' : '添加'}
+            {items.length > 0 ? t('agents.mobile.editor.manage') : t('agents.mobile.editor.add')}
           </button>
         </div>
       }
@@ -157,7 +158,7 @@ const CapabilityBlock: React.FC<{
                   </div>
                   <button 
                     onClick={() => onRemove(item.id)}
-                    title="移除"
+                    title={t('agents.mobile.editor.remove')}
                     className="text-[var(--color-text-secondary,#5B6B88)] hover:text-[var(--color-danger,#F53F3F)] opacity-0 group-hover/item:opacity-100 transition-opacity p-1 rounded hover:bg-[var(--color-surface-muted,#EAF1FB)]"
                   >
                     <X size={14} />
@@ -177,9 +178,9 @@ const CapabilityBlock: React.FC<{
 };
 
 export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initialAgentId }) => {
-  const [prompt, setPrompt] = useState('你是一个专业的代码助手...');
-  const [name, setName] = useState('新智能体');
-  const [desc, setDesc] = useState('这是一个新创建的智能体');
+  const [prompt, setPrompt] = useState(t('agents.mobile.editor.defaultPrompt'));
+  const [name, setName] = useState(t('agents.mobile.editor.newAgentName'));
+  const [desc, setDesc] = useState(t('agents.mobile.editor.newAgentDesc'));
   const [avatar, setAvatar] = useState('');
   // Short-lived delivery URL for a Drive-backed avatar; `avatar` keeps the
   // durable drive URI that is persisted with the agent config.
@@ -194,8 +195,8 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
   const [jsonMode, setJsonMode] = useState<boolean>(DEFAULT_AGENT_CONFIG.jsonMode);
   const [debugMode, setDebugMode] = useState<boolean>(DEFAULT_AGENT_CONFIG.debugMode);
   
-  const [welcomeMessage, setWelcomeMessage] = useState(DEFAULT_AGENT_WELCOME_MESSAGE);
-  const [suggestedPrompts, setSuggestedPrompts] = useState(DEFAULT_AGENT_SUGGESTED_PROMPTS);
+  const [welcomeMessage, setWelcomeMessage] = useState(defaultAgentWelcomeMessage);
+  const [suggestedPrompts, setSuggestedPrompts] = useState(defaultAgentSuggestedPrompts);
   const [showPromptOptimizer, setShowPromptOptimizer] = useState(false);
   
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -235,7 +236,7 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
       } catch (err) {
         if (!cancelled) {
           console.error('Failed to load model catalog:', err);
-          toast('无法加载模型目录，请稍后重试', 'error');
+          toast(t('agents.mobile.editor.modelCatalogFailed'), 'error');
         }
       } finally {
         if (!cancelled) {
@@ -255,7 +256,7 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
   const selectedSkillsData = skillSnapshots.filter(s => selectedSkillIds.includes(s.id));
   
   const [testMessages, setTestMessages] = useState<TestMessage[]>(() => [
-    createAgentWelcomeTestMessage(DEFAULT_AGENT_WELCOME_MESSAGE),
+    createAgentWelcomeTestMessage(defaultAgentWelcomeMessage()),
   ]);
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
@@ -265,8 +266,8 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
 
   useEffect(() => {
     if (!initialAgentId) {
-      setName('新智能体');
-      setDesc('这是一个新创建的智能体');
+      setName(t('agents.mobile.editor.newAgentName'));
+      setDesc(t('agents.mobile.editor.newAgentDesc'));
       setPrompt('');
       setAvatar('');
       setAgentType('normal');
@@ -275,9 +276,9 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
       setMemoryEnabled(DEFAULT_AGENT_CONFIG.memoryEnabled);
       setJsonMode(DEFAULT_AGENT_CONFIG.jsonMode);
       setDebugMode(DEFAULT_AGENT_CONFIG.debugMode);
-      setWelcomeMessage(DEFAULT_AGENT_WELCOME_MESSAGE);
-      setTestMessages([createAgentWelcomeTestMessage(DEFAULT_AGENT_WELCOME_MESSAGE)]);
-      setSuggestedPrompts(DEFAULT_AGENT_SUGGESTED_PROMPTS);
+      setWelcomeMessage(defaultAgentWelcomeMessage());
+      setTestMessages([createAgentWelcomeTestMessage(defaultAgentWelcomeMessage())]);
+      setSuggestedPrompts(defaultAgentSuggestedPrompts());
       setSelectedVoiceIds(DEFAULT_AGENT_CONFIG.voiceIds);
       setSelectedKnowledgeIds(DEFAULT_AGENT_CONFIG.knowledgeBaseIds);
       setSelectedToolIds(DEFAULT_AGENT_CONFIG.toolIds);
@@ -296,7 +297,7 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
           return;
         }
         if (!agent?.id) {
-          toast('智能体不存在或无权访问', 'error');
+          toast(t('agents.mobile.editor.loadGone'), 'error');
           onBack();
           return;
         }
@@ -320,19 +321,19 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
         setMemoryEnabled(agent.memoryEnabled ?? DEFAULT_AGENT_CONFIG.memoryEnabled);
         setJsonMode(agent.jsonMode ?? DEFAULT_AGENT_CONFIG.jsonMode);
         setDebugMode(agent.debugMode ?? DEFAULT_AGENT_CONFIG.debugMode);
-        setSuggestedPrompts(agent.suggestedPrompts ?? DEFAULT_AGENT_SUGGESTED_PROMPTS);
+        setSuggestedPrompts(agent.suggestedPrompts ?? defaultAgentSuggestedPrompts());
         setSelectedVoiceIds(agent.voiceIds ?? DEFAULT_AGENT_CONFIG.voiceIds);
         setSelectedKnowledgeIds(agent.knowledgeBaseIds ?? DEFAULT_AGENT_CONFIG.knowledgeBaseIds);
         setSelectedToolIds(agent.toolIds ?? DEFAULT_AGENT_CONFIG.toolIds);
         setSelectedSkillIds(agent.skillIds ?? DEFAULT_AGENT_CONFIG.skillIds);
-        const nextWelcomeMessage = agent.welcomeMessage ?? DEFAULT_AGENT_WELCOME_MESSAGE;
+        const nextWelcomeMessage = agent.welcomeMessage ?? defaultAgentWelcomeMessage();
         setWelcomeMessage(nextWelcomeMessage);
         setTestMessages([createAgentWelcomeTestMessage(nextWelcomeMessage)]);
       } catch {
         if (cancelled) {
           return;
         }
-        toast('加载智能体失败，请稍后重试', 'error');
+        toast(t('agents.mobile.editor.loadFailed'), 'error');
         onBack?.();
       }
     })();
@@ -408,9 +409,9 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
       if (savedAgent.id) {
         setDraftId(savedAgent.id);
       }
-      toast('草稿已保存', 'success');
+      toast(t('agents.mobile.editor.draftSaved'), 'success');
     } catch (error) {
-      toast('保存失败', 'error');
+      toast(t('agents.mobile.editor.saveFailed'), 'error');
     } finally {
       setSaving(false);
     }
@@ -418,7 +419,7 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
 
   const handlePublish = async () => {
     if (!name.trim()) {
-      toast('请输入智能体名称', 'error');
+      toast(t('agents.mobile.form.name.required'), 'error');
       return;
     }
     setPublishing(true);
@@ -429,10 +430,10 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
       }
       setDraftId(savedAgent.id);
       await agentService.publishAgent(savedAgent.id);
-      toast('智能体发布成功', 'success');
+      toast(t('agents.mobile.editor.publishSuccess'), 'success');
       onBack(); // navigate back after publishing
     } catch (error) {
-      toast('发布失败', 'error');
+      toast(t('agents.mobile.editor.publishFailed'), 'error');
     } finally {
       setPublishing(false);
     }
@@ -454,7 +455,7 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
     // The preview-turn API accepts text only (no Drive attachment refs), so a
     // picked file is refused instead of silently sending a local blob URL.
     if (extraInfo?.file || (type && type !== 'text')) {
-      toast('预览会话暂不支持文件附件，请在正式会话中发送', 'error');
+      toast(t('agents.mobile.editor.attachmentUnsupported'), 'error');
       return;
     }
     if (!content.trim() || isTyping) return;
@@ -485,7 +486,7 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
         time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
       }]);
     } catch (error) {
-      toast('预览失败：后端未返回有效结果', 'error');
+      toast(t('agents.mobile.editor.previewFailed'), 'error');
     } finally {
       setIsTyping(false);
     }
@@ -510,9 +511,9 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
         prompt,
       });
       setPrompt(result.optimizedPrompt);
-      toast('提示词已智能优化', 'success');
+      toast(t('agents.mobile.editor.promptOptimized'), 'success');
     } catch (error) {
-      toast('提示词优化失败：后端未返回有效结果', 'error');
+      toast(t('agents.mobile.editor.promptOptimizeFailed'), 'error');
     } finally {
       setShowPromptOptimizer(false);
     }
@@ -532,7 +533,7 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
           className="flex items-center gap-1 text-[var(--color-text-secondary,#5B6B88)] hover:text-[var(--color-text-primary,#0A1B3D)] transition-colors"
         >
           <ChevronLeft size={20} />
-          <span className="text-sm">返回</span>
+          <span className="text-sm">{t('agents.mobile.editor.back')}</span>
         </button>
         
         <div className="flex items-center gap-3">
@@ -541,7 +542,7 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
             onClick={handleSaveDraft}
             disabled={saving || publishing}
           >
-            {saving ? '保存中...' : '保存草稿'}
+            {saving ? t('agents.mobile.editor.savingDraft') : t('agents.mobile.editor.saveDraft')}
           </button>
           <button 
             className="px-4 py-1.5 rounded text-sm bg-[var(--color-success,#00B42A)] hover:bg-[var(--color-success,#00B42A)] text-white transition-colors flex items-center gap-1.5 disabled:opacity-50" 
@@ -549,7 +550,9 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
             disabled={saving || publishing}
           >
             <Save size={14} />
-            {publishing ? '发布中...' : '发布智能体'}
+            {publishing
+              ? t('agents.mobile.editor.publishing')
+              : t('agents.mobile.editor.publishAgent')}
           </button>
         </div>
       </div>
@@ -564,7 +567,7 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
             <div className="p-4 flex items-center justify-between bg-[var(--color-surface-color,#FFFFFF)]/50 sticky top-0">
               <div className="flex items-center gap-2">
                 <Brain size={16} className="text-[var(--color-icon-active,#165DFF)]" />
-                <h3 className="font-medium text-sm text-[var(--color-text-primary,#0A1B3D)]">人设与回复逻辑</h3>
+                <h3 className="font-medium text-sm text-[var(--color-text-primary,#0A1B3D)]">{t('agents.mobile.editor.sectionPersona')}</h3>
               </div>
               <button 
                 onClick={handleOptimizePrompt}
@@ -572,24 +575,24 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
                 className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[var(--color-primary-subtle,#E8F0FF)] text-[var(--color-primary,#165DFF)] hover:bg-[var(--color-primary-subtle,#E8F0FF)] transition-colors text-xs font-medium disabled:opacity-50"
               >
                 {showPromptOptimizer ? <RefreshCw size={12} className="animate-spin" /> : <Wand2 size={12} />}
-                AI 优化
+                {t('agents.mobile.editor.aiOptimize')}
               </button>
             </div>
             <div className="flex-1 flex flex-col min-h-0 relative">
               <div className="h-9 flex items-center gap-3 px-3 bg-[var(--color-input-bg,#EAF1FB)]">
-                 <button className="text-[11px] text-[var(--color-text-secondary,#5B6B88)] hover:text-[var(--color-text-primary,#0A1B3D)] flex items-center gap-1 px-1.5 py-1 rounded hover:bg-[var(--color-surface-muted,#EAF1FB)] transition-colors"><TerminalSquare size={12}/>变量 ( {'{{var}}'} )</button>
-                 <button className="text-[11px] text-[var(--color-text-secondary,#5B6B88)] hover:text-[var(--color-text-primary,#0A1B3D)] flex items-center gap-1 px-1.5 py-1 rounded hover:bg-[var(--color-surface-muted,#EAF1FB)] transition-colors"><Brackets size={12}/>常用片段</button>
-                 <button className="text-[11px] text-[var(--color-text-secondary,#5B6B88)] hover:text-[var(--color-text-primary,#0A1B3D)] flex items-center gap-1 px-1.5 py-1 rounded hover:bg-[var(--color-surface-muted,#EAF1FB)] transition-colors"><FileText size={12}/>模版库</button>
+                 <button className="text-[11px] text-[var(--color-text-secondary,#5B6B88)] hover:text-[var(--color-text-primary,#0A1B3D)] flex items-center gap-1 px-1.5 py-1 rounded hover:bg-[var(--color-surface-muted,#EAF1FB)] transition-colors"><TerminalSquare size={12}/>{t('agents.mobile.editor.variables')}</button>
+                 <button className="text-[11px] text-[var(--color-text-secondary,#5B6B88)] hover:text-[var(--color-text-primary,#0A1B3D)] flex items-center gap-1 px-1.5 py-1 rounded hover:bg-[var(--color-surface-muted,#EAF1FB)] transition-colors"><Brackets size={12}/>{t('agents.mobile.editor.snippets')}</button>
+                 <button className="text-[11px] text-[var(--color-text-secondary,#5B6B88)] hover:text-[var(--color-text-primary,#0A1B3D)] flex items-center gap-1 px-1.5 py-1 rounded hover:bg-[var(--color-surface-muted,#EAF1FB)] transition-colors"><FileText size={12}/>{t('agents.mobile.editor.templates')}</button>
               </div>
               <textarea 
-                placeholder="在此定义智能体的角色背景、技能组、工作流及约束条件。优秀的提示词是智能体灵魂..." 
+                placeholder={t('agents.mobile.editor.promptPlaceholder')} 
                 value={prompt}
                 onChange={e => setPrompt(e.target.value)}
                 className="flex-1 w-full bg-[var(--color-input-bg,#EAF1FB)] text-[13px] text-[var(--color-text-primary,#0A1B3D)] outline-none focus:bg-[var(--color-input-bg,#EAF1FB)] resize-none custom-scrollbar transition-all leading-loose p-4"
               />
               <div className="py-2 px-4 text-[11px] text-[var(--color-text-secondary,#5B6B88)] flex justify-between bg-[var(--color-input-bg,#EAF1FB)]">
-                <span>Shift + Enter 换行</span>
-                <span>{prompt.length} 字符</span>
+                <span>{t('agents.mobile.editor.newline')}</span>
+                <span>{t('agents.mobile.editor.charCount', { count: String(prompt.length) })}</span>
               </div>
             </div>
           </div>
@@ -607,7 +610,7 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between mb-1">
                   <div className="text-[15px] font-semibold text-[var(--color-text-primary,#0A1B3D)] truncate pr-4">{name}</div>
-                  <button className="text-[11px] text-[var(--color-primary,#165DFF)] font-medium bg-[var(--color-primary-subtle,#E8F0FF)] px-2 py-0.5 rounded transition-opacity">编辑</button>
+                  <button className="text-[11px] text-[var(--color-primary,#165DFF)] font-medium bg-[var(--color-primary-subtle,#E8F0FF)] px-2 py-0.5 rounded transition-opacity">{t('agents.mobile.editor.edit')}</button>
                 </div>
                 <div className="text-[12px] text-[var(--color-text-secondary,#5B6B88)] line-clamp-2 leading-relaxed">{desc}</div>
               </div>
@@ -615,7 +618,7 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
 
             {/* Model & Strategy */}
             <AccordionSection 
-              title="模型与策略" 
+              title={t('agents.mobile.editor.sectionModel')} 
               icon={<span className="text-[var(--color-primary,#165DFF)]"><Brain size={13} /></span>}
               defaultExpanded={true}
             >
@@ -631,14 +634,14 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
                     </div>
                     <div>
                       <div className="text-[13px] font-medium text-[var(--color-text-primary,#0A1B3D)] leading-none mb-1">{model}</div>
-                      <div className="text-[10px] text-[var(--color-text-secondary,#5B6B88)] leading-none">点击切换模型引擎</div>
+                      <div className="text-[10px] text-[var(--color-text-secondary,#5B6B88)] leading-none">{t('agents.mobile.editor.switchModelHint')}</div>
                     </div>
                   </div>
-                  <div className="text-[11px] bg-[var(--color-surface-muted,#EAF1FB)] px-2 py-0.5 rounded text-[var(--color-primary,#165DFF)] font-medium">更改</div>
+                  <div className="text-[11px] bg-[var(--color-surface-muted,#EAF1FB)] px-2 py-0.5 rounded text-[var(--color-primary,#165DFF)] font-medium">{t('agents.mobile.editor.change')}</div>
                 </div>
                 <div>
                   <div className="flex justify-between text-[11px] font-medium mb-2">
-                    <span className="text-[var(--color-text-secondary,#5B6B88)]">温度 (Temperature)</span>
+                    <span className="text-[var(--color-text-secondary,#5B6B88)]">{t('agents.mobile.editor.temperature')}</span>
                     <span className="text-[var(--color-primary,#165DFF)] bg-[var(--color-primary-subtle,#E8F0FF)] px-1.5 rounded">{temperature}</span>
                   </div>
                   <input 
@@ -649,8 +652,8 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
                     className="w-full accent-blue-500 cursor-pointer"
                   />
                   <div className="flex justify-between text-[10px] text-[var(--color-text-secondary,#5B6B88)] mt-1">
-                    <span>确定性、严谨</span>
-                    <span>创造性、发散</span>
+                    <span>{t('agents.mobile.editor.temperatureLow')}</span>
+                    <span>{t('agents.mobile.editor.temperatureHigh')}</span>
                   </div>
                 </div>
               </div>
@@ -658,15 +661,15 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
 
             {/* Memory & Context */}
             <AccordionSection 
-              title="记忆与上下文" 
+              title={t('agents.mobile.editor.sectionMemory')} 
               icon={<span className="text-[var(--color-primary,#165DFF)]"><Database size={13} /></span>}
               defaultExpanded={true}
             >
               <div className="bg-transparent">
                 <div className="p-4 flex items-center justify-between hover:bg-[var(--color-surface-muted,#EAF1FB)] transition-colors">
                   <div>
-                    <div className="text-[13px] font-medium text-[var(--color-text-primary,#0A1B3D)] mb-0.5">连续性长记忆</div>
-                    <div className="text-[11px] text-[var(--color-text-secondary,#5B6B88)] max-w-[280px] leading-relaxed">自动提取并持久化用户习惯、偏好和事实经验。</div>
+                    <div className="text-[13px] font-medium text-[var(--color-text-primary,#0A1B3D)] mb-0.5">{t('agents.mobile.editor.longMemory')}</div>
+                    <div className="text-[11px] text-[var(--color-text-secondary,#5B6B88)] max-w-[280px] leading-relaxed">{t('agents.mobile.editor.longMemoryDesc')}</div>
                   </div>
                   <button 
                     onClick={() => setMemoryEnabled(!memoryEnabled)}
@@ -692,11 +695,11 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
                     >
                       <div className="p-4 flex flex-col gap-2">
                         <div className="flex items-center justify-between">
-                          <span className="text-[12px] text-[var(--color-text-secondary,#5B6B88)]">记忆变量提取</span>
-                          <span className="text-[10px] text-[var(--color-primary,#165DFF)] bg-[var(--color-primary-subtle,#E8F0FF)] px-2 py-1 rounded cursor-pointer hover:bg-[var(--color-primary-subtle,#E8F0FF)] transition-colors">查看数据库</span>
+                          <span className="text-[12px] text-[var(--color-text-secondary,#5B6B88)]">{t('agents.mobile.editor.memoryExtraction')}</span>
+                          <span className="text-[10px] text-[var(--color-primary,#165DFF)] bg-[var(--color-primary-subtle,#E8F0FF)] px-2 py-1 rounded cursor-pointer hover:bg-[var(--color-primary-subtle,#E8F0FF)] transition-colors">{t('agents.mobile.editor.viewDatabase')}</span>
                         </div>
                         <div className="text-[11px] text-[var(--color-text-secondary,#5B6B88)] leading-relaxed bg-[var(--color-primary-subtle,#E8F0FF)] p-2 rounded">
-                          <span className="text-[var(--color-primary,#165DFF)] mr-1">TIPS:</span> 启用后，智能体将使用专属向量空间存储相关话题和碎片知识，减少上下文窗口浪费。
+                          <span className="text-[var(--color-primary,#165DFF)] mr-1">TIPS:</span> {t('agents.mobile.editor.memoryTips')}
                         </div>
                       </div>
                     </motion.div>
@@ -708,28 +711,28 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
             {/* Capabilities Expansion -> Separate Blocks */}
             
             <CapabilityBlock
-              title="发音人配置"
+              title={t('agents.mobile.editor.sectionVoice')}
               icon={<Mic size={14} />}
               iconColorClass="text-[var(--color-warning,#FF7D00)]"
               onEdit={() => setIsVoiceModalOpen(true)}
               items={selectedVoicesData.map(v => ({ id: v.id, name: v.name, desc: v.description }))}
               onRemove={id => setSelectedVoiceIds(prev => prev.filter(x => x !== id))}
-              emptyText="暂未配置发音人，智能体将无法使用语音交互。"
+              emptyText={t('agents.mobile.editor.voiceEmpty')}
             />
 
             <CapabilityBlock
-              title="关联知识库"
+              title={t('agents.mobile.editor.sectionKnowledge')}
               icon={<Database size={14} />}
               iconColorClass="text-[var(--color-primary,#165DFF)]"
               onEdit={() => setIsKnowledgeModalOpen(true)}
               items={selectedKbsData.map(k => ({ id: k.id, name: k.name, desc: k.description }))}
               onRemove={id => setSelectedKnowledgeIds(prev => prev.filter(x => x !== id))}
-              emptyText="暂无私有数据挂载。配置知识库可提供垂直领域经验。"
+              emptyText={t('agents.mobile.editor.knowledgeEmpty')}
             />
 
             {/* Extended Capabilities: Plugins & Skills */}
             <AccordionSection
-              title="扩展能力 (Plugins & Skills)"
+              title={t('agents.mobile.editor.sectionExtensions')}
               icon={<span className="text-[var(--color-success,#00B42A)]"><Wrench size={13} /></span>}
               defaultExpanded={false}
               extra={
@@ -745,13 +748,13 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
                   <div className="flex items-center justify-between px-4 pt-4 pb-2">
                     <div className="flex items-center gap-2">
                       <Wrench size={12} className="text-[var(--color-icon-success,#00B42A)]" />
-                      <span className="text-[12px] font-medium text-[var(--color-text-primary,#0A1B3D)]">工具库与 MCP</span>
+                      <span className="text-[12px] font-medium text-[var(--color-text-primary,#0A1B3D)]">{t('agents.mobile.editor.toolsAndMcp')}</span>
                     </div>
                     <button 
                       onClick={(e) => { e.stopPropagation(); setIsToolsModalOpen(true); }}
                       className="text-[10px] font-medium bg-[var(--color-surface-strong,#DCE8F9)] hover:bg-[var(--color-surface-strong,#DCE8F9)] text-[var(--color-text-primary,#0A1B3D)] px-2 py-0.5 rounded transition-colors"
                     >
-                      + 添加
+                      {t('agents.mobile.editor.addCapability')}
                     </button>
                   </div>
                   {selectedToolsData.length > 0 ? (
@@ -778,7 +781,7 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
                             </div>
                             <button 
                               onClick={() => setSelectedToolIds(prev => prev.filter(x => x !== item.id))}
-                              title="移除"
+                              title={t('agents.mobile.editor.remove')}
                               className="text-[var(--color-text-secondary,#5B6B88)] hover:text-[var(--color-danger,#F53F3F)] opacity-0 group-hover/item:opacity-100 transition-opacity p-1 rounded hover:bg-[var(--color-surface-muted,#EAF1FB)]"
                             >
                               <X size={14} />
@@ -789,7 +792,7 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
                     </div>
                   ) : (
                     <div className="text-[11px] text-[var(--color-text-secondary,#5B6B88)] text-center py-3 px-4 mx-2 mb-3 bg-[var(--color-input-bg,#EAF1FB)] rounded-lg">
-                      未启用外部交互能力
+                      {t('agents.mobile.editor.noTools')}
                     </div>
                   )}
                 </div>
@@ -805,7 +808,7 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
                       onClick={(e) => { e.stopPropagation(); setIsSkillsModalOpen(true); }}
                       className="text-[10px] font-medium bg-[var(--color-surface-strong,#DCE8F9)] hover:bg-[var(--color-surface-strong,#DCE8F9)] text-[var(--color-text-primary,#0A1B3D)] px-2 py-0.5 rounded transition-colors"
                     >
-                      + 添加
+                      {t('agents.mobile.editor.addCapability')}
                     </button>
                   </div>
                   {selectedSkillsData.length > 0 ? (
@@ -832,7 +835,7 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
                             </div>
                             <button 
                               onClick={() => setSelectedSkillIds(prev => prev.filter(x => x !== item.id))}
-                              title="移除"
+                              title={t('agents.mobile.editor.remove')}
                               className="text-[var(--color-text-secondary,#5B6B88)] hover:text-[var(--color-danger,#F53F3F)] opacity-0 group-hover/item:opacity-100 transition-opacity p-1 rounded hover:bg-[var(--color-surface-muted,#EAF1FB)]"
                             >
                               <X size={14} />
@@ -843,7 +846,7 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
                     </div>
                   ) : (
                     <div className="text-[11px] text-[var(--color-text-secondary,#5B6B88)] text-center py-3 px-4 mx-2 mb-3 bg-[var(--color-input-bg,#EAF1FB)] rounded-lg">
-                      未配置高级心智流或预设技能
+                      {t('agents.mobile.editor.noSkills')}
                     </div>
                   )}
                 </div>
@@ -853,15 +856,15 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
 
             {/* Advanced Settings */}
             <AccordionSection 
-              title="高级配置" 
+              title={t('agents.mobile.editor.sectionAdvanced')} 
               icon={<span className="text-[var(--color-text-secondary,#5B6B88)]"><AlertCircle size={13} /></span>}
               defaultExpanded={false}
             >
               <div className="bg-transparent">
                 <div className="p-4 flex items-center justify-between hover:bg-[var(--color-surface-muted,#EAF1FB)] transition-colors">
                   <div>
-                    <div className="text-[13px] font-medium text-[var(--color-text-primary,#0A1B3D)] mb-0.5">严格 JSON 输出</div>
-                    <div className="text-[11px] text-[var(--color-text-secondary,#5B6B88)] max-w-[200px]">强制化模型回复格式。</div>
+                    <div className="text-[13px] font-medium text-[var(--color-text-primary,#0A1B3D)] mb-0.5">{t('agents.mobile.editor.strictJson')}</div>
+                    <div className="text-[11px] text-[var(--color-text-secondary,#5B6B88)] max-w-[200px]">{t('agents.mobile.editor.strictJsonDesc')}</div>
                   </div>
                   <button 
                     onClick={() => setJsonMode(!jsonMode)}
@@ -881,22 +884,22 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
 
             {/* Conversation Experience */}
             <AccordionSection 
-              title="对话体验配置" 
+              title={t('agents.mobile.editor.sectionExperience')} 
               icon={<span className="text-[var(--color-primary,#165DFF)]"><MessageSquare size={13} /></span>}
               defaultExpanded={true}
             >
               <div className="p-4 space-y-4 bg-transparent">
                 <div>
-                  <label className="block text-[11px] font-medium text-[var(--color-text-secondary,#5B6B88)] mb-1.5">开场白 (Welcome Message)</label>
+                  <label className="block text-[11px] font-medium text-[var(--color-text-secondary,#5B6B88)] mb-1.5">{t('agents.mobile.editor.welcomeLabel')}</label>
                   <textarea 
                     value={welcomeMessage}
                     onChange={e => setWelcomeMessage(e.target.value)}
                     className="w-full bg-[var(--color-input-bg,#EAF1FB)] rounded-lg p-2.5 text-[12px] text-[var(--color-text-primary,#0A1B3D)] outline-none resize-none h-20 transition-all custom-scrollbar"
-                    placeholder="请输入智能体初次见面的自我介绍..."
+                    placeholder={t('agents.mobile.editor.welcomePlaceholder')}
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-[var(--color-text-secondary,#5B6B88)] mb-1.5">预设快捷提问 (Starter Prompts)</label>
+                  <label className="block text-[11px] font-medium text-[var(--color-text-secondary,#5B6B88)] mb-1.5">{t('agents.mobile.editor.starterPromptsLabel')}</label>
                   <div className="space-y-1.5">
                     {suggestedPrompts.map((p, i) => (
                       <div key={i} className="flex gap-1.5">
@@ -908,7 +911,7 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
                             setSuggestedPrompts(newP);
                           }}
                           className="flex-1 bg-[var(--color-input-bg,#EAF1FB)] rounded-md px-2.5 py-1.5 text-[12px] text-[var(--color-text-primary,#0A1B3D)] outline-none transition-all h-8"
-                          placeholder="例如：如何使用这个功能？"
+                          placeholder={t('agents.mobile.editor.starterPromptPlaceholder')}
                         />
                         <button 
                           onClick={() => setSuggestedPrompts(prev => prev.filter((_, idx) => idx !== i))}
@@ -922,7 +925,7 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
                       onClick={() => setSuggestedPrompts(prev => [...prev, ''])}
                       className="w-full py-1.5 rounded-md text-[11px] text-[var(--color-text-secondary,#5B6B88)] hover:text-[var(--color-text-primary,#0A1B3D)] transition-all bg-[var(--color-input-bg,#EAF1FB)]/50 hover:bg-[var(--color-input-bg,#EAF1FB)]"
                     >
-                      + 添加一条快捷问题
+                      {t('agents.mobile.editor.addStarterPrompt')}
                     </button>
                   </div>
                 </div>
@@ -937,30 +940,30 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
           {/* Test Chat Header */}
           <div className="h-14 flex items-center justify-between px-5 shrink-0 bg-[var(--color-surface-color,#FFFFFF)]">
             <div className="flex items-center gap-3">
-              <span className="text-[15px] font-medium text-[var(--color-text-primary,#0A1B3D)] flex items-center gap-2"><PlayCircle size={16} className="text-[var(--color-icon-success,#00B42A)]"/>预览与调试</span>
+              <span className="text-[15px] font-medium text-[var(--color-text-primary,#0A1B3D)] flex items-center gap-2"><PlayCircle size={16} className="text-[var(--color-icon-success,#00B42A)]"/>{t('agents.mobile.editor.previewDebug')}</span>
               {isTyping && (
                 <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[var(--color-success-bg,#E8FFEF)] text-[var(--color-success,#00B42A)] text-[11px]">
                   <span className="relative flex h-1.5 w-1.5">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--color-success,#00B42A)] opacity-75"></span>
                     <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-[var(--color-success,#00B42A)]"></span>
                   </span>
-                  思考中
+                  {t('agents.mobile.editor.thinking')}
                 </span>
               )}
             </div>
             <div className="flex items-center gap-4">
               <label className="flex items-center gap-1.5 text-xs text-[var(--color-text-secondary,#5B6B88)] cursor-pointer hover:text-[var(--color-text-primary,#0A1B3D)]">
                 <input type="checkbox" checked={debugMode} onChange={e => setDebugMode(e.target.checked)} className="accent-blue-500 w-3 h-3" />
-                显示思考过程
+                {t('agents.mobile.editor.showThinking')}
               </label>
               <div className="w-px h-3 bg-[var(--color-surface-strong,#DCE8F9)]"></div>
               <button 
                 onClick={handleRestartTest}
                 className="text-[var(--color-text-secondary,#5B6B88)] hover:text-[var(--color-danger,#F53F3F)] transition-colors flex items-center gap-1.5 text-xs font-medium"
-                title="清空记录并重置"
+                title={t('agents.mobile.editor.clearReset')}
               >
                 <Trash2 size={14} />
-                清空
+                {t('agents.mobile.editor.clear')}
               </button>
             </div>
           </div>
@@ -970,7 +973,7 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
             {testMessages.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-[var(--color-text-secondary,#5B6B88)] space-y-4">
                 <Bot size={48} className="text-[var(--color-icon-default,#5B6B88)] opacity-50" />
-                <p className="text-sm">对话已清空，发送消息开始测试</p>
+                <p className="text-sm">{t('agents.mobile.editor.cleared')}</p>
               </div>
             ) : (
               <AnimatePresence initial={false}>
@@ -989,7 +992,7 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
                     <div className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'} max-w-[80%]`}>
                       <div className="flex items-center gap-2 mb-1.5 px-1">
                         <span className="text-[12px] font-medium text-[var(--color-text-secondary,#5B6B88)]">
-                          {msg.role === 'user' ? '你' : name}
+                          {msg.role === 'user' ? t('agents.mobile.editor.you') : name}
                         </span>
                         <span className="text-[11px] text-[var(--color-text-secondary,#5B6B88)]">{msg.time}</span>
                       </div>
@@ -1009,7 +1012,7 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
                             <button 
                               onClick={() => handleCopy(msg.id, msg.content)}
                               className="p-1.5 rounded-md text-[var(--color-text-secondary,#5B6B88)] hover:text-[var(--color-text-primary,#0A1B3D)] hover:bg-[var(--color-surface-strong,#DCE8F9)] transition-colors"
-                              title="复制"
+                              title={t('agents.mobile.editor.copy')}
                             >
                               {copiedId === msg.id ? <Check size={14} className="text-[var(--color-icon-success,#00B42A)]" /> : <Copy size={14} />}
                             </button>
@@ -1070,7 +1073,7 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
               onSend={handleTestSend}
               isTyping={isTyping}
               onStop={() => setIsTyping(false)}
-              placeholder="发送测试消息..."
+              placeholder={t('agents.mobile.editor.testPlaceholder')}
               defaultHeight={110}
               resizable={false}
               showAdvancedActions
@@ -1109,7 +1112,7 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
              }
            }
            setIsEditModalOpen(false);
-           toast('基础信息已更新', 'success');
+           toast(t('agents.mobile.editor.basicsUpdated'), 'success');
         }}
       />
       <SelectVoiceModal
@@ -1120,7 +1123,7 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
         onSave={(ids, items) => {
           setSelectedVoiceIds(ids);
           setVoiceSnapshots((prev) => mergeCapabilitySnapshots(prev, ids, items));
-          toast(`配置成功：已关联 ${ids.length} 个发音人`, 'success');
+          toast(t('agents.mobile.editor.voiceLinked', { count: String(ids.length) }), 'success');
         }}
       />
       <SelectModelPopover
@@ -1132,7 +1135,7 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
         loading={modelsLoading}
         onSave={(modelId) => {
           setModel(modelId);
-          toast(`已切换模型引擎`, 'success');
+          toast(t('agents.mobile.editor.modelSwitched'), 'success');
         }}
       />
       <SelectKnowledgeModal
@@ -1142,7 +1145,7 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
         onSave={(ids, items) => {
           setSelectedKnowledgeIds(ids);
           setKbSnapshots((prev) => mergeCapabilitySnapshots(prev, ids, items));
-          toast(`已挂载 ${ids.length} 个知识库`, 'success');
+          toast(t('agents.mobile.editor.knowledgeLinked', { count: String(ids.length) }), 'success');
         }}
       />
       <SelectToolsModal
@@ -1152,7 +1155,7 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
         onSave={(ids, items) => {
           setSelectedToolIds(ids);
           setToolSnapshots((prev) => mergeCapabilitySnapshots(prev, ids, items));
-          toast(`已启用 ${ids.length} 个环境与 MCP 能力`, 'success');
+          toast(t('agents.mobile.editor.toolsEnabled', { count: String(ids.length) }), 'success');
         }}
       />
       <SelectSkillsModal
@@ -1162,7 +1165,7 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, initia
         onSave={(ids, items) => {
           setSelectedSkillIds(ids);
           setSkillSnapshots((prev) => mergeCapabilitySnapshots(prev, ids, items));
-          toast(`已注入 ${ids.length} 项高级心智流`, 'success');
+          toast(t('agents.mobile.editor.skillsInjected', { count: String(ids.length) }), 'success');
         }}
       />
     </motion.div>

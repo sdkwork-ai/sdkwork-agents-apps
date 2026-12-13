@@ -32,6 +32,7 @@ import {
 import { CanvasNode } from '../types';
 import { cn } from '@sdkwork/agents-pc-commons';
 import { CanvasService } from '../services/CanvasService';
+import { t, tCanvasColor } from '../i18n';
 
 import { useFlowCard } from '../hooks/useFlowCard';
 import { ImageGenNodeBody } from './ImageGenNodeBody';
@@ -208,7 +209,7 @@ export const FlowCard: React.FC<FlowCardProps> = ({
         <div
           onMouseDown={(e) => { e.stopPropagation(); onPortMouseDown(node.id, 'input', e); }}
           className="absolute -left-2 top-1/2 -translate-y-1/2 w-4 h-8 flex items-center justify-center cursor-crosshair z-50 group/port pointer-events-auto"
-          title="输入端口"
+          title={t('agents.canvas.flowCard.inputPort')}
         >
           <div className={cn(
             "port-dot w-2 h-4 rounded-full transition-all duration-150",
@@ -224,7 +225,7 @@ export const FlowCard: React.FC<FlowCardProps> = ({
         <div
           onMouseDown={(e) => { e.stopPropagation(); onPortMouseDown(node.id, 'output', e); }}
           className="absolute -right-2 top-1/2 -translate-y-1/2 w-4 h-8 flex items-center justify-center cursor-crosshair z-50 group/port pointer-events-auto"
-          title="输出端口"
+          title={t('agents.canvas.flowCard.outputPort')}
         >
           <div className="port-dot w-2 h-4 rounded-full bg-zinc-600 group-hover/port:bg-[#4080FF] group-hover/port:scale-y-125 transition-all" />
         </div>
@@ -249,7 +250,7 @@ export const FlowCard: React.FC<FlowCardProps> = ({
                 "text-[11px] font-bold bg-transparent focus:ring-0 focus:outline-none p-0 w-full select-text cursor-text no-drag",
                 stickyColorConfig?.headerText
               )}
-              placeholder="便签标题"
+              placeholder={t('agents.canvas.flowCard.stickyTitlePlaceholder')}
             />
           </div>
           <div className="flex items-center gap-1.5 no-drag shrink-0">
@@ -268,7 +269,7 @@ export const FlowCard: React.FC<FlowCardProps> = ({
                     col === 'orange' ? "bg-orange-300" : "bg-purple-300",
                     node.color === col ? "ring-1 ring-black/50 scale-110" : ""
                   )}
-                  title={`设为${col === 'yellow' ? '黄色' : col === 'pink' ? '粉色' : col === 'cyan' ? '蓝色' : col === 'emerald' ? '绿色' : col === 'orange' ? '橙色' : '紫色'}`}
+                  title={t('agents.canvas.flowCard.setColor', { color: tCanvasColor(col) })}
                 />
               ))}
             </div>
@@ -276,7 +277,7 @@ export const FlowCard: React.FC<FlowCardProps> = ({
             <button
               onClick={(e) => { e.stopPropagation(); onUpdate(node.id, { isCollapsed: !node.isCollapsed }) }}
               className="p-1 hover:bg-black/5 rounded-md text-zinc-600 hover:text-zinc-900 transition-colors"
-              title={node.isCollapsed ? "展开" : "折叠"}
+              title={node.isCollapsed ? t('agents.canvas.flowCard.expand') : t('agents.canvas.flowCard.collapse')}
             >
               {node.isCollapsed ? <Maximize2 size={11} /> : <Minimize2 size={11} />}
             </button>
@@ -295,12 +296,12 @@ export const FlowCard: React.FC<FlowCardProps> = ({
             {node.type === 'text' ? <FileText size={12} className={cn("transition-colors duration-150", isSelected ? "text-[#4080FF]" : "text-zinc-500")} /> :
             node.type === 'image-gen' ? <Image size={12} className={cn("transition-colors duration-150", isSelected ? "text-[#4080FF]" : "text-zinc-500")} /> :
             <Video size={12} className={cn("transition-colors duration-150", isSelected ? "text-[#4080FF]" : "text-zinc-500")} />}
-            <span className={cn("text-xs font-medium transition-colors duration-150", isSelected ? "text-[#4080FF]" : "text-zinc-300")}>{node.title || 'Node'}</span>
+            <span className={cn("text-xs font-medium transition-colors duration-150", isSelected ? "text-[#4080FF]" : "text-zinc-300")}>{node.title || t('agents.canvas.flowCard.defaultTitle')}</span>
           </div>
           <button
             onClick={(e) => { e.stopPropagation(); onUpdate(node.id, { isCollapsed: !node.isCollapsed }) }}
             className="p-1 hover:bg-white/10 rounded-md text-zinc-500 hover:text-zinc-300 transition-colors no-drag"
-            title={node.isCollapsed ? "展开节点" : "折叠节点"}
+            title={node.isCollapsed ? t('agents.canvas.flowCard.expandNode') : t('agents.canvas.flowCard.collapseNode')}
           >
             {node.isCollapsed ? <Maximize2 size={12} /> : <Minimize2 size={12} />}
           </button>
@@ -358,7 +359,7 @@ export const FlowCard: React.FC<FlowCardProps> = ({
               <textarea
                 value={node.content || ''}
                 onChange={(e) => onUpdate(node.id, { content: e.target.value })}
-                placeholder="在此输入便签内容 / 流程标注..."
+                placeholder={t('agents.canvas.flowCard.stickyPlaceholder')}
                 className="w-full h-full min-h-[120px] bg-transparent resize-none focus:ring-0 focus:outline-none text-[11px] font-medium leading-relaxed text-zinc-800 placeholder-zinc-500/50 select-text cursor-text no-drag scrollbar-thin"
               />
             </div>
@@ -374,7 +375,7 @@ export const FlowCard: React.FC<FlowCardProps> = ({
             onResizeStart(e, 'both');
           }}
           className="absolute bottom-1 right-1 w-4 h-4 cursor-se-resize z-50 flex items-end justify-end p-0.5 group/resize active:scale-95 transition-transform"
-          title="拖拽调整节点大小"
+          title={t('agents.canvas.flowCard.resizeNode')}
         >
           <svg width="8" height="8" viewBox="0 0 8 8" className={cn("transition-colors", isSticky ? "text-black/30 group-hover/resize:text-black/70" : "text-zinc-500 group-hover/resize:text-[#4080FF]" )}>
             <line x1="6" y1="0" x2="0" y2="6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
@@ -397,7 +398,7 @@ export const FlowCard: React.FC<FlowCardProps> = ({
               "absolute -top-1.5 -left-1.5 w-3 h-3 rounded-full cursor-grab active:cursor-grabbing z-50 hover:scale-125 transition-transform duration-100",
               isSelected ? "bg-[#4080FF] ring-2 ring-[#4080FF]/30" : "bg-zinc-400 hover:bg-[#4080FF]"
             )}
-            title="按住拖拽移动节点"
+            title={t('agents.canvas.flowCard.dragMove')}
           />
 
           {/* Top-Right: Drag Handle */}
@@ -411,7 +412,7 @@ export const FlowCard: React.FC<FlowCardProps> = ({
               "absolute -top-1.5 -right-1.5 w-3 h-3 rounded-full cursor-grab active:cursor-grabbing z-50 hover:scale-125 transition-transform duration-100",
               isSelected ? "bg-[#4080FF] ring-2 ring-[#4080FF]/30" : "bg-zinc-400 hover:bg-[#4080FF]"
             )}
-            title="按住拖拽移动节点"
+            title={t('agents.canvas.flowCard.dragMove')}
           />
 
           {/* Bottom-Left: Drag Handle */}
@@ -425,7 +426,7 @@ export const FlowCard: React.FC<FlowCardProps> = ({
               "absolute -bottom-1.5 -left-1.5 w-3 h-3 rounded-full cursor-grab active:cursor-grabbing z-50 hover:scale-125 transition-transform duration-100",
               isSelected ? "bg-[#4080FF] ring-2 ring-[#4080FF]/30" : "bg-zinc-400 hover:bg-[#4080FF]"
             )}
-            title="按住拖拽移动节点"
+            title={t('agents.canvas.flowCard.dragMove')}
           />
 
           {/* Right Border Resize Handle Zone */}
@@ -437,7 +438,7 @@ export const FlowCard: React.FC<FlowCardProps> = ({
                 onResizeStart(e, 'w');
               }}
               className="absolute -right-1 top-2 bottom-2 w-2.5 cursor-ew-resize z-40 group/r-border flex items-center justify-center"
-              title="左右拖拽调整宽度并按比例缩放"
+              title={t('agents.canvas.flowCard.resizeWidth')}
             >
               <div className="w-1 h-1/3 rounded-full bg-[#4080FF]/0 group-hover/r-border:bg-[#4080FF]/50 group-active/r-border:bg-[#4080FF] transition-colors" />
             </div>
@@ -452,7 +453,7 @@ export const FlowCard: React.FC<FlowCardProps> = ({
                 onResizeStart(e, 'h');
               }}
               className="absolute -bottom-1 left-2 right-2 h-2.5 cursor-ns-resize z-40 group/b-border flex items-center justify-center"
-              title="上下拖拽调整高度并按比例缩放"
+              title={t('agents.canvas.flowCard.resizeHeight')}
             >
               <div className="h-1 w-1/3 rounded-full bg-[#4080FF]/0 group-hover/b-border:bg-[#4080FF]/50 group-active/b-border:bg-[#4080FF] transition-colors" />
             </div>
@@ -470,7 +471,7 @@ export const FlowCard: React.FC<FlowCardProps> = ({
                 "absolute -bottom-1.5 -right-1.5 w-3.5 h-3.5 rounded-full cursor-se-resize z-50 hover:scale-125 transition-transform duration-100 flex items-center justify-center",
                 isSelected ? "bg-[#4080FF] ring-2 ring-[#4080FF]/30 animate-pulse" : "bg-zinc-400 hover:bg-[#4080FF]"
               )}
-              title="拖拽调整节点大小"
+              title={t('agents.canvas.flowCard.resizeNode')}
             >
               <div className="w-1.5 h-1.5 rounded-full bg-zinc-950 opacity-60" />
             </div>

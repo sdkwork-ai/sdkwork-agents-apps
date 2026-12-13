@@ -35,7 +35,7 @@
 
 .dark .sdkwork-agents-console .sdkwork-agents-console-nav {
   border-bottom-color: transparent;
-  background: #1e1e1e;
+  background: #1B1B1E;
 }
 
 .sdkwork-agents-console .sdkwork-agents-console-nav-item {
@@ -75,7 +75,7 @@
 .dark .sdkwork-agents-console .sdkwork-agents-console-nav-item.is-active {
   background: rgba(255, 255, 255, 0.06);
   color: #fafafa;
-  border-bottom: 2px solid var(--ag-color-primary, #165DFF);
+  border-bottom: 2px solid var(--ag-color-primary, #4080FF);
 }
 
 .sdkwork-agents-console ::-webkit-scrollbar {
@@ -97,7 +97,7 @@
 }
 
 .dark .sdkwork-agents-console ::-webkit-scrollbar-thumb {
-  background-color: #333;
+  background-color: #26262A;
 }
 
 .dark .sdkwork-agents-console ::-webkit-scrollbar-thumb:hover {
@@ -112,5 +112,5 @@
 
 .dark .sdkwork-agents-console,
 .dark .sdkwork-agents-console * {
-  scrollbar-color: #333 transparent;
+  scrollbar-color: #26262A transparent;
 }

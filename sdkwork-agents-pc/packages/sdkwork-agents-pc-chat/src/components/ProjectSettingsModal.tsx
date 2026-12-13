@@ -134,7 +134,7 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
       >
         <header className="flex min-h-16 items-center justify-between px-5">
           <div className="flex min-w-0 items-center gap-3">
-            <FolderCog size={20} className="shrink-0 text-zinc-400" />
+            <FolderCog size={20} className="shrink-0 text-zinc-400 dark:text-[#8A8E96]" />
             <h2 id="project-settings-title" className="truncate text-base font-semibold text-white">
               {t('projectSettings')}
             </h2>
@@ -143,7 +143,7 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
             type="button"
             onClick={onClose}
             disabled={busy}
-            className="grid size-9 place-items-center rounded-md text-zinc-400 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-40"
+            className="grid size-9 place-items-center rounded-md text-zinc-400 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-40 dark:text-[#8A8E96]"
             aria-label={t('close')}
             title={t('close')}
           >
@@ -154,7 +154,7 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
         <div className="flex-1 overflow-y-auto px-5 py-5">
           {loading ? (
             <div className="grid min-h-64 place-items-center" aria-label={t('loading')}>
-              <Loader2 size={24} className="animate-spin text-zinc-400" />
+              <Loader2 size={24} className="animate-spin text-zinc-400 dark:text-[#8A8E96]" />
             </div>
           ) : (
             <div className="space-y-5">

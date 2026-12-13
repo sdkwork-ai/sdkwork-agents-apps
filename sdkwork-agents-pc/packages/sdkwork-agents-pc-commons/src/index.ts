@@ -48,3 +48,12 @@ export { ToastContainer, toast } from "./components/Toast";
 export { ImageLightbox } from "./components/creative/ImageLightbox";
 export { VideoLightbox } from "./components/creative/VideoLightbox";
 export { ThemeProvider, useTheme } from "./theme/ThemeContext";
+export {
+  getAgentsPcI18nLocale,
+  resolveAgentsPcI18nLocale,
+  translateAgentsPcText,
+} from "./i18n/runtime";
+export type {
+  AgentsPcI18nLocale,
+  AgentsPcMessageTable,
+} from "./i18n/runtime";

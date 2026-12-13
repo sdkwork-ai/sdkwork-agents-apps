@@ -1,6 +1,14 @@
 @import "tailwindcss";
 @source "../../../../sdkwork-iam/apps/sdkwork-iam-pc/packages/sdkwork-auth-pc-react/src";
 @source "../../../../sdkwork-ui/sdkwork-ui-pc-react/src";
+/* The Token Plan page renders the shared membership catalog, whose cards,
+   audience switch, plan buttons, and team/angel/board surfaces are authored in
+   `sdkwork-membership-pc-subscription`. Tailwind only emits utilities for
+   sources it can see, and that package lives outside this app root, so without
+   this entry the shared surface renders with missing colors/borders/dark
+   variants — including buttons whose background rule never reaches the page. */
+@source "../../../../sdkwork-membership/apps/sdkwork-membership-pc/packages/sdkwork-membership-pc-subscription/src";
+@source "../../../../sdkwork-membership/apps/sdkwork-membership-pc/packages/sdkwork-membership-pc-membership/src";
 @source "../packages/sdkwork-agents-pc-agents/src";
 @source "../packages/sdkwork-agents-pc-assets/src";
 @source "../packages/sdkwork-agents-pc-canvas/src";
@@ -57,6 +65,13 @@
   --ag-color-success: #00b42a;
   --ag-color-warning: #ff7d00;
   --ag-color-danger: #f53f3f;
+  /* Status surfaces. Every status role carries a soft fill so a badge, alert,
+     or toast can be painted without inventing a raw hex at the call site. The
+     values mirror the H5 token set one-for-one (`apps/sdkwork-agents-h5`). */
+  --ag-color-success-bg: #e8ffef;
+  --ag-color-warning-bg: #fff5e6;
+  --ag-color-warning-text: #a34f00;
+  --ag-color-danger-bg: #fff1f0;
   --ag-color-scrim: rgb(10 27 61 / 45%);
   --ag-color-border: transparent;
 
@@ -68,6 +83,9 @@
   --ag-color-icon-on-primary: #ffffff;
   --ag-color-icon-on-rail: #c9d6ea;
   --ag-color-icon-disabled: #8a97ad;
+  --ag-color-icon-danger: #f53f3f;
+  --ag-color-icon-success: #00b42a;
+  --ag-color-icon-warning: #ff7d00;
 
   /* shape */
   --ag-border-width: 0px;
@@ -96,6 +114,39 @@
   --sdk-color-text-primary: var(--ag-color-text-primary);
   --sdk-color-text-secondary: var(--ag-color-text-secondary);
   --sdk-color-border-default: var(--ag-color-border);
+
+  /* Shared SDKWork primitives (`@sdkwork/ui-pc-react`: buttons, form fields,
+     modals) and the order/membership dialogs composed on them paint from the
+     wider `--sdk-color-*` / `--sdk-radius-*` / `--sdk-shadow-*` family. Those
+     surfaces mount through a portal, so a scoped wrapper cannot reach them:
+     bridging the family here keeps every shared dialog on the same flat
+     `--ag-*` ladder as the workbench. `settings-dialog.css` refines its own
+     scoped block on top of these values. */
+  --sdk-color-brand-primary-hover: var(--ag-color-primary-hover);
+  --sdk-color-brand-primary-soft: var(--ag-color-primary-subtle);
+  --sdk-color-surface-canvas: var(--ag-color-background);
+  --sdk-color-surface-base: var(--ag-color-surface);
+  --sdk-color-surface-panel: var(--ag-color-surface);
+  --sdk-color-surface-panel-muted: var(--ag-color-surface-muted);
+  --sdk-color-surface-elevated: var(--ag-color-surface-strong);
+  --sdk-color-surface-overlay: var(--ag-color-scrim);
+  --sdk-color-text-muted: var(--ag-color-text-tertiary);
+  --sdk-color-text-inverse: var(--ag-color-primary-on);
+  --sdk-color-border-subtle: color-mix(in srgb, var(--ag-color-text-primary) 6%, transparent);
+  --sdk-color-border-strong: color-mix(in srgb, var(--ag-color-text-primary) 16%, transparent);
+  --sdk-color-border-focus: var(--ag-color-primary);
+  --sdk-color-state-success: var(--ag-color-success);
+  --sdk-color-state-warning: var(--ag-color-warning);
+  --sdk-color-state-danger: var(--ag-color-danger);
+  --sdk-radius-control: var(--ag-radius-sm);
+  --sdk-radius-field: var(--ag-radius-sm);
+  --sdk-radius-panel: var(--ag-radius-lg);
+  /* Elevation is a neutral tonal step, never a shadow
+     (`THEME_DARKMODE_SPEC.md` section 2, flat `tech-blue-flat` theme). */
+  --sdk-shadow-soft: none;
+  --sdk-shadow-sm: none;
+  --sdk-shadow-md: none;
+  --sdk-shadow-lg: none;
 }
 
 /* Dark scheme: a complete token set, not an inversion filter
@@ -129,6 +180,10 @@
   --ag-color-success: #23c343;
   --ag-color-warning: #ff9a2e;
   --ag-color-danger: #ff7875;
+  --ag-color-success-bg: #0f2f1b;
+  --ag-color-warning-bg: #3a2a12;
+  --ag-color-warning-text: #ffb066;
+  --ag-color-danger-bg: #3a1515;
   --ag-color-scrim: rgb(0 0 0 / 60%);
   --ag-color-border: transparent;
 
@@ -138,8 +193,69 @@
   --ag-color-icon-on-primary: #ffffff;
   --ag-color-icon-on-rail: #c9d6ea;
   --ag-color-icon-disabled: #8a8e96;
+  --ag-color-icon-danger: #ff7875;
+  --ag-color-icon-success: #23c343;
+  --ag-color-icon-warning: #ff9a2e;
 
   --ag-focus-outline-color: #4080ff;
+}
+
+/* Pre-paint fallback for a dark platform appearance.
+ *
+ * The boot resolver in `index.html` normally writes the mode marker before the
+ * first frame, and the provider keeps it in sync afterwards. When that script
+ * cannot run (a host that rewrites the document, a blocked inline script, or a
+ * shell that ships its own HTML) the token block above is never selected and a
+ * dark-OS user would get the light canvas — the exact "dark mode is still
+ * white" failure. This block resolves `system` from the OS in CSS, the same
+ * way the H5 root does for `data-theme="system"`; an explicit choice always
+ * wins because `.light` / `light` markers exclude the selector.
+ *
+ * The token values below MUST stay identical to the `.dark` block above; the
+ * `theme-dark-parity` contract test fails when they drift.
+ */
+@media (prefers-color-scheme: dark) {
+  :root:not(.light):not([data-ag-color-mode="light"]):not([data-sdk-color-mode="light"]) {
+    color-scheme: dark;
+
+    --ag-color-primary: #4080ff;
+    --ag-color-primary-hover: #6aa0ff;
+    --ag-color-primary-pressed: #165dff;
+    --ag-color-primary-subtle: #16305c;
+    --ag-color-primary-on: #ffffff;
+    --ag-color-background: #151517;
+    --ag-color-surface: #1b1b1e;
+    --ag-color-surface-muted: #202024;
+    --ag-color-surface-strong: #26262a;
+    --ag-color-rail: #101012;
+    --ag-color-rail-active: #4080ff;
+    --ag-color-rail-text: #c9d6ea;
+    --ag-color-rail-text-muted: #8a8e96;
+    --ag-color-text-primary: #f2f3f5;
+    --ag-color-text-secondary: #b4b7be;
+    --ag-color-text-tertiary: #8a8e96;
+    --ag-color-success: #23c343;
+    --ag-color-warning: #ff9a2e;
+    --ag-color-danger: #ff7875;
+    --ag-color-success-bg: #0f2f1b;
+    --ag-color-warning-bg: #3a2a12;
+    --ag-color-warning-text: #ffb066;
+    --ag-color-danger-bg: #3a1515;
+    --ag-color-scrim: rgb(0 0 0 / 60%);
+    --ag-color-border: transparent;
+
+    --ag-color-icon-default: #b4b7be;
+    --ag-color-icon-strong: #f2f3f5;
+    --ag-color-icon-active: #4080ff;
+    --ag-color-icon-on-primary: #ffffff;
+    --ag-color-icon-on-rail: #c9d6ea;
+    --ag-color-icon-disabled: #8a8e96;
+    --ag-color-icon-danger: #ff7875;
+    --ag-color-icon-success: #23c343;
+    --ag-color-icon-warning: #ff9a2e;
+
+    --ag-focus-outline-color: #4080ff;
+  }
 }
 
 /* Tailwind v4 mapping: exposes the tokens as `bg-ag-*`, `text-ag-*`,
@@ -165,6 +281,10 @@
   --color-ag-success: var(--ag-color-success);
   --color-ag-warning: var(--ag-color-warning);
   --color-ag-danger: var(--ag-color-danger);
+  --color-ag-success-bg: var(--ag-color-success-bg);
+  --color-ag-warning-bg: var(--ag-color-warning-bg);
+  --color-ag-warning-text: var(--ag-color-warning-text);
+  --color-ag-danger-bg: var(--ag-color-danger-bg);
   --color-ag-scrim: var(--ag-color-scrim);
   --color-ag-line: var(--ag-color-border);
   --color-ag-icon-default: var(--ag-color-icon-default);
@@ -173,6 +293,9 @@
   --color-ag-icon-on-primary: var(--ag-color-icon-on-primary);
   --color-ag-icon-on-rail: var(--ag-color-icon-on-rail);
   --color-ag-icon-disabled: var(--ag-color-icon-disabled);
+  --color-ag-icon-danger: var(--ag-color-icon-danger);
+  --color-ag-icon-success: var(--ag-color-icon-success);
+  --color-ag-icon-warning: var(--ag-color-icon-warning);
   --radius-ag-sm: var(--ag-radius-sm);
   --radius-ag-md: var(--ag-radius-md);
   --radius-ag-lg: var(--ag-radius-lg);
@@ -195,23 +318,17 @@
     background-color: var(--ag-color-text-tertiary);
   }
 
-  .dark ::-webkit-scrollbar-thumb {
-    background-color: #333;
-  }
-  .dark ::-webkit-scrollbar-thumb:hover {
-    background-color: #555;
-  }
-
   * {
     scrollbar-width: thin;
     scrollbar-color: var(--ag-color-surface-strong) transparent;
   }
-  .dark * {
-    scrollbar-color: #333 transparent;
-  }
 
   body {
-    @apply m-0 min-h-screen antialiased text-[#0a1b3d] bg-[#f4f7fc] dark:text-gray-100 dark:bg-[#151517];
+    /* Token-backed: the body background and ink follow the active color mode,
+       so they cannot drift from the `--ag-*` dark ladder. */
+    @apply m-0 min-h-screen antialiased;
+    background-color: var(--ag-color-background);
+    color: var(--ag-color-text-primary);
   }
 
   button,
@@ -342,7 +459,7 @@
   }
 
   .chat-markdown .chat-md-inline-code {
-    @apply rounded-md bg-[#f4f4f4] px-1.5 py-0.5 font-mono text-[0.88em] text-[#c41d7f] dark:bg-[#2a2a2a] dark:text-[#ff85c0];
+    @apply rounded-md bg-[#f4f4f4] px-1.5 py-0.5 font-mono text-[0.88em] text-[#c41d7f] dark:bg-[#202024] dark:text-[#ff85c0];
   }
 
   .chat-markdown .chat-md-link {
@@ -358,7 +475,7 @@
   }
 
   .chat-markdown .chat-md-divider {
-    @apply my-6 h-px bg-[#eaf1fb] dark:bg-[#333]
+    @apply my-6 h-px bg-[#eaf1fb] dark:bg-[#26262a]
   }
 
   .chat-markdown .chat-md-strong {
@@ -382,7 +499,7 @@
   }
 
   .chat-markdown .chat-md-table-head {
-    @apply bg-[#fafafa] dark:bg-[#1f1f1f];
+    @apply bg-[#fafafa] dark:bg-[#202024];
   }
 
   .chat-markdown .chat-md-table-header {

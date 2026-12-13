@@ -1,6 +1,7 @@
 import React from 'react';
 import { CanvasNode } from '../types';
 import { Box, Layers } from 'lucide-react';
+import { t } from '../i18n';
 
 interface CanvasMultiSelectionBoundsProps {
   selectedNodeIds: string[];
@@ -79,7 +80,7 @@ export const CanvasMultiSelectionBounds: React.FC<CanvasMultiSelectionBoundsProp
       >
         <Layers size={11} className="text-[#4080FF] animate-pulse" />
         <span className="text-[10px] font-extrabold tracking-wider text-[#4080FF] uppercase select-none">
-          已选 {selectedNodes.length} 个节点
+          {t('agents.canvas.multiSelection.count', { count: selectedNodes.length })}
         </span>
       </div>
 

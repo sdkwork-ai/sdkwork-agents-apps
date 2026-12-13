@@ -1,5 +1,14 @@
 import type { AgentConfig } from '../services/AgentService';
+import { t } from '../i18n';
 
+/**
+ * Seed configuration of a new agent.
+ *
+ * The two pieces of user-visible copy (`suggestedPrompts`, `welcomeMessage`)
+ * are accessors on purpose: they resolve through the host-projected language
+ * when read, so importing this module never freezes one locale into the draft
+ * a later render shows.
+ */
 export const DEFAULT_AGENT_CONFIG = {
   debugMode: true,
   jsonMode: false,
@@ -7,12 +16,19 @@ export const DEFAULT_AGENT_CONFIG = {
   memoryEnabled: true,
   model: 'gpt-4',
   skillIds: [],
-  suggestedPrompts: ['你能帮我做什么？', '给我讲个笑话'],
+  get suggestedPrompts(): string[] {
+    return [
+      t('agents.editor.defaults.suggestedPrompt.whatCanYouDo'),
+      t('agents.editor.defaults.suggestedPrompt.tellJoke'),
+    ];
+  },
   temperature: 0.7,
   toolIds: [],
   mcpServerKeys: [],
   voiceIds: ['voice-1'],
-  welcomeMessage: '你好！我是你的智能体，我们可以开始测试了。',
+  get welcomeMessage(): string {
+    return t('agents.editor.defaults.welcomeMessage');
+  },
 } satisfies Pick<
   AgentConfig,
   | 'debugMode'

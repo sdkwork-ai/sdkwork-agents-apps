@@ -1,0 +1,22 @@
+/** Voice picker modal (zh-CN). */
+export const agentsPcEditorVoiceZhCn = {
+  "agents.editor.voice.title": "选择发音人",
+  "agents.editor.voice.subtitle": "为你的智能体挑选合适的声音模型，支持多维度分类与专业克隆音色。",
+  "agents.editor.voice.searchPlaceholder": "搜索声音...",
+  "agents.editor.voice.category.all": "全部",
+  "agents.editor.voice.category.market": "市场",
+  "agents.editor.voice.category.custom": "克隆",
+  "agents.editor.voice.loading": "正在同步声音模型市场...",
+  "agents.editor.voice.empty": "未找到符合条件的声音",
+  "agents.editor.voice.me": "我",
+  "agents.editor.voice.previewUnavailable": "该音色暂无预览音频",
+  "agents.editor.voice.previewFailed": "无法播放预览音频",
+  "agents.editor.voice.loadFailed": "无法加载声音目录，请检查 Voice SDK 配置",
+  "agents.editor.voice.loadingMore": "加载中...",
+  "agents.editor.voice.loadMore": "加载更多",
+  "agents.editor.voice.selectedPrefix": "已选择 ",
+  "agents.editor.voice.selectedSuffix": " 个声音",
+  "agents.editor.voice.multiSelectHint": "(支持多选)",
+  "agents.editor.voice.cancel": "取消",
+  "agents.editor.voice.confirm": "确认关联",
+} as const;

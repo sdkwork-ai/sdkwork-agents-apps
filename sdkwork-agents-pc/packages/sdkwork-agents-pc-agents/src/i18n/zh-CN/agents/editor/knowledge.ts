@@ -1,0 +1,23 @@
+/** Knowledge base picker modal (zh-CN). */
+export const agentsPcEditorKnowledgeZhCn = {
+  "agents.editor.knowledge.title": "关联知识库",
+  "agents.editor.knowledge.subtitle": "选择要挂载到智能体的结构化语料，增强其生成质量和事实准确性。",
+  "agents.editor.knowledge.tab.all": "全部空间",
+  "agents.editor.knowledge.tab.personal": "个人知识库",
+  "agents.editor.knowledge.tab.team": "团队知识库",
+  "agents.editor.knowledge.searchPlaceholder": "搜索知识库名称或描述...",
+  "agents.editor.knowledge.totalPrefix": "共 ",
+  "agents.editor.knowledge.totalSuffix": " 个项目",
+  "agents.editor.knowledge.loading": "正在加载知识库列表...",
+  "agents.editor.knowledge.loadFailed": "无法加载知识库列表，请检查 Knowledgebase SDK 配置",
+  "agents.editor.knowledge.retry": "重试",
+  "agents.editor.knowledge.empty": "未找到符合条件的知识库",
+  "agents.editor.knowledge.noDescription": "暂无描述",
+  "agents.editor.knowledge.documentCountSuffix": " 篇文档",
+  "agents.editor.knowledge.loadingMore": "加载中...",
+  "agents.editor.knowledge.loadMore": "加载更多",
+  "agents.editor.knowledge.selectedPrefix": "已选中 ",
+  "agents.editor.knowledge.selectedSuffix": " 个知识库",
+  "agents.editor.knowledge.cancel": "取消",
+  "agents.editor.knowledge.confirm": "确认挂载",
+} as const;

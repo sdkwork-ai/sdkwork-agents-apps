@@ -43,9 +43,16 @@ test('opens the Agents-owned Token Plan from the membership sidebar action', () 
     new URL('../src/components/GlobalSidebar.tsx', import.meta.url),
     'utf8',
   );
-  const tokenPlanSource = readFileSync(
+  const tokenPlanPageSource = readFileSync(
     new URL(
-      '../packages/sdkwork-agents-pc-membership/src/AgentsTokenPlanView.tsx',
+      '../packages/sdkwork-agents-pc-membership/src/AgentsTokenPlanPage.tsx',
+      import.meta.url,
+    ),
+    'utf8',
+  );
+  const tokenPlanSurfaceSource = readFileSync(
+    new URL(
+      '../packages/sdkwork-agents-pc-membership/src/AgentsTokenPlanSurface.tsx',
       import.meta.url,
     ),
     'utf8',
@@ -54,7 +61,7 @@ test('opens the Agents-owned Token Plan from the membership sidebar action', () 
   assert.match(layoutSource, /import\('@sdkwork\/agents-pc-membership'\)/);
   // The membership page replaces the active workspace while it is open; the
   // workspace itself may be a creation-mode-pinned 生成 surface.
-  assert.match(layoutSource, /isTokenPlanOpen \? \(?\s*<AgentsTokenPlanView \/>/);
+  assert.match(layoutSource, /isTokenPlanOpen \? \(?\s*<AgentsTokenPlanPage \/>/);
   assert.match(layoutSource, /const workspace =[\s\S]*?<ActiveWorkspace \/>;/);
   // A sidebar activation closes the membership page before selecting the tab.
   // The selection runs through the navigation port so a host router can give
@@ -63,10 +70,33 @@ test('opens the Agents-owned Token Plan from the membership sidebar action', () 
     layoutSource,
     /const activateTab = useCallback\(\(tab: WorkbenchTab[\s\S]*?setIsTokenPlanOpen\(false\);[\s\S]*?setActiveTab\(tab\);/,
   );
+  // The rail entry is a page destination: the click asks the navigation port
+  // first so the standalone history (or a host router) owns the URL, and only an
+  // unconfigured port falls back to in-memory state.
+  assert.match(layoutSource, /if \(navigateWorkbenchMembership\(\)\) \{/);
   assert.match(sidebarSource, /onClick=\{onOpenTokenPlan\}/);
-  assert.match(sidebarSource, /aria-current=\{isTokenPlanOpen \? 'page' : undefined\}/);
-  assert.match(tokenPlanSource, /SdkworkSubscriptionCatalogPage/);
-  assert.match(tokenPlanSource, /checkoutPort=\{runtime\.checkoutService\}/);
+  // Every rail entry draws through the shared rail button, so the membership
+  // entry cannot drift in size, weight, or active treatment.
+  assert.match(sidebarSource, /aria-current=\{active \? 'page' : undefined\}/);
+  assert.match(sidebarSource, /active=\{isTokenPlanOpen\}/);
+  assert.match(tokenPlanPageSource, /AgentsTokenPlanSurface/);
+  assert.match(tokenPlanPageSource, /data-agents-token-plan-page/);
+  assert.match(tokenPlanSurfaceSource, /SdkworkSubscriptionCatalogPage/);
+  assert.match(tokenPlanSurfaceSource, /checkoutPort=\{runtime\.checkoutService\}/);
+  // The catalog renders the same audience switch as the Cloud Router portal:
+  // 个人订阅 / 团队订阅 / 天使会员 / 私董会会员. Team is host-owned (the shared
+  // surface has no transport), angel and board are program-gated by the shared
+  // page, so all three capabilities are always handed over.
+  assert.match(tokenPlanSurfaceSource, /angel=\{angel\}/);
+  assert.match(tokenPlanSurfaceSource, /board=\{board\}/);
+  assert.match(tokenPlanSurfaceSource, /team=\{team\}/);
+  assert.match(tokenPlanSurfaceSource, /runtime\.teamSubscription/);
+  assert.match(tokenPlanSurfaceSource, /hasSdkworkMembershipSession\(\)/);
+  // The page chrome mirrors the Cloud Router token-plan page: one centered
+  // title above the shared surface, in the same max width and padding.
+  assert.match(tokenPlanPageSource, /mx-auto w-full max-w-7xl px-4 py-10 md:px-6 lg:px-8/);
+  assert.match(tokenPlanPageSource, /<header className="text-center">/);
+  assert.match(tokenPlanSurfaceSource, /mx-auto w-full max-w-7xl px-4 py-10 md:px-6 lg:px-8/);
 });
 
 test('keeps the sidebar footer free of unused actions and membership counts', () => {
@@ -75,7 +105,7 @@ test('keeps the sidebar footer free of unused actions and membership counts', ()
     'utf8',
   );
 
-  assert.match(sidebarSource, /<Gem /);
+  assert.match(sidebarSource, /icon=\{Gem\}/);
   assert.doesNotMatch(sidebarSource, />60<\/span>/);
   assert.doesNotMatch(sidebarSource, /\bBell\b/);
   assert.doesNotMatch(sidebarSource, /\bTerminal\b/);
@@ -96,9 +126,11 @@ test('Token Plan uses public SDKWork services and the shared global TokenManager
     import.meta.url,
   );
   const featureSource = [
-    'AgentsTokenPlanView.tsx',
+    'AgentsTokenPlanPage.tsx',
+    'AgentsTokenPlanSurface.tsx',
     'TokenPlanModals.tsx',
     'memberSummary.ts',
+    'notify.tsx',
     'runtime.ts',
   ].map((file) => readFileSync(new URL(file, membershipPackageRoot), 'utf8')).join('\n');
 
@@ -113,6 +145,29 @@ test('Token Plan uses public SDKWork services and the shared global TokenManager
   assert.doesNotMatch(featureSource, /\bfetch\s*\(/);
   assert.doesNotMatch(featureSource, /axios/);
   assert.doesNotMatch(featureSource, /Authorization|Access-Token/);
+
+  // The organization (team) port is host wiring: it lives in the composition
+  // layer, is built from the bootstrap-owned generated membership client plus
+  // the IAM runtime's appbase client and the order checkout, and it never
+  // duplicates transport code.
+  const teamPortSource = readFileSync(
+    new URL('../src/bootstrap/agentsTeamSubscriptionPort.ts', import.meta.url),
+    'utf8',
+  );
+  const membershipAppSdkSource = readFileSync(
+    new URL('../src/bootstrap/membershipAppSdk.ts', import.meta.url),
+    'utf8',
+  );
+  assert.match(sdkBootstrapSource, /createAgentsTeamSubscriptionPort\(/);
+  assert.match(sdkBootstrapSource, /teamSubscription: createAgentsTeamSubscriptionPort/);
+  assert.match(sdkBootstrapSource, /getAgentsPcAppbaseAppClient/);
+  assert.match(membershipAppSdkSource, /createClient/);
+  assert.match(membershipAppSdkSource, /getSdkworkChatGlobalTokenManager/);
+  assert.match(teamPortSource, /SdkworkTeamSubscriptionPort/);
+  assert.match(teamPortSource, /normalizeSdkworkTeamError/);
+  assert.match(teamPortSource, /startCheckout/);
+  assert.doesNotMatch(teamPortSource, /\bfetch\s*\(/);
+  assert.doesNotMatch(teamPortSource, /Authorization|Access-Token/);
 });
 
 test('exports the same complete workbench used by the standalone app', () => {
@@ -314,6 +369,66 @@ test('falls back to the default tab when the host URL addresses no surface', asy
   });
   try {
     assert.equal(resolveWorkbenchTabFromLocation(), DEFAULT_WORKBENCH_TAB);
+  } finally {
+    configureAgentsWorkbenchNavigation(null);
+  }
+});
+
+test('gives the membership page its own deep-linkable path', async () => {
+  const historySource = readFileSync(
+    new URL('../src/bootstrap/workbenchHistory.ts', import.meta.url),
+    'utf8',
+  );
+  const navigationSource = readFileSync(
+    new URL('../src/workbench/navigation.ts', import.meta.url),
+    'utf8',
+  );
+
+  // The standalone history port declares the canonical path and keeps it out of
+  // the tab table, so Back returns to the tab that was open before `Go Pro`.
+  assert.match(historySource, /export const AGENTS_MEMBERSHIP_PATH = '\/membership';/);
+  assert.match(historySource, /resolveMembershipFromLocation: \(\) => isMembershipPathname/);
+  assert.match(historySource, /navigateToMembership: openMembershipSurface/);
+  // An unknown path is normalized to the default tab; a deep link to the
+  // membership path must not be rewritten on boot.
+  assert.match(
+    historySource,
+    /!isMembershipPathname\(window\.location\.pathname\)[\s\S]*?!resolveTabFromPathname/,
+  );
+  assert.match(navigationSource, /resolveMembershipFromLocation\?: \(\) => boolean;/);
+  assert.match(navigationSource, /navigateToMembership\?: \(\) => void;/);
+});
+
+test('lets a router host own membership navigation', async () => {
+  const {
+    configureAgentsWorkbenchNavigation,
+    navigateWorkbenchMembership,
+    resolveWorkbenchMembershipFromUrl,
+  } = await import('../src/workbench/navigation');
+
+  // Unconfigured: no URL identity, so the workbench keeps the in-memory surface.
+  configureAgentsWorkbenchNavigation(null);
+  assert.equal(resolveWorkbenchMembershipFromUrl(), false);
+  assert.equal(navigateWorkbenchMembership(), false);
+
+  const pushed: string[] = [];
+  configureAgentsWorkbenchNavigation({
+    resolveMembershipFromLocation: () => true,
+    navigateToMembership: () => pushed.push('/membership'),
+  });
+  try {
+    assert.equal(resolveWorkbenchMembershipFromUrl(), true);
+    assert.equal(navigateWorkbenchMembership(), true);
+    assert.deepEqual(pushed, ['/membership']);
+  } finally {
+    configureAgentsWorkbenchNavigation(null);
+  }
+
+  // A port that only maps tabs must not claim the membership path.
+  configureAgentsWorkbenchNavigation({ navigateToTab: () => undefined });
+  try {
+    assert.equal(resolveWorkbenchMembershipFromUrl(), false);
+    assert.equal(navigateWorkbenchMembership(), false);
   } finally {
     configureAgentsWorkbenchNavigation(null);
   }

@@ -11,6 +11,7 @@
 
 import {
   createDefaultSdkworkSettingsCatalog,
+  createSdkworkSettingsCatalog,
   createSdkworkBrowserSettingsStore,
   createSdkworkSettingsRuntime,
   SdkworkMemorySettingsStore,
@@ -36,7 +37,7 @@ export const AGENTS_PC_SETTINGS_QUERY: SdkworkSettingsQuery = Object.freeze({
  * because signing out is an application command the app performs on action.
  */
 export function createAgentsPcSettingsCatalog(): SdkworkSettingsCatalog {
-  return createDefaultSdkworkSettingsCatalog({
+  const base = createDefaultSdkworkSettingsCatalog({
     extraSections: [
       {
         id: "session",
@@ -60,6 +61,23 @@ export function createAgentsPcSettingsCatalog(): SdkworkSettingsCatalog {
         metadata: { action: "sign-out" },
       },
     ],
+  });
+  // The client authors zh-CN and en-US only; offering ja-JP / ko-KR in the
+  // language picker would reload into a locale the app cannot render.
+  return createSdkworkSettingsCatalog({
+    groups: base.groups,
+    sections: base.sections,
+    settings: base.settings.map((setting) =>
+      setting.id === "language.locale"
+        ? {
+            ...setting,
+            options: [
+              { value: "zh-CN", label: "简体中文" },
+              { value: "en-US", label: "English (US)" },
+            ],
+          }
+        : setting,
+    ),
   });
 }
 

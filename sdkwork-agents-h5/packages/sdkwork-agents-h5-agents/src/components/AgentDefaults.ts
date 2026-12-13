@@ -1,4 +1,5 @@
 import type { AgentConfig } from '../services/AgentService';
+import { t } from '../copy/mobileAgentTexts';
 
 export const DEFAULT_AGENT_CONFIG = {
   debugMode: true,
@@ -7,11 +8,17 @@ export const DEFAULT_AGENT_CONFIG = {
   memoryEnabled: true,
   model: 'gpt-4',
   skillIds: [],
-  suggestedPrompts: ['你能帮我做什么？', '给我讲个笑话'],
+  // Resolved lazily: the module is imported before the host injects the locale,
+  // so a plain array would freeze the boot language into the default content.
+  get suggestedPrompts(): string[] {
+    return [t('agents.mobile.defaults.prompt1'), t('agents.mobile.defaults.prompt2')];
+  },
   temperature: 0.7,
   toolIds: [],
   voiceIds: ['voice-1'],
-  welcomeMessage: '你好！我是你的智能体，我们可以开始测试了。',
+  get welcomeMessage(): string {
+    return t('agents.mobile.defaults.welcome');
+  },
 } satisfies Pick<
   AgentConfig,
   | 'debugMode'

@@ -4,8 +4,9 @@
  * The PC workbench is the reference surface for every other client root. Each
  * surface it renders is named with the cross-client route identity from
  * `APP_CLIENT_ARCHITECTURE_ALIGNMENT_SPEC.md` section 7
- * (`<surface>.<domain>.<capability>.<screen>`) even though PC navigation is
- * tab state rather than a URL router.
+ * (`<surface>.<domain>.<capability>.<screen>`). PC navigation is URL-backed
+ * (`/chat`, `/assets`, `/membership`, … through the standalone history port or a
+ * host router), but the page id — not the path — is the cross-client identity.
  *
  * Authority: `specs/client-page-parity.spec.json` (page inventory and per-client
  * presentation) and `APP_CLIENT_ARCHITECTURE_ALIGNMENT_SPEC.md` section 7.

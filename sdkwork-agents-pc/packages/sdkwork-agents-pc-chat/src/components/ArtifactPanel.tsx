@@ -22,18 +22,18 @@ export const ArtifactPanel: React.FC<ArtifactPanelProps> = ({ artifact, onClose,
 
   return (
     <div className="flex-1 flex flex-col min-w-0 h-full bg-[var(--ag-color-background,#F4F7FC)] dark:bg-[#151517] animate-in slide-in-from-right-4 duration-300">
-      <div className="h-14 flex items-center justify-between px-4 shrink-0 bg-[#ebebeb] dark:bg-[#202020]">
+      <div className="h-14 flex items-center justify-between px-4 shrink-0 bg-[#ebebeb] dark:bg-[#202024]">
         <div className="flex items-center gap-3">
           <span className="text-sm font-medium text-gray-700 dark:text-gray-300 capitalize">{artifact.language} {tCommon('component')}</span>
         </div>
         <div className="flex items-center gap-3">
           {['html', 'svg', 'xml', 'md', 'markdown'].includes(artifact.language) && (
-            <div className="flex bg-[#d9d9d9] dark:bg-[#151515] rounded-lg p-1">
+            <div className="flex bg-[#d9d9d9] dark:bg-[#151517] rounded-lg p-1">
               <button
                 onClick={() => onModeChange('code')}
                 className={cn(
                   "flex items-center gap-1.5 px-3 py-1.5 rounded-md transition-colors text-xs font-medium",
-                  artifact.mode === 'code' ? "bg-white dark:bg-[#333] text-[#165DFF]" : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200"
+                  artifact.mode === 'code' ? "bg-white dark:bg-[#26262A] text-[#165DFF]" : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200"
                 )}
               >
                 <Code size={14} />
@@ -43,7 +43,7 @@ export const ArtifactPanel: React.FC<ArtifactPanelProps> = ({ artifact, onClose,
                 onClick={() => onModeChange('preview')}
                 className={cn(
                   "flex items-center gap-1.5 px-3 py-1.5 rounded-md transition-colors text-xs font-medium",
-                  artifact.mode === 'preview' ? "bg-white dark:bg-[#333] text-[#165DFF]" : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200"
+                  artifact.mode === 'preview' ? "bg-white dark:bg-[#26262A] text-[#165DFF]" : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200"
                 )}
               >
                 <Play size={14} />
@@ -61,7 +61,7 @@ export const ArtifactPanel: React.FC<ArtifactPanelProps> = ({ artifact, onClose,
               a.click();
               URL.revokeObjectURL(url);
             }}
-            className="text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors p-1.5 rounded-lg hover:bg-gray-200 dark:hover:bg-[#333]"
+            className="text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors p-1.5 rounded-lg hover:bg-gray-200 dark:hover:bg-[#26262A]"
             title={tCommon('download')}
           >
             <Download size={16} />
@@ -69,7 +69,7 @@ export const ArtifactPanel: React.FC<ArtifactPanelProps> = ({ artifact, onClose,
           <div className="w-px h-4 bg-gray-300 dark:bg-gray-800 mx-1"></div>
           <button
             onClick={onClose}
-            className="text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors p-1.5 rounded-lg hover:bg-gray-200 dark:hover:bg-[#333]"
+            className="text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors p-1.5 rounded-lg hover:bg-gray-200 dark:hover:bg-[#26262A]"
           >
             <X size={18} />
           </button>
@@ -79,13 +79,13 @@ export const ArtifactPanel: React.FC<ArtifactPanelProps> = ({ artifact, onClose,
       <div className="flex-1 overflow-hidden relative">
         {artifact.mode === 'preview' ? (
           ['md', 'markdown'].includes(artifact.language) ? (
-            <div className="w-full h-full p-6 overflow-y-auto bg-white dark:bg-[#1e1e1e]">
+            <div className="w-full h-full p-6 overflow-y-auto bg-white dark:bg-[#1B1B1E]">
               <MarkdownRenderer content={artifact.code} />
             </div>
           ) : (
             <iframe
               srcDoc={artifact.code}
-              className="w-full h-full bg-white"
+              className="w-full h-full bg-white dark:bg-[#1B1B1E]"
               sandbox="allow-scripts allow-forms allow-same-origin"
               title={tCommon('artifactPreview')}
             />

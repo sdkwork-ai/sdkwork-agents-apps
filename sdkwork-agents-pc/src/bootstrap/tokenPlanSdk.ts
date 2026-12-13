@@ -12,6 +12,9 @@ import {
   createSdkworkPointsRechargeService,
 } from '@sdkwork/order-service';
 import { buildLoginRedirect } from '../authRouting';
+import { createAgentsTeamSubscriptionPort } from './agentsTeamSubscriptionPort';
+import { getAgentsPcAppbaseAppClient, hydrateAgentsPcIamSession } from './iamRuntime';
+import { getMembershipAppSdkClient, resetMembershipAppSdkClient } from './membershipAppSdk';
 import { resolveAgentsPcRuntimeConfig } from './runtimeConfig';
 
 let prepared = false;
@@ -28,17 +31,36 @@ export function prepareStandaloneAgentsTokenPlanRuntime(): void {
 
   bootstrapSdkworkMembershipAppService({ baseUrl: membershipBaseUrl, tokenManager });
   const orderService = bootstrapSdkworkOrderAppService({ baseUrl: orderBaseUrl, tokenManager });
+  const checkoutService = createSdkworkMembershipCheckoutService({ appService: orderService });
   const readTokens = () => tokenManager.getTokens();
   configureSdkworkMembershipSessionTokenProvider(readTokens);
   configureSdkworkOrderSessionTokenProvider(readTokens);
   configureAgentsTokenPlanRuntime({
-    checkoutService: createSdkworkMembershipCheckoutService({ appService: orderService }),
+    checkoutService,
     couponRechargeService: createSdkworkCouponRechargeService({ appService: orderService }),
     onLoginRequired: () => {
       const { hash, pathname, search } = window.location;
       window.location.assign(buildLoginRedirect(pathname, search, hash));
     },
     pointsRechargeService: createSdkworkPointsRechargeService({ appService: orderService }),
+    // The team surface needs facts from three owners: membership (the generated
+    // app client), IAM (the appbase client the IAM runtime already composes),
+    // and order (the checkout just created). The port lives in this composition
+    // layer so the membership feature package stays presentational.
+    teamSubscription: createAgentsTeamSubscriptionPort({
+      checkoutService,
+      getAppbaseClient: getAgentsPcAppbaseAppClient,
+      getMembershipClient: getMembershipAppSdkClient,
+      switchOrganization: async (organizationId) => {
+        await getAgentsPcAppbaseAppClient().auth.sessions.organizationSelection.create({
+          organizationId,
+        });
+        await hydrateAgentsPcIamSession();
+        // The new session carries the organization claim; rebuild the membership
+        // client so a later read cannot reuse a client bound to the old scope.
+        resetMembershipAppSdkClient();
+      },
+    }),
   });
   prepared = true;
 }

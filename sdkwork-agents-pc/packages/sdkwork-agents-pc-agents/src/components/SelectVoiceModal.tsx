@@ -4,6 +4,7 @@ import { X, Mic, Radio, Speaker, Headphones, User, Music, Search, Check, Play } 
 import { cn } from '@sdkwork/agents-pc-commons';
 import { voiceService, VoiceConfig } from '../services/VoiceService';
 import { toast } from './Toast';
+import { t } from '../i18n';
 
 export interface SelectVoiceModalProps {
   isOpen: boolean;
@@ -48,7 +49,7 @@ export const SelectVoiceModal: React.FC<SelectVoiceModalProps> = ({
     } catch (error) {
       console.error('Failed to load voices:', error);
       toast(
-        error instanceof Error ? error.message : '无法加载声音目录，请检查 Voice SDK 配置',
+        error instanceof Error ? error.message : t('agents.editor.voice.loadFailed'),
         'error',
       );
     } finally {
@@ -84,7 +85,7 @@ export const SelectVoiceModal: React.FC<SelectVoiceModalProps> = ({
         }
         console.error('Failed to load voices:', error);
         toast(
-          error instanceof Error ? error.message : '无法加载声音目录，请检查 Voice SDK 配置',
+          error instanceof Error ? error.message : t('agents.editor.voice.loadFailed'),
           'error',
         );
       } finally {
@@ -110,9 +111,9 @@ export const SelectVoiceModal: React.FC<SelectVoiceModalProps> = ({
   };
 
   const categories = [
-    { id: 'all', name: '全部' },
-    { id: 'market', name: '市场' },
-    { id: 'custom', name: '克隆' },
+    { id: 'all', name: t('agents.editor.voice.category.all') },
+    { id: 'market', name: t('agents.editor.voice.category.market') },
+    { id: 'custom', name: t('agents.editor.voice.category.custom') },
   ];
 
   const handleSelect = (voice: VoiceConfig) => {
@@ -154,13 +155,13 @@ export const SelectVoiceModal: React.FC<SelectVoiceModalProps> = ({
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[1024px] h-[720px] bg-white dark:bg-[#1e1e1e] rounded-2xl flex flex-col z-[101] overflow-hidden"
+            className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[1024px] h-[720px] bg-white dark:bg-[#1B1B1E] rounded-2xl flex flex-col z-[101] overflow-hidden"
           >
             {/* Header */}
-            <div className="flex items-center justify-between p-6 bg-slate-50 dark:bg-[#202020] shrink-0">
+            <div className="flex items-center justify-between p-6 bg-slate-50 dark:bg-[#202024] shrink-0">
               <div>
-                <h2 className="text-xl font-bold text-slate-900 dark:text-gray-100 mb-1">选择发音人</h2>
-                <p className="text-xs text-slate-500 dark:text-gray-400">为你的智能体挑选合适的声音模型，支持多维度分类与专业克隆音色。</p>
+                <h2 className="text-xl font-bold text-slate-900 dark:text-gray-100 mb-1">{t('agents.editor.voice.title')}</h2>
+                <p className="text-xs text-slate-500 dark:text-gray-400">{t('agents.editor.voice.subtitle')}</p>
               </div>
               <button
                 onClick={onClose}
@@ -172,15 +173,15 @@ export const SelectVoiceModal: React.FC<SelectVoiceModalProps> = ({
 
             <div className="flex flex-1 min-h-0">
               {/* Sidebar */}
-              <div className="w-[200px] bg-slate-100 dark:bg-[#151515] py-5 flex flex-col shrink-0">
+              <div className="w-[200px] bg-slate-100 dark:bg-[#151517] py-5 flex flex-col shrink-0">
                 <div className="px-5 pb-5">
                   <div className="relative">
                     <input
                       type="text"
-                      placeholder="搜索声音..."
+                      placeholder={t('agents.editor.voice.searchPlaceholder')}
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full bg-slate-50 dark:bg-[#202020] rounded-xl pl-9 pr-3 py-2.5 text-sm text-slate-800 dark:text-gray-200 outline-none transition-colors"
+                      className="w-full bg-slate-50 dark:bg-[#202024] rounded-xl pl-9 pr-3 py-2.5 text-sm text-slate-800 dark:text-gray-200 outline-none transition-colors"
                     />
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-gray-500" size={16} />
                   </div>
@@ -204,16 +205,16 @@ export const SelectVoiceModal: React.FC<SelectVoiceModalProps> = ({
                 </div>
 
               {/* Grid Content */}
-              <div className="flex-1 overflow-y-auto custom-scrollbar p-8 bg-slate-50 dark:bg-[#1a1a1a]">
+              <div className="flex-1 overflow-y-auto custom-scrollbar p-8 bg-slate-50 dark:bg-[#1B1B1E]">
                 {loading ? (
                   <div className="text-slate-500 dark:text-gray-500 text-sm text-center py-20 flex flex-col items-center justify-center gap-3">
                     <div className="w-6 h-6 border-2 border-purple-500 border-t-transparent rounded-full animate-spin"></div>
-                    正在同步声音模型市场...
+                    {t('agents.editor.voice.loading')}
                   </div>
                 ) : filteredVoices.length === 0 ? (
                   <div className="text-slate-500 dark:text-gray-500 text-sm text-center py-32 flex flex-col items-center justify-center">
                     <Music size={32} className="mb-4 text-slate-400 dark:text-gray-600 opacity-50" />
-                    未找到符合条件的声音
+                    {t('agents.editor.voice.empty')}
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-5 pb-20">
@@ -224,10 +225,10 @@ export const SelectVoiceModal: React.FC<SelectVoiceModalProps> = ({
                           key={voice.id}
                           onClick={() => handleSelect(voice)}
                           className={cn(
-                            "relative group bg-slate-100 dark:bg-[#252528] rounded-xl p-4 cursor-pointer transition-all hover:-translate-y-1",
+                            "relative group bg-slate-100 dark:bg-[#202024] rounded-xl p-4 cursor-pointer transition-all hover:-translate-y-1",
                             isSelected
                             ? ""
-                            : "hover:bg-slate-200 dark:hover:bg-[#2a2a2d]"
+                            : "hover:bg-slate-200 dark:hover:bg-[#26262A]"
                           )}
                         >
                           {isSelected && (
@@ -255,20 +256,20 @@ export const SelectVoiceModal: React.FC<SelectVoiceModalProps> = ({
                               <div className="mt-4 pt-3 flex items-center justify-between">
                             <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-gray-500">
                               <User size={12} />
-                              <span>{voice.author || '我'}</span>
+                              <span>{voice.author || t('agents.editor.voice.me')}</span>
                             </div>
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
                                 if (voice.audioPreview) {
                                   void new Audio(voice.audioPreview).play().catch(() => {
-                                    toast('无法播放预览音频', 'error');
+                                    toast(t('agents.editor.voice.previewFailed'), 'error');
                                   });
                                   return;
                                 }
-                                toast('该音色暂无预览音频', 'info');
+                                toast(t('agents.editor.voice.previewUnavailable'), 'info');
                               }}
-                              className="w-7 h-7 rounded-full bg-slate-50 dark:bg-[#181818] flex items-center justify-center text-slate-500 dark:text-gray-400 hover:text-white hover:bg-purple-500 transition-all opacity-0 group-hover:opacity-100"
+                              className="w-7 h-7 rounded-full bg-slate-50 dark:bg-[#151517] flex items-center justify-center text-slate-500 dark:text-gray-400 hover:text-white hover:bg-purple-500 transition-all opacity-0 group-hover:opacity-100"
                             >
                               <Play size={10} fill="currentColor" className="ml-0.5" />
                             </button>
@@ -292,7 +293,7 @@ export const SelectVoiceModal: React.FC<SelectVoiceModalProps> = ({
                       disabled={loadingMore}
                       className="px-4 py-2 rounded-lg text-sm bg-slate-900/5 dark:bg-white/5 hover:bg-slate-900/10 dark:hover:bg-white/10 text-slate-700 dark:text-gray-300 disabled:opacity-50"
                     >
-                      {loadingMore ? '加载中...' : '加载更多'}
+                      {loadingMore ? t('agents.editor.voice.loadingMore') : t('agents.editor.voice.loadMore')}
                     </button>
                   </div>
                 )}
@@ -300,17 +301,17 @@ export const SelectVoiceModal: React.FC<SelectVoiceModalProps> = ({
               </div>
 
             {/* Footer */}
-            <div className="p-4 bg-slate-50 dark:bg-[#202020] flex items-center justify-between shrink-0">
+            <div className="p-4 bg-slate-50 dark:bg-[#202024] flex items-center justify-between shrink-0">
               <div className="text-sm text-slate-500 dark:text-gray-400">
-                已选择 <span className="text-purple-400 font-semibold">{currentSelection.length}</span> 个声音
-                {isMulti && <span className="ml-2 text-xs text-slate-500 dark:text-gray-500">(支持多选)</span>}
+                {t('agents.editor.voice.selectedPrefix')}<span className="text-purple-400 font-semibold">{currentSelection.length}</span>{t('agents.editor.voice.selectedSuffix')}
+                {isMulti && <span className="ml-2 text-xs text-slate-500 dark:text-gray-500">{t('agents.editor.voice.multiSelectHint')}</span>}
               </div>
               <div className="flex items-center gap-3">
                 <button
                   onClick={onClose}
                   className="px-5 py-2 rounded-lg text-sm font-medium text-slate-700 dark:text-gray-300 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors"
                 >
-                  取消
+                  {t('agents.editor.voice.cancel')}
                 </button>
                 <button
                   onClick={() => {
@@ -322,7 +323,7 @@ export const SelectVoiceModal: React.FC<SelectVoiceModalProps> = ({
                   }}
                   className="px-6 py-2 rounded-lg text-sm font-medium bg-purple-600 hover:bg-purple-500 text-white transition-all"
                 >
-                  确认关联
+                  {t('agents.editor.voice.confirm')}
                 </button>
               </div>
               </div>

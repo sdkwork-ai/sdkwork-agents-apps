@@ -11,6 +11,7 @@ import React from 'react';
 import { RefreshCw, Search } from 'lucide-react';
 import { cn } from '@sdkwork/agents-pc-commons';
 
+import { formatAssetsNumber, t } from '../i18n';
 import { ASSETS_TABS, type AssetsTabId } from '../types';
 
 /** Filter input owned by the active panel and rendered at the toolbar's right. */
@@ -53,9 +54,10 @@ export interface AssetsHeaderProps {
  * @returns the toolbar count label, naming the hidden remainder while filtering.
  */
 export function formatAssetsCount(count: AssetsHeaderCount): string {
+  const total = formatAssetsNumber(count.total);
   return count.visible === count.total
-    ? `${count.total} 个`
-    : `${count.visible} / ${count.total} 个`;
+    ? t('agents.assets.header.count.total', { total })
+    : t('agents.assets.header.count.filtered', { visible: formatAssetsNumber(count.visible), total });
 }
 
 export const AssetsHeader: React.FC<AssetsHeaderProps> = ({
@@ -69,7 +71,7 @@ export const AssetsHeader: React.FC<AssetsHeaderProps> = ({
   <div className="flex items-center gap-4 px-6 py-4">
     <div
       role="tablist"
-      aria-label="资产分类"
+      aria-label={t('agents.assets.tabs.label')}
       className="flex min-w-0 items-center gap-5 overflow-x-auto"
     >
       {ASSETS_TABS.map((tab) => (
@@ -126,7 +128,7 @@ export const AssetsHeader: React.FC<AssetsHeaderProps> = ({
           className="flex h-8 items-center gap-1.5 rounded-lg bg-[var(--ag-color-surface-muted,#EAF1FB)] px-3 text-xs font-medium text-[var(--ag-color-text-primary,#0A1B3D)] transition-colors hover:bg-[var(--ag-color-surface-strong,#DCE8F9)]"
         >
           <RefreshCw size={12} className="text-[var(--ag-color-icon-default,#5B6B88)]" />
-          刷新
+          {t('agents.assets.header.refresh')}
         </button>
       ) : null}
 

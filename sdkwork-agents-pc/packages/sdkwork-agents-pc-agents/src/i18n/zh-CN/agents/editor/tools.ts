@@ -1,0 +1,21 @@
+/** Tool and MCP picker modal (zh-CN). */
+export const agentsPcEditorToolsZhCn = {
+  "agents.editor.tools.title": "选择工具与 MCP",
+  "agents.editor.tools.subtitle": "为智能体配置外部交互能力，增强处理真实世界任务的效率。",
+  "agents.editor.tools.searchPlaceholder": "搜索工具...",
+  "agents.editor.tools.typeLabel": "工具类型",
+  "agents.editor.tools.tab.official": "官方预置工具",
+  "agents.editor.tools.tab.mcp": "第三方 MCP",
+  "agents.editor.tools.tab.custom": "自建 API (Custom)",
+  "agents.editor.tools.loading": "正在加载工具目录...",
+  "agents.editor.tools.loadFailed": "无法加载工具目录",
+  "agents.editor.tools.retry": "重试",
+  "agents.editor.tools.customHint": "请通过 MCP Marketplace 接入自建工具服务，完成后可在第三方 MCP 列表选择",
+  "agents.editor.tools.empty": "没有找到匹配的项",
+  "agents.editor.tools.loadingMore": "加载中...",
+  "agents.editor.tools.loadMore": "加载更多",
+  "agents.editor.tools.selectedPrefix": "已选中 ",
+  "agents.editor.tools.selectedSuffix": " 项",
+  "agents.editor.tools.cancel": "取消",
+  "agents.editor.tools.confirm": "确认启用",
+} as const;

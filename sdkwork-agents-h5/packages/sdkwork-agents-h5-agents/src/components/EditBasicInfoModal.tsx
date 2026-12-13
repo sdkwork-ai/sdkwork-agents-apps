@@ -10,14 +10,15 @@ import type {
   DriveUploadImageValue,
 } from '@sdkwork/drive-upload-image-core';
 import { toast } from './Toast';
+import { t } from '../copy/mobileAgentTexts';
 
 const AVATAR_UPLOAD_COPY = {
-  pickImage: '上传头像',
-  replaceImage: '更换头像',
-  removeImage: '移除',
-  retryUpload: '重试',
-  uploading: '上传中',
-  uploadFailed: '上传失败',
+  pickImage: 'agents.mobile.form.avatar.pick',
+  replaceImage: 'agents.mobile.form.avatar.replace',
+  removeImage: 'agents.mobile.form.avatar.remove',
+  retryUpload: 'agents.mobile.form.avatar.retry',
+  uploading: 'agents.mobile.form.avatar.uploading',
+  uploadFailed: 'agents.mobile.form.avatar.uploadFailed',
 } as const;
 
 /**
@@ -75,7 +76,10 @@ export const EditBasicInfoModal: React.FC<{
       typeof avatarAppResourceId === 'function' ? avatarAppResourceId() : avatarAppResourceId ?? null,
     onFailed: (failure) => {
       console.error('Avatar Drive upload failed', failure.error);
-      toast(failure.error.message.trim() || '头像上传失败，请重试', 'error');
+      toast(
+        failure.error.message.trim() || t('agents.mobile.form.avatar.uploadFailedRetry'),
+        'error',
+      );
     },
     onUploaded: (values) => {
       setTempAvatar(values[values.length - 1]?.uri ?? '');
@@ -112,7 +116,7 @@ export const EditBasicInfoModal: React.FC<{
         avatarForSave = values[values.length - 1]?.uri ?? '';
       } catch (error) {
         const detail = error instanceof Error && error.message.trim() ? error.message : '';
-        toast(detail || '头像上传失败，请重试', 'error');
+        toast(detail || t('agents.mobile.form.avatar.uploadFailedRetry'), 'error');
         return;
       } finally {
         setAnchoringAvatar(false);
@@ -129,7 +133,7 @@ export const EditBasicInfoModal: React.FC<{
         className="w-[480px] bg-[var(--color-surface-color,#FFFFFF)] rounded-xl flex flex-col overflow-hidden"
       >
         <div className="flex items-center justify-between p-4 bg-[var(--color-surface-color,#FFFFFF)]">
-          <h3 className="font-medium text-[var(--color-text-primary,#0A1B3D)]">编辑基础信息</h3>
+          <h3 className="font-medium text-[var(--color-text-primary,#0A1B3D)]">{t('agents.mobile.edit.title')}</h3>
         </div>
         <div className="p-6 space-y-4">
           <div className="flex flex-col items-center justify-center mb-2">
@@ -139,25 +143,32 @@ export const EditBasicInfoModal: React.FC<{
               value={toAvatarUploadValue(tempAvatar)}
               shape="circle"
               sizePx={80}
-              copy={AVATAR_UPLOAD_COPY}
+              copy={{
+                pickImage: t(AVATAR_UPLOAD_COPY.pickImage),
+                replaceImage: t(AVATAR_UPLOAD_COPY.replaceImage),
+                removeImage: t(AVATAR_UPLOAD_COPY.removeImage),
+                retryUpload: t(AVATAR_UPLOAD_COPY.retryUpload),
+                uploading: t(AVATAR_UPLOAD_COPY.uploading),
+                uploadFailed: t(AVATAR_UPLOAD_COPY.uploadFailed),
+              }}
             />
           </div>
           <div>
-             <label className="block text-sm text-[var(--color-text-secondary,#5B6B88)] mb-1.5">智能体名称</label>
+             <label className="block text-sm text-[var(--color-text-secondary,#5B6B88)] mb-1.5">{t('agents.mobile.create.nameLabel')}</label>
              <input type="text" value={tempName} onChange={e => setTempName(e.target.value)} className="w-full bg-[var(--color-input-bg,#EAF1FB)] rounded-lg py-2.5 px-3 text-sm text-[var(--color-text-primary,#0A1B3D)] outline-none transition-colors" />
           </div>
           <div>
-             <label className="block text-sm text-[var(--color-text-secondary,#5B6B88)] mb-1.5">简介</label>
+             <label className="block text-sm text-[var(--color-text-secondary,#5B6B88)] mb-1.5">{t('agents.mobile.form.description')}</label>
              <textarea value={tempDesc} onChange={e => setTempDesc(e.target.value)} className="w-full bg-[var(--color-input-bg,#EAF1FB)] rounded-lg py-2.5 px-3 text-sm text-[var(--color-text-primary,#0A1B3D)] outline-none h-20 resize-none transition-colors custom-scrollbar" />
           </div>
         </div>
         <div className="flex justify-end gap-2 p-4 bg-[var(--color-surface-color,#FFFFFF)]">
-          <button onClick={onClose} className="px-4 py-2 rounded bg-[var(--color-surface-muted,#EAF1FB)] text-[var(--color-text-primary,#0A1B3D)] hover:bg-[var(--color-surface-strong,#DCE8F9)] transition-colors text-sm">取消</button>
+          <button onClick={onClose} className="px-4 py-2 rounded bg-[var(--color-surface-muted,#EAF1FB)] text-[var(--color-text-primary,#0A1B3D)] hover:bg-[var(--color-surface-strong,#DCE8F9)] transition-colors text-sm">{t('agents.mobile.confirm.cancel')}</button>
           <button
             disabled={!tempName.trim() || avatarSnapshot.isUploading || anchoringAvatar}
             onClick={() => void handleSave()}
             className="px-4 py-2 rounded bg-[var(--color-success,#00B42A)] hover:bg-[var(--color-success,#00B42A)] disabled:bg-[var(--color-success,#00B42A)]/50 text-white transition-colors text-sm"
-          >{avatarSnapshot.isUploading || anchoringAvatar ? '上传中' : '保存'}</button>
+          >{avatarSnapshot.isUploading || anchoringAvatar ? t('agents.mobile.form.avatar.uploading') : t('agents.mobile.form.save')}</button>
         </div>
       </motion.div>
     </div>

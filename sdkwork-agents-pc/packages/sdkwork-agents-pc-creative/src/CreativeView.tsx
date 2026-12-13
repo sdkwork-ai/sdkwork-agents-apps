@@ -7,7 +7,6 @@ import {
   type MouseEvent,
 } from 'react';
 import { CreativeInputBox, consumeCreativeHandoff } from '@sdkwork/agents-pc-commons';
-import { resolveCreativeCreationType } from '@sdkwork/agents-pc-core/sdk/creationTypes';
 import {
   readAccountScopedItem,
   removeAccountScopedItem,
@@ -23,7 +22,13 @@ import { CreativeEmptyState } from './components/CreativeEmptyState';
 import { CreativeToolbar } from './components/CreativeToolbar';
 import { CreativeConversation } from './components/CreativeConversation';
 import type { PromptHistoryItem } from './components/CreativeHistoryLog';
-import { formatCreativeTime, resolveCreativeMedia, splitCreativeMedia } from './presentation';
+import {
+  creativeModeLabel,
+  formatCreativeTime,
+  resolveCreativeMedia,
+  splitCreativeMedia,
+} from './presentation';
+import { isCreativePlaceholderSessionTitle, translateCreativeText } from './i18n';
 
 import { CreativeService, CreativeSessionStore } from './services/CreativeService';
 import { buildCreativeCommandOptions } from './services/creativeCommandOptions';
@@ -37,7 +42,11 @@ const PROMPT_HISTORY_LIMIT = 50;
 type CreativeComposerInitialSettings = ComponentProps<typeof CreativeInputBox>['initialSettings'];
 
 function createDefaultCreativeSession(): CreativeSession {
-  return { id: 'default', title: '默认创作', messages: [] };
+  return {
+    id: 'default',
+    title: translateCreativeText('agents.creative.view.defaultSessionTitle'),
+    messages: [],
+  };
 }
 
 function isPromptHistoryItem(value: unknown): value is PromptHistoryItem {
@@ -111,11 +120,11 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
     setCurrentInitialMode(item.mode);
     setCurrentInitialSettings(item.settings as CreativeComposerInitialSettings);
     setInputKey((prev) => prev + 1);
-    showToast('已载入该历史提示词及配置参数');
+    showToast(translateCreativeText('agents.creative.view.loadedHistoryConfig'));
   };
 
   const onReRun = (item: PromptHistoryItem) => {
-    showToast('正在重新运行选定的历史配置');
+    showToast(translateCreativeText('agents.creative.view.rerunningHistory'));
     void handleSend(item.prompt, item.mode, item.settings);
   };
 
@@ -125,13 +134,13 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
       writeAccountScopedItem(CREATIVE_PROMPT_HISTORY_KEY, JSON.stringify(updated));
       return updated;
     });
-    showToast('已删除该条历史记录');
+    showToast(translateCreativeText('agents.creative.view.deletedHistoryLog'));
   };
 
   const onClearLogs = () => {
     setHistoryLogs([]);
     removeAccountScopedItem(CREATIVE_PROMPT_HISTORY_KEY);
-    showToast('历史生成记录已清空');
+    showToast(translateCreativeText('agents.creative.view.clearedHistory'));
   };
 
   useEffect(() => {
@@ -150,7 +159,7 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
           const messages = loaded.messages.length >= existing.messages.length
             ? loaded.messages
             : existing.messages;
-          const placeholderTitle = existing.title === '新对话' || existing.title === '默认创作';
+          const placeholderTitle = isCreativePlaceholderSessionTitle(existing.title);
           return {
             ...loaded,
             messages,
@@ -223,7 +232,9 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
       if (session.id !== id) return session;
       const nextPin = !session.isPinned;
       CreativeSessionStore.setPinned(id, nextPin);
-      showToast(nextPin ? '已置顶会话' : '已取消置顶');
+      showToast(translateCreativeText(
+        nextPin ? 'agents.creative.view.pinned' : 'agents.creative.view.unpinned',
+      ));
       return { ...session, isPinned: nextPin };
     }));
   };
@@ -236,7 +247,7 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
     )));
     // Titles are presentation-only; persist them so a reload keeps the name.
     CreativeSessionStore.rename(id, finalTitle);
-    showToast('会话重命名成功');
+    showToast(translateCreativeText('agents.creative.view.renamed'));
   };
 
   const handleToggleLayout = (msgId: string) => {
@@ -245,7 +256,9 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
       const next: 'grid' | 'masonry' | 'carousel' = current === 'grid'
         ? 'masonry'
         : current === 'masonry' ? 'carousel' : 'grid';
-      showToast(`已切换布局排版为：${next === 'grid' ? '经典网格' : next === 'masonry' ? '海报拼图' : '焦点轮播'}`);
+      showToast(translateCreativeText('agents.creative.view.layoutChanged', {
+        layout: translateCreativeText(`agents.creative.view.layout.${next}`),
+      }));
       return { ...prev, [msgId]: next };
     });
   };
@@ -268,7 +281,7 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
         messages: session.messages.filter((_, idx) => idx < removeFrom || idx > index),
       };
     }));
-    showToast('已删除这条生成记录');
+    showToast(translateCreativeText('agents.creative.view.deletedGeneration'));
   };
 
   // Asset catalog: the server auto-saves finished results; this is the manual
@@ -288,10 +301,12 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
             : session
         )));
       });
-      showToast('已保存到资产库');
+      showToast(translateCreativeText('agents.creative.view.savedToAssets'));
     } catch (error) {
-      const detail = error instanceof Error ? error.message : '未知错误';
-      showToast(`保存到资产失败：${detail}`);
+      const detail = error instanceof Error
+        ? error.message
+        : translateCreativeText('agents.creative.view.unknownError');
+      showToast(translateCreativeText('agents.creative.view.saveToAssetsFailed', { detail }));
     }
   };
 
@@ -387,7 +402,11 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
     // collide when two sessions are created within the same millisecond.
     const newId = uuid();
     setSessions((prev) => [
-      { id: newId, title: '新对话', messages: [] },
+      {
+        id: newId,
+        title: translateCreativeText('agents.creative.view.newConversationTitle'),
+        messages: [],
+      },
       ...prev,
     ]);
     setActiveSessionId(newId);
@@ -425,7 +444,7 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
     if (!prompt) return;
     const sessionId = activeSessionId;
     if (inFlightSessionsRef.current.has(sessionId)) {
-      showToast('当前会话正在生成中，请稍候');
+      showToast(translateCreativeText('agents.creative.view.generating'));
       return;
     }
 
@@ -458,10 +477,10 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
     // Add the user turn to the session & derive a readable title if needed
     setSessions((prev) => prev.map((session) => {
       if (session.id !== sessionId) return session;
-      const title = (session.title === '默认创作' || session.title === '新对话')
+      const title = isCreativePlaceholderSessionTitle(session.title)
         ? (prompt.length > 12 ? `${prompt.slice(0, 12)}...` : prompt)
         : session.title;
-      return { ...session, title, messages: [...session.messages, userMessage] };
+            return { ...session, title, messages: [...session.messages, userMessage] };
     }));
 
     // Held in an object so the closure's assignment stays visible to the
@@ -517,7 +536,9 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
           .find((url): url is string => Boolean(url)),
       });
     } catch (error) {
-      const reason = error instanceof Error ? error.message : '未知错误';
+      const reason = error instanceof Error
+        ? error.message
+        : translateCreativeText('agents.creative.view.unknownError');
       // The reply used to be deleted on failure, leaving a conversation with a
       // prompt and no answer. Keep the turn and render the failure in place, so
       // the transcript stays complete and the retry action has a home.
@@ -527,7 +548,9 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
         text: prompt,
         createdAt: generation.pending?.createdAt ?? new Date().toISOString(),
         stage: 'failed',
-        errorText: reason ? `生成失败：${reason}` : '生成失败',
+        errorText: reason
+          ? translateCreativeText('agents.creative.view.generateFailedWithReason', { reason })
+          : translateCreativeText('agents.creative.view.generateFailed'),
         mode: generation.pending?.mode ?? mode,
         operationType: generation.pending?.operationType,
         modelInfo: generation.pending?.modelInfo,
@@ -544,7 +567,7 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
             : [...session.messages, failedMessage],
         };
       }));
-      showToast('生成失败，提示词已保留，可在对话中重新生成');
+      showToast(translateCreativeText('agents.creative.view.generateFailedKept'));
     } finally {
       inFlightSessionsRef.current.delete(sessionId);
     }
@@ -568,7 +591,7 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
       imageUrls,
       currentIndex: Math.max(imageUrls.indexOf(item.url), 0),
       prompt: message.text || '',
-      author: '我',
+      author: translateCreativeText('agents.creative.view.authorMe'),
       avatar: '',
       date: formatCreativeTime(message.createdAt),
       likes: 0,
@@ -624,24 +647,29 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
         onClearLogs={onClearLogs}
       />
 
-      {/* Main Content */}
-      <div className="relative flex min-w-0 flex-1 flex-col bg-[var(--ag-color-surface,#FFFFFF)]">
+      {/* Main Content.
+          The creative workspace is the canvas (`--ag-color-background`), not a
+          panel: the composer, the toolbar, and the cards inside them step up
+          onto the surface tone. Painting this wrapper with the surface token
+          collapsed that step, so the composer filled with the same tone as the
+          page and the empty state had no visible input at all. */}
+      <div className="relative flex min-w-0 flex-1 flex-col bg-[var(--ag-color-background,#F4F7FC)]">
         {/* Toggle Sidebar Button */}
         {!isSidebarOpen && (
           <button
             onClick={() => setIsSidebarOpen(true)}
-            title="展开创作会话"
-            aria-label="展开创作会话"
-            className="absolute left-4 top-4 z-50 cursor-pointer rounded-lg bg-white/80 p-2 text-zinc-600 transition-colors hover:bg-black/5 hover:text-zinc-900 dark:bg-[#141414] dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-zinc-200"
+            title={translateCreativeText('agents.creative.view.expandSidebar')}
+            aria-label={translateCreativeText('agents.creative.view.expandSidebar')}
+            className="absolute left-4 top-4 z-50 cursor-pointer rounded-lg bg-white/80 p-2 text-zinc-600 transition-colors hover:bg-black/5 hover:text-zinc-900 dark:bg-[#151517] dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-zinc-200"
           >
             <SidebarOpen size={18} />
           </button>
         )}
 
         {!currentSession ? (
-          <div className="flex h-full flex-1 flex-col items-center justify-center bg-[var(--ag-color-surface,#FFFFFF)] text-[var(--ag-color-text-tertiary,#8A97AD)]">
+          <div className="flex h-full flex-1 flex-col items-center justify-center bg-[var(--ag-color-background,#F4F7FC)] text-[var(--ag-color-text-tertiary,#8A97AD)]">
             <div className="mb-4 size-8 animate-spin rounded-full border-2 border-[#165DFF]/30 border-t-[#4080FF]" />
-            <p className="text-sm">加载中...</p>
+            <p className="text-sm">{translateCreativeText('agents.creative.view.loading')}</p>
           </div>
         ) : currentSession.messages.length === 0 ? (
           /* Empty Landing View */
@@ -687,10 +715,10 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
               <button
                 type="button"
                 onClick={scrollToBottom}
-                className="absolute bottom-28 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-full border border-[var(--ag-color-border,#E5EDF9)] bg-[var(--ag-color-surface,#FFFFFF)] px-3 py-1.5 text-[11px] font-medium text-[var(--ag-color-text-secondary,#5B6B88)] shadow-md transition-colors hover:text-[var(--ag-color-text-primary,#0A1B3D)] dark:border-[#2a2a2a] dark:bg-[#1a1a1c] dark:text-zinc-300"
+                className="absolute bottom-28 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-full border border-[var(--ag-color-border,#E5EDF9)] bg-[var(--ag-color-surface,#FFFFFF)] px-3 py-1.5 text-[11px] font-medium text-[var(--ag-color-text-secondary,#5B6B88)] shadow-md transition-colors hover:text-[var(--ag-color-text-primary,#0A1B3D)] dark:border-[#26262A] dark:bg-[#1B1B1E] dark:text-zinc-300"
               >
                 <ArrowDown size={12} />
-                回到底部
+                {translateCreativeText('agents.creative.view.backToBottom')}
               </button>
             )}
 
@@ -710,8 +738,8 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
                 />
 
                 {/* Floating footer text */}
-                <div className="mt-3 text-center text-[10px] font-medium text-zinc-400 dark:text-[var(--ag-color-text-tertiary,#8A97AD)]">
-                  创作内容由 AI 生成，请注意甄别其真实性与合规性
+                <div className="mt-3 text-center text-[10px] font-medium text-zinc-400 dark:text-[var(--ag-color-text-tertiary,#8A8E96)]">
+                  {translateCreativeText('agents.creative.view.aiDisclaimer')}
                 </div>
               </div>
             </div>
@@ -721,7 +749,7 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
 
       {/* Global Toast Notification */}
       {toastMessage && (
-        <div className="sdkwork-agents-creative-toast fixed left-1/2 z-[100] flex -translate-x-1/2 animate-in items-center gap-2 rounded-lg bg-[#E8F0FF] px-4 py-2 text-xs font-medium text-[#0E42D2] fade-in slide-in-from-top-4 duration-300 dark:bg-[#0A1B3D] dark:text-[#4080FF]">
+        <div className="sdkwork-agents-creative-toast fixed left-1/2 z-[100] flex -translate-x-1/2 animate-in items-center gap-2 rounded-lg bg-[#E8F0FF] px-4 py-2 text-xs font-medium text-[#0E42D2] fade-in slide-in-from-top-4 duration-300 dark:bg-[#151517] dark:text-[#4080FF]">
           <Sparkles size={14} className="text-[#165DFF] dark:text-[#4080FF]" />
           {toastMessage}
         </div>
@@ -740,7 +768,7 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
 /** Localized fallback label for a creation mode, used before the catalog resolves. */
 function resolveCreationLabel(mode: string): string {
   try {
-    return resolveCreativeCreationType(mode).label;
+    return creativeModeLabel(mode);
   } catch {
     return mode;
   }

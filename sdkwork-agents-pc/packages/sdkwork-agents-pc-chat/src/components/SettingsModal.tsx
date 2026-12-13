@@ -40,8 +40,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center">
-      <div className="bg-white dark:bg-[#282828] rounded-2xl w-full max-w-3xl h-[650px] overflow-hidden flex flex-col max-h-[90vh]">
-        <div className="px-6 py-4 flex justify-between items-center bg-gray-50 dark:bg-[#202020]">
+      <div className="bg-white dark:bg-[#26262A] rounded-2xl w-full max-w-3xl h-[650px] overflow-hidden flex flex-col max-h-[90vh]">
+        <div className="px-6 py-4 flex justify-between items-center bg-gray-50 dark:bg-[#202024]">
           <h2 className="font-semibold text-lg text-gray-900 dark:text-white">{t('title')}</h2>
           <button onClick={onClose} className="text-gray-400 dark:text-gray-500 hover:text-gray-900 dark:hover:text-white p-1 rounded-md hover:bg-gray-200 dark:hover:bg-white/10 transition-colors">
             <X size={20} />
@@ -49,8 +49,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         <div className="flex flex-1 overflow-hidden">
-          <div className="w-48 bg-gray-50 dark:bg-[#202020] p-4 flex flex-col gap-1">
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2 px-2">{t('providers')}</p>
+          <div className="w-48 bg-gray-50 dark:bg-[#202024] p-4 flex flex-col gap-1">
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2 px-2 dark:text-[#B4B7BE]">{t('providers')}</p>
             {vendors.map(v => (
               <button
                 key={v}
@@ -58,20 +58,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 className={`text-left px-3 py-2 rounded-lg text-sm transition-colors ${
                   activeTab === v
                   ? 'bg-[#165DFF] text-white font-medium'
-                    : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-[#333]'
+                    : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-[#26262A]'
                 }`}
               >
                 {v}
               </button>
             ))}
 
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mt-4 mb-2 px-2">{t('general')}</p>
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mt-4 mb-2 px-2 dark:text-[#B4B7BE]">{t('general')}</p>
             <button
                 onClick={() => setActiveTab('General')}
                 className={`text-left px-3 py-2 rounded-lg text-sm transition-colors ${
                   activeTab === 'General'
                   ? 'bg-[#165DFF] text-white font-medium'
-                    : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-[#333]'
+                    : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-[#26262A]'
                 }`}
               >
                 {t('appearance')}
@@ -83,7 +83,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="space-y-6">
                 <div>
                   <h3 className="text-base font-medium text-gray-900 dark:text-white mb-1">{activeTab} {t('configuration')}</h3>
-                  <p className="text-sm text-gray-500">{t('apiKeysDescription')}</p>
+                  <p className="text-sm text-gray-500 dark:text-[#B4B7BE]">{t('apiKeysDescription')}</p>
                 </div>
 
                 <div className="space-y-4">
@@ -94,7 +94,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       value={settings.apiKey}
                       onChange={(e) => updateSetting('apiKey', e.target.value)}
                       placeholder={`sk-...`}
-                      className="w-full bg-white dark:bg-[#333] rounded-lg px-4 py-2.5 text-sm text-gray-900 dark:text-white focus:ring-1 focus:ring-[#165DFF] dark:focus:ring-[#165DFF] outline-none placeholder-gray-400 dark:placeholder-gray-500 transition-colors"
+                      className="w-full bg-white dark:bg-[#26262A] rounded-lg px-4 py-2.5 text-sm text-gray-900 dark:text-white focus:ring-1 focus:ring-[#165DFF] dark:focus:ring-[#4080FF] outline-none placeholder-gray-400 dark:placeholder-gray-500 transition-colors"
                     />
                   </div>
 
@@ -105,7 +105,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       value={settings.baseUrl}
                       onChange={(e) => updateSetting('baseUrl', e.target.value)}
                       placeholder={t('baseUrlDefault')}
-                      className="w-full bg-white dark:bg-[#333] rounded-lg px-4 py-2.5 text-sm text-gray-900 dark:text-white focus:ring-1 focus:ring-[#165DFF] dark:focus:ring-[#165DFF] outline-none placeholder-gray-400 dark:placeholder-gray-500 transition-colors"
+                      className="w-full bg-white dark:bg-[#26262A] rounded-lg px-4 py-2.5 text-sm text-gray-900 dark:text-white focus:ring-1 focus:ring-[#165DFF] dark:focus:ring-[#4080FF] outline-none placeholder-gray-400 dark:placeholder-gray-500 transition-colors"
                     />
                   </div>
 
@@ -132,20 +132,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <button
                   type="button"
                   onClick={openAppSettings}
-                  className="flex w-full items-center gap-3 rounded-xl bg-[#EAF1FB] px-4 py-3 text-left transition-colors hover:bg-[#DCE8F9]"
+                  className="flex w-full items-center gap-3 rounded-xl bg-[#EAF1FB] px-4 py-3 text-left transition-colors hover:bg-[#DCE8F9] dark:bg-[#202024]"
                 >
-                  <Settings2 className="text-[#5B6B88]" size={18} aria-hidden />
+                  <Settings2 className="text-[#5B6B88] dark:text-[#B4B7BE]" size={18} aria-hidden />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium text-[#0A1B3D]">{t('appearance')}</span>
-                    <span className="block text-xs text-[#5B6B88]">
+                    <span className="block text-sm font-medium text-[#0A1B3D] dark:text-[#F2F3F5]">{t('appearance')}</span>
+                    <span className="block text-xs text-[#5B6B88] dark:text-[#B4B7BE]">
                       {t('appearanceManagedInSettings')}
                     </span>
                   </span>
-                  <span aria-hidden className="text-[#5B6B88]">›</span>
+                  <span aria-hidden className="text-[#5B6B88] dark:text-[#B4B7BE]">›</span>
                 </button>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('wireProtocolLabel')}</label>
-                  <p className="text-xs text-gray-500 mb-3">{t('wireProtocolDescription')}</p>
+                  <p className="text-xs text-gray-500 mb-3 dark:text-[#B4B7BE]">{t('wireProtocolDescription')}</p>
                   <div className="grid grid-cols-2 gap-3">
                     {WIRE_PROTOCOL_OPTIONS.map((option) => {
                       const selected = (wireProtocol ?? 'chat_completions') === option.id;
@@ -156,8 +156,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           onClick={() => onWireProtocolChange?.(option.id)}
                           className={`p-3 rounded-xl text-left transition-all ${
                             selected
-                            ? 'bg-[#E8F0FF] text-[#165DFF]'
-                            : 'bg-[#EAF1FB] text-[#5B6B88] hover:bg-[#DCE8F9]'
+                            ? 'bg-[#E8F0FF] text-[#165DFF] dark:bg-[#16305C]'
+                            : 'bg-[#EAF1FB] text-[#5B6B88] hover:bg-[#DCE8F9] dark:bg-[#202024] dark:text-[#B4B7BE]'
                           }`}
                         >
                           <span className="block text-sm font-medium">{t(option.labelKey)}</span>
@@ -172,7 +172,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </div>
           </div>
 
-            <div className="px-6 py-4 flex justify-end gap-3 bg-gray-50 dark:bg-[#202020]">
+            <div className="px-6 py-4 flex justify-end gap-3 bg-gray-50 dark:bg-[#202024]">
               <button onClick={onClose} className="px-5 py-2.5 rounded-xl text-sm font-medium bg-[#165DFF] text-white hover:bg-[#40a9ff] transition-colors">{t('ok')}</button>
           </div>
           </div>

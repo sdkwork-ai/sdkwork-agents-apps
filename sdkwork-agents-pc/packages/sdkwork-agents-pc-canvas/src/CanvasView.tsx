@@ -39,6 +39,7 @@ import { CanvasTemplatesPanel } from './components/CanvasTemplatesPanel';
 import { cn } from '@sdkwork/agents-pc-commons';
 import { CanvasService } from './services/CanvasService';
 import { exportCanvasToPDF } from './utils/pdfExport';
+import { t } from './i18n';
 
 import { CanvasMinimap } from './components/CanvasMinimap';
 import { CanvasZoomControls } from './components/CanvasZoomControls';
@@ -203,7 +204,7 @@ export const CanvasView: React.FC = () => {
               y: Math.round(worldY - 125),
               width: 320,
               height: 250,
-              title: `文本创意 #${nodes.length + 1}`,
+              title: t('agents.canvas.board.textNodeTitle', { index: nodes.length + 1 }),
               status: 'idle'
             };
 

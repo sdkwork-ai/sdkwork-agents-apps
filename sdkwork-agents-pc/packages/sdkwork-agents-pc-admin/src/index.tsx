@@ -53,8 +53,8 @@ import { useManagedAgentList } from './useManagedAgentList.ts';
 const STATUS_OPTIONS = ['draft', 'active', 'disabled', 'archived'] as const;
 
 const INPUT_CLASS =
-  'w-full rounded-md border border-zinc-700 bg-zinc-800/60 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-60';
-const LABEL_TEXT_CLASS = 'text-xs font-medium text-zinc-400';
+  'w-full rounded-md border border-zinc-700 bg-zinc-800/60 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-60 dark:placeholder:text-[#B4B7BE]';
+const LABEL_TEXT_CLASS = 'text-xs font-medium text-zinc-400 dark:text-[#8A8E96]';
 const SECONDARY_BUTTON_CLASS =
   'rounded-md border border-zinc-700 bg-zinc-800/60 px-3 py-1.5 text-sm text-zinc-200 hover:bg-zinc-700/60 disabled:opacity-60';
 const PRIMARY_BUTTON_CLASS =

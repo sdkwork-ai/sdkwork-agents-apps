@@ -2,6 +2,7 @@ import React from 'react';
 import { CanvasGroup } from '../types';
 import { FolderDot, ChevronDown, ChevronRight } from 'lucide-react';
 import { cn } from '@sdkwork/agents-pc-commons';
+import { t } from '../i18n';
 
 interface CanvasGroupItemProps {
   group: CanvasGroup;
@@ -108,7 +109,7 @@ export const CanvasGroupItem: React.FC<CanvasGroupItemProps> = ({
           <button
             onClick={(e) => { e.stopPropagation(); onToggleCollapse(group.id); }}
             className="p-1 -ml-1 rounded-md hover:bg-white/10 text-zinc-400 hover:text-zinc-100 transition-colors cursor-pointer"
-            title={group.isCollapsed ? "展开分组" : "折叠分组"}
+            title={group.isCollapsed ? t('agents.canvas.group.expand') : t('agents.canvas.group.collapse')}
           >
             {group.isCollapsed ? (
               <ChevronRight size={14} />
@@ -126,7 +127,7 @@ export const CanvasGroupItem: React.FC<CanvasGroupItemProps> = ({
             onClick={(e) => e.stopPropagation()}
           />
           <span className="text-[10px] text-zinc-500 font-mono font-medium">
-            ({group.nodeIds.length} cards)
+            ({t('agents.canvas.group.cardCount', { count: group.nodeIds.length })})
           </span>
         </div>
 
@@ -156,9 +157,9 @@ export const CanvasGroupItem: React.FC<CanvasGroupItemProps> = ({
           <button
             onClick={(e) => { e.stopPropagation(); onDisband(group.id); }}
             className="text-[10px] text-zinc-400 hover:text-red-400 bg-white/5 hover:bg-red-500/10 px-2.5 py-0.5 rounded-md transition-colors font-bold"
-            title="解散分组"
+            title={t('agents.canvas.group.disbandTitle')}
           >
-            解散
+            {t('agents.canvas.group.disband')}
           </button>
         </div>
         </div>
@@ -167,7 +168,7 @@ export const CanvasGroupItem: React.FC<CanvasGroupItemProps> = ({
       {!group.isCollapsed && group.nodeIds.length === 0 && (
         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-zinc-600">
           <FolderDot size={24} className="opacity-40 mb-1.5" />
-          <span className="text-[11px]">拖拽卡片至此即可自动加入</span>
+          <span className="text-[11px]">{t('agents.canvas.group.emptyHint')}</span>
         </div>
       )}
 
@@ -183,4 +184,3 @@ export const CanvasGroupItem: React.FC<CanvasGroupItemProps> = ({
     </div>
   );
 };
-

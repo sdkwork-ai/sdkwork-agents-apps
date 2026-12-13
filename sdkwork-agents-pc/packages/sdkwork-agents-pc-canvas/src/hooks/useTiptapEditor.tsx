@@ -12,6 +12,7 @@ import {
   Info,
   Plus
 } from 'lucide-react';
+import { t } from '../i18n';
 
 interface Command {
   id: string;
@@ -62,16 +63,16 @@ export function useTiptapEditor(
   }, [fontStyle, nodeId]);
 
   const commands: Command[] = [
-    { id: 'h1', label: '一级标题', desc: 'Heading 1', icon: <Heading1 size={14} />, template: '# ' },
-    { id: 'h2', label: '二级标题', desc: 'Heading 2', icon: <Heading2 size={14} />, template: '## ' },
-    { id: 'h3', label: '三级标题', desc: 'Heading 3', icon: <Heading3 size={14} />, template: '### ' },
-    { id: 'todo', label: '任务列表', desc: 'Task / Checklist', icon: <CheckSquare size={14} />, template: '- [ ] ' },
-    { id: 'bullet', label: '无序列表', desc: 'Bullet Point', icon: <List size={14} />, template: '- ' },
-    { id: 'number', label: '有序列表', desc: 'Numbered List', icon: <ListOrdered size={14} />, template: '1. ' },
-    { id: 'quote', label: '引用段落', desc: 'Blockquote', icon: <Quote size={14} />, template: '> ' },
-    { id: 'callout', label: '高亮卡片', desc: 'Callout Info Box', icon: <Info size={14} />, template: '> [!info] 提示内容\n> ' },
-    { id: 'code', label: '代码块', desc: 'Code Block', icon: <Code size={14} />, template: '```javascript\n\n```' },
-    { id: 'divider', label: '分割线', desc: 'Horizontal Rule', icon: <Plus size={14} className="rotate-45" />, template: '\n---\n' }
+    { id: 'h1', label: t('agents.canvas.tiptap.command.h1.label'), desc: t('agents.canvas.tiptap.command.h1.desc'), icon: <Heading1 size={14} />, template: '# ' },
+    { id: 'h2', label: t('agents.canvas.tiptap.command.h2.label'), desc: t('agents.canvas.tiptap.command.h2.desc'), icon: <Heading2 size={14} />, template: '## ' },
+    { id: 'h3', label: t('agents.canvas.tiptap.command.h3.label'), desc: t('agents.canvas.tiptap.command.h3.desc'), icon: <Heading3 size={14} />, template: '### ' },
+    { id: 'todo', label: t('agents.canvas.tiptap.command.todo.label'), desc: t('agents.canvas.tiptap.command.todo.desc'), icon: <CheckSquare size={14} />, template: '- [ ] ' },
+    { id: 'bullet', label: t('agents.canvas.tiptap.command.bullet.label'), desc: t('agents.canvas.tiptap.command.bullet.desc'), icon: <List size={14} />, template: '- ' },
+    { id: 'number', label: t('agents.canvas.tiptap.command.number.label'), desc: t('agents.canvas.tiptap.command.number.desc'), icon: <ListOrdered size={14} />, template: '1. ' },
+    { id: 'quote', label: t('agents.canvas.tiptap.command.quote.label'), desc: t('agents.canvas.tiptap.command.quote.desc'), icon: <Quote size={14} />, template: '> ' },
+    { id: 'callout', label: t('agents.canvas.tiptap.command.callout.label'), desc: t('agents.canvas.tiptap.command.callout.desc'), icon: <Info size={14} />, template: t('agents.canvas.tiptap.command.callout.template') },
+    { id: 'code', label: t('agents.canvas.tiptap.command.code.label'), desc: t('agents.canvas.tiptap.command.code.desc'), icon: <Code size={14} />, template: '```javascript\n\n```' },
+    { id: 'divider', label: t('agents.canvas.tiptap.command.divider.label'), desc: t('agents.canvas.tiptap.command.divider.desc'), icon: <Plus size={14} className="rotate-45" />, template: '\n---\n' }
   ];
 
   const filteredCommands = commands.filter(cmd =>

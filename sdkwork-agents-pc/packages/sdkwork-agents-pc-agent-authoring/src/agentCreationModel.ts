@@ -16,6 +16,7 @@ import {
   buildLocalArchiveDistribution,
   DEFAULT_LOCAL_AGENT_ENGINE_ID,
 } from '@sdkwork/agents-pc-core/domain/agentRuntimeCatalog';
+import { t } from './i18n';
 
 /** Basic information collected before any type-specific step. */
 export interface AgentBasicsDraft {
@@ -130,5 +131,7 @@ export function requiresPackageUpload(draft: Pick<AgentBasicsDraft, 'agentKind'>
 
 /** Human-readable label for an agent kind, used by lists and dialogs. */
 export function agentKindLabel(kind: AgentKind | undefined): string {
-  return kind === 'local-execution' ? '本地执行' : '对话类';
+  return kind === 'local-execution'
+    ? t('agents.authoring.kind.localExecution')
+    : t('agents.authoring.kind.conversation');
 }

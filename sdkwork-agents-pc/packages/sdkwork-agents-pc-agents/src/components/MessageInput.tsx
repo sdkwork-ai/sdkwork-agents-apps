@@ -86,8 +86,8 @@ export const MessageInput: React.FC<MessageInputProps> = ({
   uploadResourceId,
   resolveUploadResourceId,
 }) => {
-  const resolvedPlaceholder = placeholder ?? '输入消息...';
-  const agentTypingPlaceholder = '智能体正在输入...';
+  const resolvedPlaceholder = placeholder ?? t('chat.messageInput.inputPlaceholder');
+  const agentTypingPlaceholder = t('chat.messageInput.typingPlaceholder');
   const [height, setHeight] = useState(defaultHeight);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [activeEmojiTab, setActiveEmojiTab] = useState('emoji');
@@ -364,7 +364,7 @@ export const MessageInput: React.FC<MessageInputProps> = ({
 
   return (
     <div
-      className="shrink-0 px-2.5 pb-2.5 pt-3 flex flex-col bg-white dark:bg-[#1e1e1e] relative"
+      className="shrink-0 px-2.5 pb-2.5 pt-3 flex flex-col bg-white dark:bg-[#1B1B1E] relative"
       style={{
         height: resizable ? `${height}px` : 'auto',
         minHeight: resizable ? '120px' : `${defaultHeight}px`,
@@ -382,7 +382,7 @@ export const MessageInput: React.FC<MessageInputProps> = ({
       )}
 
       {/* AI Style Input Container */}
-      <div className={`bg-slate-200 dark:bg-[#2b2b2d] rounded-2xl flex flex-col transition-all focus-within:bg-slate-100 dark:focus-within:bg-[#2f2f33] h-full relative${disabled || isTyping ? 'opacity-70' : ''}`}>
+      <div className={`bg-slate-200 dark:bg-[#26262A] rounded-2xl flex flex-col transition-all focus-within:bg-slate-100 dark:focus-within:bg-[#26262A] h-full relative${disabled || isTyping ? 'opacity-70' : ''}`}>
 
         {/* Reply Preview */}
         {replyingTo && (
@@ -403,7 +403,7 @@ export const MessageInput: React.FC<MessageInputProps> = ({
 
         {/* Text Area */}
         <div
-          className={cn("flex-1 overflow-y-auto custom-scrollbar px-4 py-3 relative flex flex-col transition-colors", isDragOver ? "bg-slate-300 dark:bg-[#3a3a3a]" : "")}
+          className={cn("flex-1 overflow-y-auto custom-scrollbar px-4 py-3 relative flex flex-col transition-colors", isDragOver ? "bg-slate-300 dark:bg-[#26262A]" : "")}
           onKeyDownCapture={handleKeyDown}
           onPaste={handlePaste}
           onDragOver={handleDragOver}
@@ -411,7 +411,7 @@ export const MessageInput: React.FC<MessageInputProps> = ({
           onDrop={handleDrop}
         >
           {isDragOver && (
-            <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-white/95 dark:bg-[#1e1e1e]/80 backdrop-blur-sm rounded-lg m-2">
+            <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-white/95 dark:bg-[#1B1B1E]/80 backdrop-blur-sm rounded-lg m-2">
                <ArrowUp size={32} className="text-indigo-400 mb-2 animate-bounce" />
                <p className="text-slate-800 dark:text-gray-200 font-medium">{t('chat.messageInput.dropToSend')}</p>
             </div>

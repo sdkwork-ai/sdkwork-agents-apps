@@ -4,6 +4,7 @@ import { cn } from '@sdkwork/agents-pc-commons';
 import { CreativeSession } from '../types';
 import { CreativeSidebarItem } from './CreativeSidebarItem';
 import { CreativeHistoryLog, PromptHistoryItem } from './CreativeHistoryLog';
+import { translateCreativeText } from '../i18n';
 
 interface CreativeSidebarProps {
   isSidebarOpen: boolean;
@@ -61,18 +62,24 @@ export const CreativeSidebar: React.FC<CreativeSidebarProps> = ({
   };
 
   return (
+    /* The session list is a panel standing on the creative canvas, not part of
+       it: painting it with the same background token as CreativeView merged the
+       list into the workspace, so the two columns read as one dark field. The
+       surface token keeps the list on its own ladder step in both schemes. */
     <div
       className={cn(
-        "h-full flex flex-col bg-white transition-all duration-300 overflow-hidden shrink-0 dark:bg-[#141414]",
+        "h-full flex flex-col transition-all duration-300 overflow-hidden shrink-0 bg-[var(--ag-color-surface,#FFFFFF)]",
         isSidebarOpen ? "w-[260px]" : "w-0"
       )}
     >
       {/* Sidebar Header */}
       <div className="p-4 flex items-center justify-between h-14 shrink-0">
-        <div className="font-medium text-[15px] text-zinc-800 dark:text-zinc-200">开启创作</div>
+        <div className="font-medium text-[15px] text-zinc-800 dark:text-zinc-200">
+          {translateCreativeText('agents.creative.sidebar.title')}
+        </div>
         <button
           onClick={() => setIsSidebarOpen(false)}
-          className="p-1.5 rounded-lg hover:bg-black/5 text-zinc-500 hover:text-zinc-800 dark:hover:bg-[#333333] dark:text-zinc-400 dark:hover:text-zinc-200 transition-colors cursor-pointer"
+          className="p-1.5 rounded-lg hover:bg-black/5 text-zinc-500 hover:text-zinc-800 dark:hover:bg-[#26262A] dark:text-zinc-400 dark:hover:text-zinc-200 transition-colors cursor-pointer"
         >
           <SidebarClose size={18} />
         </button>
@@ -85,24 +92,24 @@ export const CreativeSidebar: React.FC<CreativeSidebarProps> = ({
           className={cn(
             "flex-1 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer",
             activeTab === 'sessions'
-            ? "bg-zinc-100 text-zinc-900 dark:bg-[#333333] dark:text-white"
-            : "text-zinc-500 hover:text-zinc-800 hover:bg-black/5 dark:text-zinc-400 dark:hover:text-zinc-200 dark:hover:bg-[#2a2a2a]"
+            ? "bg-zinc-100 text-zinc-900 dark:bg-[#26262A] dark:text-white"
+            : "text-zinc-500 hover:text-zinc-800 hover:bg-black/5 dark:text-zinc-400 dark:hover:text-zinc-200 dark:hover:bg-[#26262A]"
           )}
         >
           <MessageSquareCode size={13} />
-          <span>创作会话</span>
+          <span>{translateCreativeText('agents.creative.sidebar.sessions')}</span>
         </button>
         <button
           onClick={() => setActiveTab('history')}
           className={cn(
             "flex-1 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer",
             activeTab === 'history'
-            ? "bg-zinc-100 text-zinc-900 dark:bg-[#333333] dark:text-white"
-            : "text-zinc-500 hover:text-zinc-800 hover:bg-black/5 dark:text-zinc-400 dark:hover:text-zinc-200 dark:hover:bg-[#2a2a2a]"
+            ? "bg-zinc-100 text-zinc-900 dark:bg-[#26262A] dark:text-white"
+            : "text-zinc-500 hover:text-zinc-800 hover:bg-black/5 dark:text-zinc-400 dark:hover:text-zinc-200 dark:hover:bg-[#26262A]"
           )}
         >
           <History size={13} />
-          <span>历史记录</span>
+          <span>{translateCreativeText('agents.creative.sidebar.history')}</span>
           {historyLogs.length > 0 && (
             <span className="px-1.5 py-0.2 bg-[var(--ag-color-primary-subtle,#E8F0FF)] text-[var(--ag-color-primary,#165DFF)] rounded-full text-[9px] font-bold">
               {historyLogs.length}
@@ -117,13 +124,13 @@ export const CreativeSidebar: React.FC<CreativeSidebarProps> = ({
           <div className="flex-1 overflow-y-auto p-3 space-y-1 custom-scrollbar">
             <button
               onClick={handleNewChat}
-              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors text-left hover:bg-black/5 text-zinc-500 hover:text-zinc-800 dark:hover:bg-[#2a2a2a] dark:text-zinc-400 dark:hover:text-zinc-200 cursor-pointer"
+              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors text-left hover:bg-black/5 text-zinc-500 hover:text-zinc-800 dark:hover:bg-[#26262A] dark:text-zinc-400 dark:hover:text-zinc-200 cursor-pointer"
             >
               <SquarePen size={18} />
-              <span className="text-[14px] font-medium">新对话</span>
+              <span className="text-[14px] font-medium">{translateCreativeText('agents.creative.sidebar.newChat')}</span>
             </button>
 
-            <div className="my-2 h-[1px] bg-black/5 dark:bg-[#2f2f2f] mx-2"></div>
+            <div className="my-2 h-[1px] bg-black/5 dark:bg-[#26262A] mx-2"></div>
 
             {/* Active default creation session */}
             {sessions.filter(s => s.id === 'default').map(session => (
@@ -147,8 +154,8 @@ export const CreativeSidebar: React.FC<CreativeSidebarProps> = ({
 
             {/* Recent list label */}
             {sessions.filter(s => s.id !== 'default').length > 0 && (
-              <div className="px-3 pt-4 pb-2 text-[11px] font-medium text-zinc-500 dark:text-[var(--ag-color-text-tertiary,#8A97AD)] tracking-wider uppercase select-none">
-                最近
+              <div className="px-3 pt-4 pb-2 text-[11px] font-medium text-zinc-500 dark:text-[var(--ag-color-text-tertiary,#8A8E96)] tracking-wider uppercase select-none">
+                {translateCreativeText('agents.creative.sidebar.recent')}
               </div>
             )}
 

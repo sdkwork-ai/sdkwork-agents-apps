@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@sdkwork/agents-pc-commons';
 import { parseMarkdownToBlocks, renderInlineStyles, Block } from '../utils/markdownParser';
+import { t } from '../i18n';
 
 
 import { useTiptapEditor } from '../hooks/useTiptapEditor';
@@ -47,7 +48,7 @@ interface TiptapRichEditorProps {
 export const TiptapRichEditor: React.FC<TiptapRichEditorProps> = ({
   content,
   onChange,
-  placeholder = "在此输入您的创意构想...",
+  placeholder = t('agents.canvas.tiptap.placeholder'),
   nodeId,
   mode: externalMode,
   fontStyle: externalFontStyle,
@@ -88,7 +89,7 @@ export const TiptapRichEditor: React.FC<TiptapRichEditorProps> = ({
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={handleTextareaKeyDown}
             onKeyUp={handleTextareaKeyUp}
-            placeholder={placeholder + '\n\n💡 提示: 输入 "/" 触发 Tiptap 快捷指令插入排版区块'}
+            placeholder={`${placeholder}\n\n${t('agents.canvas.tiptap.placeholderHint')}`}
             className={cn(
               "w-full flex-1 min-h-[130px] bg-transparent leading-relaxed text-zinc-200 outline-none resize-none placeholder:text-zinc-600 no-drag text-[12px] p-1.5 focus:ring-0",
               fontStyle === 'sans' && 'font-sans',
@@ -105,7 +106,7 @@ export const TiptapRichEditor: React.FC<TiptapRichEditorProps> = ({
               className="absolute bg-[#121214] rounded-xl p-1 z-[150] w-[200px] max-h-[180px] overflow-y-auto no-drag"
             >
               <div className="px-2 py-1 text-[9px] text-zinc-500 font-bold uppercase tracking-wider flex items-center justify-between mb-1">
-                <span>插入 Tiptap 排版组件</span>
+                <span>{t('agents.canvas.tiptap.slashMenuTitle')}</span>
                 <span className="flex items-center gap-0.5"><CornerDownLeft size={8} /> Enter</span>
               </div>
               {filteredCommands.map((cmd, idx) => (
@@ -142,7 +143,7 @@ export const TiptapRichEditor: React.FC<TiptapRichEditorProps> = ({
           fontStyle === 'mono' && 'font-mono text-[11.5px]'
         )}>
           {blocks.length === 0 || (blocks.length === 1 && blocks[0].type === 'empty') ? (
-            <div className="text-zinc-600 italic py-4 text-center text-[11px]">Empty text node...</div>
+            <div className="text-zinc-600 italic py-4 text-center text-[11px]">{t('agents.canvas.tiptap.empty')}</div>
           ) : (
             <div className="flex flex-col gap-2.5">
               {blocks.map((block, idx) => {
@@ -240,7 +241,7 @@ export const TiptapRichEditor: React.FC<TiptapRichEditorProps> = ({
                             className="text-zinc-500 hover:text-white transition-colors cursor-pointer flex items-center gap-1 p-0.5"
                           >
                             {copiedCodeIdx === idx ? <Check size={10} className="text-emerald-400" /> : <Copy size={10} />}
-                            <span>{copiedCodeIdx === idx ? '已复制' : '复制'}</span>
+                            <span>{copiedCodeIdx === idx ? t('agents.canvas.tiptap.copied') : t('agents.canvas.tiptap.copy')}</span>
                           </button>
                         </div>
                         <pre className="p-3 overflow-x-auto text-zinc-300 custom-scrollbar whitespace-pre leading-relaxed">
@@ -264,7 +265,7 @@ export const TiptapRichEditor: React.FC<TiptapRichEditorProps> = ({
         {showTOC && headingBlocks.length > 0 && (
           <div className="absolute right-0 top-0 bottom-0 w-[110px] bg-[#121214] p-2 flex flex-col gap-1.5 z-40 animate-in slide-in-from-right-2 duration-200 select-none no-drag rounded-r-xl">
             <div className="text-[9px] text-zinc-500 font-bold uppercase tracking-wider mb-1 flex items-center gap-1">
-              <BookOpenCheck size={10} className="text-[#4080FF]" /> 文档大纲
+              <BookOpenCheck size={10} className="text-[#4080FF]" /> {t('agents.canvas.tiptap.outline')}
             </div>
             <div className="flex-1 overflow-y-auto custom-scrollbar flex flex-col gap-1">
               {headingBlocks.map((h, hIdx) => (
@@ -301,4 +302,3 @@ export const TiptapRichEditor: React.FC<TiptapRichEditorProps> = ({
       </div>
   );
 };
-

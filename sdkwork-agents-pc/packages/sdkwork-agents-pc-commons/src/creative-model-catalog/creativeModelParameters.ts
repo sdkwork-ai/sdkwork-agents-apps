@@ -22,6 +22,7 @@ import {
   VENDOR_VIDEO_GENERATION_MODES,
   VENDOR_VOICE_PARAMETERS,
 } from './staticCreativeModelCatalog'
+import { translateCreativeModelCatalogText } from '../i18n/registry'
 
 /** One catalog video generation profile as the app API returns it. */
 export interface CatalogVideoProfile {
@@ -195,10 +196,18 @@ export function videoCapabilityChips(
 ): string[] {
   if (!parameters) return []
   const chips: string[] = []
-  if (parameters.outputAudio) chips.push('含音频')
-  if (parameters.generationModes.includes('start_end_frame')) chips.push('首尾帧')
-  if (parameters.generationModes.includes('reference_to_video')) chips.push('多参考')
-  if (parameters.duration?.values.length) chips.push('固定时长')
+  if (parameters.outputAudio) {
+    chips.push(translateCreativeModelCatalogText('agents.creative.model.videoCapability.audio'))
+  }
+  if (parameters.generationModes.includes('start_end_frame')) {
+    chips.push(translateCreativeModelCatalogText('agents.creative.model.videoCapability.startEndFrame'))
+  }
+  if (parameters.generationModes.includes('reference_to_video')) {
+    chips.push(translateCreativeModelCatalogText('agents.creative.model.videoCapability.multiReference'))
+  }
+  if (parameters.duration?.values.length) {
+    chips.push(translateCreativeModelCatalogText('agents.creative.model.videoCapability.fixedDuration'))
+  }
   return chips
 }
 
@@ -243,7 +252,11 @@ export function modelParameterSummary(
     const image = parameters.image
     if (!image) return undefined
     const parts = [resolutionRange(image.resolutions)]
-    if (image.maxCount > 1) parts.push(`${image.maxCount} 张`)
+    if (image.maxCount > 1) {
+      parts.push(translateCreativeModelCatalogText('agents.creative.model.summary.imageCount', {
+        count: image.maxCount,
+      }))
+    }
     return parts.filter(Boolean).join(' · ') || undefined
   }
   if (modality === 'music' || modality === 'sound_effects') {
@@ -253,7 +266,9 @@ export function modelParameterSummary(
   }
   if (modality === 'voice') {
     const count = parameters.voice?.voices.length ?? 0
-    return count > 0 ? `${count} 个音色` : undefined
+    return count > 0
+      ? translateCreativeModelCatalogText('agents.creative.model.summary.voiceCount', { count })
+      : undefined
   }
   return undefined
 }
@@ -288,7 +303,9 @@ export function groupModelsByVendor(
     }
     groups.set(key, {
       vendorCode: key,
-      vendorLabel: vendorCode === '' ? '其他' : vendorDisplayName(vendorCode),
+      vendorLabel: vendorCode === ''
+        ? translateCreativeModelCatalogText('agents.creative.model.vendor.other')
+        : vendorDisplayName(vendorCode),
       models: [model],
     })
   }
@@ -403,19 +420,25 @@ export function sortModelsByRecency(
   return [...models].sort(compareModelRecency)
 }
 
-/** Meter code → the unit label shown next to a reference price. */
-const METER_UNIT_LABELS: Record<string, string> = {
-  video_output_second: '/秒',
-  music_output_second: '/秒',
-  audio_output_second: '/秒',
-  audio_output_minute: '/分钟',
-  video_result: '/条',
-  image_result: '/张',
-  sfx_result: '/次',
-  api_result: '/次',
-  tts_input_character: '/字符',
-  speech_character: '/字符',
-  image_megapixel: '/百万像素',
+/** Meter code → the copy key of the unit label shown next to a reference price. */
+const METER_UNIT_LABEL_KEYS: Record<string, string> = {
+  video_output_second: 'agents.creative.model.priceUnit.videoOutputSecond',
+  music_output_second: 'agents.creative.model.priceUnit.musicOutputSecond',
+  audio_output_second: 'agents.creative.model.priceUnit.audioOutputSecond',
+  audio_output_minute: 'agents.creative.model.priceUnit.audioOutputMinute',
+  video_result: 'agents.creative.model.priceUnit.videoResult',
+  image_result: 'agents.creative.model.priceUnit.imageResult',
+  sfx_result: 'agents.creative.model.priceUnit.sfxResult',
+  api_result: 'agents.creative.model.priceUnit.apiResult',
+  tts_input_character: 'agents.creative.model.priceUnit.ttsInputCharacter',
+  speech_character: 'agents.creative.model.priceUnit.speechCharacter',
+  image_megapixel: 'agents.creative.model.priceUnit.imageMegapixel',
+}
+
+/** Unit label for a billing meter, resolved for the host-projected locale. */
+function meterUnitLabel(meterCode: string): string {
+  const key = METER_UNIT_LABEL_KEYS[meterCode] ?? 'agents.creative.model.priceUnit.other'
+  return translateCreativeModelCatalogText(key)
 }
 
 /** Preferred currency symbol. */
@@ -476,7 +499,7 @@ export function referencePriceLabel(
 ): string | undefined {
   const price = preferredReferencePrice(prices)
   if (!price) return undefined
-  const unit = METER_UNIT_LABELS[price.meterCode] ?? '/次'
+  const unit = meterUnitLabel(price.meterCode)
   return `${currencySymbol(price.currency)}${trimPriceDecimals(price.unitPrice)}${unit}`
 }
 
@@ -495,8 +518,12 @@ export function referencePriceTooltip(
 ): string | undefined {
   const price = preferredReferencePrice(prices)
   if (!price) return undefined
-  const unit = METER_UNIT_LABELS[price.meterCode] ?? '/次'
-  return `官方参考价 ${currencySymbol(price.currency)}${trimPriceDecimals(price.unitPrice)}${unit} · 计量 ${price.meterCode} · 区域 ${price.regionCode}（实际扣费按积分结算）`
+  const unit = meterUnitLabel(price.meterCode)
+  return translateCreativeModelCatalogText('agents.creative.model.price.tooltip', {
+    price: `${currencySymbol(price.currency)}${trimPriceDecimals(price.unitPrice)}${unit}`,
+    meter: price.meterCode,
+    region: price.regionCode,
+  })
 }
 
 /**

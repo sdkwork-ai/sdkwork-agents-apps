@@ -16,6 +16,7 @@ import type { CreativeMessage } from '../types';
 import { hasUnsavedResults, isSavedToAssets } from '../types';
 import {
   creativeAudioCaption,
+  creativeAudioFamily,
   creativeDisplayLabel,
   creativeMediaFamily,
   creativeModeDefinition,
@@ -25,6 +26,7 @@ import {
   resolveCreativeMedia,
   splitCreativeMedia,
 } from '../presentation';
+import { translateCreativeText } from '../i18n';
 import { GridLayout } from './GridLayout';
 import { MasonryLayout } from './MasonryLayout';
 import { CarouselLayout } from './CarouselLayout';
@@ -82,6 +84,7 @@ export const CreativeMessageItem: React.FC<CreativeMessageItemProps> = ({
   const operationLabel = creativeOperationLabel(m.operationType);
   const family = creativeMediaFamily(m.mode, m.operationType);
   const audioCaption = creativeAudioCaption(m.mode, m.operationType);
+  const audioFamily = creativeAudioFamily(m.mode, m.operationType);
   const timestamp = formatCreativeTime(m.createdAt);
   const prompt = (m.text ?? '').trim();
 
@@ -139,40 +142,40 @@ export const CreativeMessageItem: React.FC<CreativeMessageItemProps> = ({
           className="ml-auto flex items-center gap-0.5 rounded px-1 py-0.5 transition-colors hover:bg-black/5 hover:text-[var(--ag-color-text-primary,#0A1B3D)] dark:hover:bg-white/10 dark:hover:text-gray-100"
         >
           <Info size={11} />
-          详细信息
+          {translateCreativeText('agents.creative.message.details')}
           {detailsOpen ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
         </button>
       </div>
 
       {detailsOpen && (
         <dl className="grid max-w-[560px] grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-xl bg-[var(--ag-color-surface-muted,#EAF1FB)] px-3 py-2 text-[11px] dark:bg-white/5">
-          <dt className="text-[var(--ag-color-text-tertiary,#8A97AD)]">生成模式</dt>
+          <dt className="text-[var(--ag-color-text-tertiary,#8A97AD)]">{translateCreativeText('agents.creative.message.mode')}</dt>
           <dd className="text-[var(--ag-color-text-primary,#0A1B3D)] dark:text-gray-200">{modeLabel}</dd>
           {operationLabel && operationLabel !== modeLabel && (
             <>
-              <dt className="text-[var(--ag-color-text-tertiary,#8A97AD)]">操作类型</dt>
+              <dt className="text-[var(--ag-color-text-tertiary,#8A97AD)]">{translateCreativeText('agents.creative.message.operation')}</dt>
               <dd className="text-[var(--ag-color-text-primary,#0A1B3D)] dark:text-gray-200">
                 {operationLabel}
               </dd>
             </>
           )}
-          <dt className="text-[var(--ag-color-text-tertiary,#8A97AD)]">模型</dt>
+          <dt className="text-[var(--ag-color-text-tertiary,#8A97AD)]">{translateCreativeText('agents.creative.message.model')}</dt>
           <dd className="break-all text-[var(--ag-color-text-primary,#0A1B3D)] dark:text-gray-200">
-            {m.modelInfo || '未返回模型信息'}
+            {m.modelInfo || translateCreativeText('agents.creative.message.modelUnknown')}
           </dd>
-          <dt className="text-[var(--ag-color-text-tertiary,#8A97AD)]">结果</dt>
+          <dt className="text-[var(--ag-color-text-tertiary,#8A97AD)]">{translateCreativeText('agents.creative.message.result')}</dt>
           <dd className="text-[var(--ag-color-text-primary,#0A1B3D)] dark:text-gray-200">
             {pending
-              ? (m.stageLabel || '生成中')
+              ? (m.stageLabel || translateCreativeText('agents.creative.message.resultGenerating'))
               : failed
-                ? '生成失败'
+                ? translateCreativeText('agents.creative.message.failedTitle')
                 : media.length > 0
-                  ? `${media.length} 个`
-                  : '没有可展示的结果'}
+                  ? translateCreativeText('agents.creative.message.resultCount', { count: media.length })
+                  : translateCreativeText('agents.creative.message.resultEmpty')}
           </dd>
           {m.generationId && (
             <>
-              <dt className="text-[var(--ag-color-text-tertiary,#8A97AD)]">记录 ID</dt>
+              <dt className="text-[var(--ag-color-text-tertiary,#8A97AD)]">{translateCreativeText('agents.creative.message.recordId')}</dt>
               <dd className="break-all font-mono text-[var(--ag-color-text-secondary,#5B6B88)]">
                 {m.generationId}
               </dd>
@@ -193,10 +196,10 @@ export const CreativeMessageItem: React.FC<CreativeMessageItemProps> = ({
             </span>
             <div className="min-w-0">
               <p className="text-[13px] font-medium text-rose-700 dark:text-rose-300">
-                {m.errorText || '本次生成失败'}
+                {m.errorText || translateCreativeText('agents.creative.message.failedTitle')}
               </p>
               <p className="mt-0.5 text-[11px] leading-relaxed text-rose-600/80 dark:text-rose-300/80">
-                提示词已保留，可以直接重新生成；如果连续失败，请稍后再试或更换模型。
+                {translateCreativeText('agents.creative.message.failedHint')}
               </p>
             </div>
           </div>
@@ -208,7 +211,7 @@ export const CreativeMessageItem: React.FC<CreativeMessageItemProps> = ({
                 className={`${MUTED_ACTION_CLASS} text-rose-700 hover:bg-rose-100/70 hover:text-rose-800 dark:text-rose-300 dark:hover:bg-rose-500/15 dark:hover:text-rose-200`}
               >
                 <RotateCcw size={13} />
-                重新生成
+                {translateCreativeText('agents.creative.message.regenerate')}
               </button>
             )}
             <button
@@ -217,32 +220,32 @@ export const CreativeMessageItem: React.FC<CreativeMessageItemProps> = ({
               className={`${MUTED_ACTION_CLASS} text-rose-600/80 hover:bg-rose-100/70 dark:text-rose-300/80 dark:hover:bg-rose-500/15`}
             >
               <Trash2 size={13} />
-              删除记录
+              {translateCreativeText('agents.creative.message.deleteRecord')}
             </button>
           </div>
         </div>
       ) : pending && family === 'audio' ? (
         /* Audio turns get the compact row they complete into, not a visual
            frame: the pending state now matches the result family. */
-        <div className="flex w-full items-center gap-3 rounded-2xl border border-[var(--ag-color-border,#E5EDF9)] bg-[var(--ag-color-surface-muted,#EAF1FB)] px-4 py-3 dark:border-[#2a2a2a] dark:bg-[#222222]">
+        <div className="flex w-full items-center gap-3 rounded-2xl border border-[var(--ag-color-border,#E5EDF9)] bg-[var(--ag-color-surface-muted,#EAF1FB)] px-4 py-3 dark:border-[#26262A] dark:bg-[#202024]">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#165DFF]/10 text-[#165DFF] dark:text-[#4080FF]">
             <ModeIcon size={17} />
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-[13px] font-medium text-[var(--ag-color-text-primary,#0A1B3D)] dark:text-gray-100">
-              {m.stageLabel || '生成中'}
+              {m.stageLabel || translateCreativeText('agents.creative.message.resultGenerating')}
             </p>
             <p className="mt-0.5 text-[11px] text-[var(--ag-color-text-secondary,#5B6B88)]">
               {m.stage === 'thinking'
-                ? '已提交，正在等待生成服务'
-                : '通常需要十几秒，请稍候'}
+                ? translateCreativeText('agents.creative.message.submitted')
+                : translateCreativeText('agents.creative.message.eta')}
             </p>
           </div>
           <span className="size-4 shrink-0 animate-spin rounded-full border-2 border-[#4080FF] border-t-transparent" />
         </div>
       ) : pending ? (
         /* Visual progress card: the real stage, not a fabricated percentage */
-        <div className="relative flex aspect-[2.39/1] min-h-[200px] w-full flex-col items-center justify-center overflow-hidden rounded-2xl bg-[var(--ag-color-surface-muted,#EAF1FB)] dark:bg-[#222222]">
+        <div className="relative flex aspect-[2.39/1] min-h-[200px] w-full flex-col items-center justify-center overflow-hidden rounded-2xl bg-[var(--ag-color-surface-muted,#EAF1FB)] dark:bg-[#202024]">
           {m.previewUrl ? (
             <img
               src={m.previewUrl}
@@ -255,26 +258,26 @@ export const CreativeMessageItem: React.FC<CreativeMessageItemProps> = ({
             <div className="relative z-10 flex flex-col items-center gap-2">
               <div className="size-6 shrink-0 animate-spin rounded-full border-2 border-[#4080FF] border-t-transparent" />
               <span className="rounded-md bg-black/30 px-2 py-0.5 text-xs font-medium text-zinc-700 dark:bg-black/40 dark:text-zinc-200">
-                {m.stageLabel || '排队中'}
+                {m.stageLabel || translateCreativeText('agents.creative.message.queued')}
               </span>
               <span className="text-[11px] text-[var(--ag-color-text-tertiary,#8A97AD)]">
-                已提交，正在等待生成服务
+                {translateCreativeText('agents.creative.message.submitted')}
               </span>
             </div>
           ) : (
             <div className="relative z-10 flex size-full flex-col items-center justify-center p-4">
               <div className="absolute left-4 top-4 z-10 flex items-center gap-1 rounded-md bg-black/60 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-md">
                 <span className="size-1.5 animate-pulse rounded-full bg-[#4080FF]" />
-                <span>{m.stageLabel || '生成中'}</span>
+                <span>{m.stageLabel || translateCreativeText('agents.creative.message.resultGenerating')}</span>
               </div>
               <div className="scanner-bar absolute inset-x-0 z-10 h-0.5 bg-[#165DFF]/50" />
               <ModeIcon size={20} className="relative z-10 mb-2 animate-pulse text-zinc-500 dark:text-zinc-300" />
               <span className="relative z-10 text-[11px] font-medium text-[var(--ag-color-text-secondary,#5B6B88)] dark:text-zinc-300">
-                通常需要十几秒，请稍候
+                {translateCreativeText('agents.creative.message.eta')}
               </span>
               {m.previewUrl ? (
                 <span className="relative z-10 mt-1 text-[10px] text-[var(--ag-color-text-tertiary,#8A97AD)]">
-                  参考图预览 · 完成后展示结果
+                  {translateCreativeText('agents.creative.message.referencePreview')}
                 </span>
               ) : null}
             </div>
@@ -284,29 +287,31 @@ export const CreativeMessageItem: React.FC<CreativeMessageItemProps> = ({
         /* Completed: results, then actions */
         <div className="flex w-full flex-col gap-2">
           {visual.length > 0 && renderLayout()}
-          {audio.length > 0 && <CreativeAudioList items={audio} caption={audioCaption} />}
+          {audio.length > 0 && (
+            <CreativeAudioList items={audio} caption={audioCaption} family={audioFamily} />
+          )}
           {media.length === 0 && m.mediaPending && (
-            <div className="flex w-full items-center gap-2 rounded-2xl border border-[var(--ag-color-border,#E5EDF9)] bg-[var(--ag-color-surface-muted,#EAF1FB)] px-4 py-3 dark:border-[#2a2a2a] dark:bg-white/5">
+            <div className="flex w-full items-center gap-2 rounded-2xl border border-[var(--ag-color-border,#E5EDF9)] bg-[var(--ag-color-surface-muted,#EAF1FB)] px-4 py-3 dark:border-[#26262A] dark:bg-white/5">
               <span className="size-3.5 shrink-0 animate-spin rounded-full border-2 border-[#4080FF] border-t-transparent" />
               <div>
                 <p className="text-[13px] font-medium text-[var(--ag-color-text-primary,#0A1B3D)] dark:text-gray-100">
-                  正在加载生成结果…
+                  {translateCreativeText('agents.creative.message.mediaPendingTitle')}
                 </p>
                 <p className="mt-0.5 text-[11px] text-[var(--ag-color-text-secondary,#5B6B88)]">
-                  历史记录按会话读取，结果链接加载完成后会自动展示。
+                  {translateCreativeText('agents.creative.message.mediaPendingHint')}
                 </p>
               </div>
             </div>
           )}
           {media.length === 0 && !m.mediaPending && (
-            <div className="flex w-full items-start gap-2 rounded-2xl border border-[var(--ag-color-border,#E5EDF9)] bg-[var(--ag-color-surface-muted,#EAF1FB)] px-4 py-3 dark:border-[#2a2a2a] dark:bg-white/5">
+            <div className="flex w-full items-start gap-2 rounded-2xl border border-[var(--ag-color-border,#E5EDF9)] bg-[var(--ag-color-surface-muted,#EAF1FB)] px-4 py-3 dark:border-[#26262A] dark:bg-white/5">
               <Info size={14} className="mt-0.5 shrink-0 text-[var(--ag-color-text-tertiary,#8A97AD)]" />
               <div>
                 <p className="text-[13px] font-medium text-[var(--ag-color-text-primary,#0A1B3D)] dark:text-gray-100">
-                  本次生成没有返回可展示的结果
+                  {translateCreativeText('agents.creative.message.noResultTitle')}
                 </p>
                 <p className="mt-0.5 text-[11px] text-[var(--ag-color-text-secondary,#5B6B88)]">
-                  生成记录已完成，但结果链接为空或加载失败；可以重新生成一次。
+                  {translateCreativeText('agents.creative.message.noResultHint')}
                 </p>
               </div>
             </div>
@@ -320,13 +325,13 @@ export const CreativeMessageItem: React.FC<CreativeMessageItemProps> = ({
                 className={MUTED_ACTION_CLASS}
               >
                 <RotateCcw size={13} />
-                重新生成
+                {translateCreativeText('agents.creative.message.regenerate')}
               </button>
             )}
             {visual.length > 1 && (
               <button type="button" onClick={onToggleLayout} className={MUTED_ACTION_CLASS}>
                 <LayoutGrid size={13} />
-                切换排版
+                {translateCreativeText('agents.creative.message.toggleLayout')}
               </button>
             )}
             {/* Asset catalog state: the server auto-saves finished results; the
@@ -334,10 +339,10 @@ export const CreativeMessageItem: React.FC<CreativeMessageItemProps> = ({
             {isSavedToAssets(m) ? (
               <span
                 className="flex select-none items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400"
-                title="生成结果已保存到资产库"
+                title={translateCreativeText('agents.creative.message.savedToAssetsHint')}
               >
                 <FolderCheck size={13} />
-                已保存到资产
+                {translateCreativeText('agents.creative.message.savedToAssets')}
               </span>
             ) : hasUnsavedResults(m) ? (
               <button
@@ -347,7 +352,9 @@ export const CreativeMessageItem: React.FC<CreativeMessageItemProps> = ({
                 className={`${ACTION_CLASS} text-[#165DFF] hover:bg-[#165DFF]/5 hover:text-[#0E42D2] disabled:cursor-default disabled:opacity-60 dark:text-[#4080FF] dark:hover:bg-[#4080FF]/10`}
               >
                 <Save size={13} />
-                {savingAssets ? '保存中...' : '保存到资产'}
+                {savingAssets
+                  ? translateCreativeText('agents.creative.message.savingToAssets')
+                  : translateCreativeText('agents.creative.message.saveToAssets')}
               </button>
             ) : null}
             <button
@@ -356,7 +363,7 @@ export const CreativeMessageItem: React.FC<CreativeMessageItemProps> = ({
               className={`${MUTED_ACTION_CLASS} text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:text-rose-400 dark:hover:bg-rose-500/10 dark:hover:text-rose-300`}
             >
               <Trash2 size={13} />
-              删除记录
+              {translateCreativeText('agents.creative.message.deleteRecord')}
             </button>
           </div>
 
@@ -364,14 +371,14 @@ export const CreativeMessageItem: React.FC<CreativeMessageItemProps> = ({
           {m.suggestions && m.suggestions.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
               <span className="mr-1 select-none py-1.5 text-[11px] font-medium text-[var(--ag-color-text-secondary,#5B6B88)]">
-                试试：
+                {translateCreativeText('agents.creative.message.suggestions')}
               </span>
               {m.suggestions.map((suggestion, index) => (
                 <button
                   key={`${suggestion}-${index}`}
                   type="button"
                   onClick={() => onSend(suggestion, m.mode || 'agent')}
-                  className="flex cursor-pointer items-center gap-1.5 rounded-full bg-[var(--ag-color-surface-muted,#EAF1FB)] px-3 py-1.5 text-[11px] text-[var(--ag-color-text-secondary,#5B6B88)] transition-colors hover:bg-[var(--ag-color-surface-strong,#DCE8F9)] hover:text-[var(--ag-color-text-primary,#0A1B3D)] dark:bg-[#2a2a2a] dark:text-zinc-300 dark:hover:bg-[#333333]"
+                  className="flex cursor-pointer items-center gap-1.5 rounded-full bg-[var(--ag-color-surface-muted,#EAF1FB)] px-3 py-1.5 text-[11px] text-[var(--ag-color-text-secondary,#5B6B88)] transition-colors hover:bg-[var(--ag-color-surface-strong,#DCE8F9)] hover:text-[var(--ag-color-text-primary,#0A1B3D)] dark:bg-[#26262A] dark:text-zinc-300 dark:hover:bg-[#26262A]"
                 >
                   <Sparkles size={10} className="text-[#165DFF] dark:text-[#4080FF]" />
                   {suggestion}

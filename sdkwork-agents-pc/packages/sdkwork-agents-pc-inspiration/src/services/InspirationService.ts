@@ -15,6 +15,7 @@ import type {
   ShortVideo,
   SkillCategory,
 } from '../types';
+import { translateInspirationText } from '../i18n';
 
 const DISCOVER_STREAM = 'agents-inspiration-discover';
 const SHORT_VIDEO_STREAM = 'agents-inspiration-short-video';
@@ -206,7 +207,7 @@ export class InspirationService {
     const discovered = items.map(toDiscoverItem).filter((item): item is DiscoverItem => item !== null);
     const banner = discovered.find(item => item.isBanner) ?? discovered[0];
     if (!banner) {
-      throw new Error('发现页没有可展示的灵感数据。');
+      throw new Error(translateInspirationText('agents.inspiration.service.noDiscoverData'));
     }
     const cols = Array.from({ length: DISCOVER_COLUMN_COUNT }, () => [] as DiscoverItem[]);
     discovered.filter(item => item.id !== banner.id).forEach((item, index) => {

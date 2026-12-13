@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { X, Search, Check, Database, FileText, Clock } from 'lucide-react';
 import { cn } from '@sdkwork/agents-pc-commons';
 import { knowledgeSelectionService, type KnowledgeBase } from '../services/KnowledgeSelectionService';
+import { t } from '../i18n';
 
 export interface SelectKnowledgeModalProps {
   isOpen: boolean;
@@ -42,7 +43,9 @@ export const SelectKnowledgeModal: React.FC<SelectKnowledgeModalProps> = ({
     } catch (loadError) {
       console.error('Failed to load knowledge bases:', loadError);
       setError(
-        loadError instanceof Error ? loadError.message : '无法加载知识库列表，请检查 Knowledgebase SDK 配置',
+        loadError instanceof Error
+          ? loadError.message
+          : t('agents.editor.knowledge.loadFailed'),
       );
       if (!append) {
         setKbs([]);
@@ -92,13 +95,13 @@ export const SelectKnowledgeModal: React.FC<SelectKnowledgeModalProps> = ({
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[1024px] h-[720px] bg-white dark:bg-[#1e1e1e] rounded-2xl flex flex-col z-[101] overflow-hidden"
+            className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[1024px] h-[720px] bg-white dark:bg-[#1B1B1E] rounded-2xl flex flex-col z-[101] overflow-hidden"
           >
             {/* Header */}
-            <div className="flex items-center justify-between p-6 bg-slate-50 dark:bg-[#202020] shrink-0">
+            <div className="flex items-center justify-between p-6 bg-slate-50 dark:bg-[#202024] shrink-0">
               <div>
-                <h2 className="text-xl font-bold text-slate-900 dark:text-gray-100 mb-1">关联知识库</h2>
-                <p className="text-xs text-slate-500 dark:text-gray-400">选择要挂载到智能体的结构化语料，增强其生成质量和事实准确性。</p>
+                <h2 className="text-xl font-bold text-slate-900 dark:text-gray-100 mb-1">{t('agents.editor.knowledge.title')}</h2>
+                <p className="text-xs text-slate-500 dark:text-gray-400">{t('agents.editor.knowledge.subtitle')}</p>
               </div>
               <button
                 onClick={onClose}
@@ -110,12 +113,12 @@ export const SelectKnowledgeModal: React.FC<SelectKnowledgeModalProps> = ({
 
             <div className="flex flex-1 min-h-0">
               {/* Sidebar: Tabs */}
-              <div className="w-[180px] bg-slate-100 dark:bg-[#151515] py-5 flex flex-col shrink-0">
+              <div className="w-[180px] bg-slate-100 dark:bg-[#151517] py-5 flex flex-col shrink-0">
                 <div className="px-4 space-y-1.5 flex-1">
                   {[
-                    { id: 'all', name: '全部空间' },
-                    { id: 'personal', name: '个人知识库' },
-                    { id: 'team', name: '团队知识库' },
+                    { id: 'all', name: t('agents.editor.knowledge.tab.all') },
+                    { id: 'personal', name: t('agents.editor.knowledge.tab.personal') },
+                    { id: 'team', name: t('agents.editor.knowledge.tab.team') },
                   ].map(tab => (
                     <button
                       key={tab.id}
@@ -134,27 +137,27 @@ export const SelectKnowledgeModal: React.FC<SelectKnowledgeModalProps> = ({
                 </div>
 
               {/* Object List */}
-              <div className="flex-1 flex flex-col bg-slate-50 dark:bg-[#1a1a1a] min-w-0">
+              <div className="flex-1 flex flex-col bg-slate-50 dark:bg-[#1B1B1E] min-w-0">
                 <div className="p-6 pb-4 shrink-0 flex items-center justify-between">
                   <div className="relative w-72">
                     <input
                       type="text"
-                      placeholder="搜索知识库名称或描述..."
+                      placeholder={t('agents.editor.knowledge.searchPlaceholder')}
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full bg-slate-50 dark:bg-[#202020] rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-800 dark:text-gray-200 outline-none transition-colors"
+                      className="w-full bg-slate-50 dark:bg-[#202024] rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-800 dark:text-gray-200 outline-none transition-colors"
                     />
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 dark:text-gray-500" size={16} />
                   </div>
                   <div className="text-[13px] text-slate-500 dark:text-gray-500 font-medium">
-                    共 {filteredKbs.length} 个项目
+                    {t('agents.editor.knowledge.totalPrefix')}{filteredKbs.length}{t('agents.editor.knowledge.totalSuffix')}
                   </div>
                   </div>
                 <div className="flex-1 overflow-y-auto custom-scrollbar p-6">
                   {loading ? (
                     <div className="text-slate-500 dark:text-gray-500 text-sm text-center py-20 flex flex-col items-center justify-center gap-3">
                       <div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-                      正在加载知识库列表...
+                      {t('agents.editor.knowledge.loading')}
                     </div>
                   ) : error ? (
                     <div className="text-slate-500 dark:text-gray-400 text-sm text-center py-20 flex flex-col items-center justify-center gap-4">
@@ -164,13 +167,13 @@ export const SelectKnowledgeModal: React.FC<SelectKnowledgeModalProps> = ({
                         onClick={() => void loadKbs(undefined, false)}
                         className="px-4 py-2 rounded-lg bg-blue-600/20 text-blue-400 hover:bg-blue-600/30 transition-colors"
                       >
-                        重试
+                        {t('agents.editor.knowledge.retry')}
                       </button>
                     </div>
                   ) : filteredKbs.length === 0 ? (
                     <div className="text-slate-500 dark:text-gray-500 text-sm text-center py-32 flex flex-col items-center justify-center">
                       <Database size={32} className="mb-4 text-slate-400 dark:text-gray-600 opacity-50" />
-                      未找到符合条件的知识库
+                      {t('agents.editor.knowledge.empty')}
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pb-20">
@@ -181,10 +184,10 @@ export const SelectKnowledgeModal: React.FC<SelectKnowledgeModalProps> = ({
                             key={kb.id}
                             onClick={() => handleSelect(kb.id)}
                             className={cn(
-                              "relative group bg-slate-100 dark:bg-[#252528] rounded-xl p-5 cursor-pointer transition-all hover:-translate-y-1 flex flex-col h-full",
+                              "relative group bg-slate-100 dark:bg-[#202024] rounded-xl p-5 cursor-pointer transition-all hover:-translate-y-1 flex flex-col h-full",
                               isSelected
                               ? "bg-blue-500/5"
-                              : "hover:bg-slate-200 dark:hover:bg-[#2a2a2d]"
+                              : "hover:bg-slate-200 dark:hover:bg-[#26262A]"
                             )}
                           >
                             {isSelected && (
@@ -194,7 +197,7 @@ export const SelectKnowledgeModal: React.FC<SelectKnowledgeModalProps> = ({
                             )}
 
                             <div className="flex items-start gap-4 mb-4">
-                              <div className="w-12 h-12 rounded-xl bg-slate-200 dark:bg-[#2a2a2d] flex items-center justify-center text-2xl shrink-0 group-hover:scale-105 transition-transform">
+                              <div className="w-12 h-12 rounded-xl bg-slate-200 dark:bg-[#26262A] flex items-center justify-center text-2xl shrink-0 group-hover:scale-105 transition-transform">
                                 {kb.logo}
                               </div>
                               <div className="flex-1 min-w-0 pr-6">
@@ -210,12 +213,12 @@ export const SelectKnowledgeModal: React.FC<SelectKnowledgeModalProps> = ({
                                 </div>
 
                             <p className="text-[13px] text-slate-500 dark:text-gray-400 leading-relaxed mb-4 flex-1 line-clamp-2">
-                              {kb.description || '暂无描述'}
+                              {kb.description || t('agents.editor.knowledge.noDescription')}
                             </p>
 
                               <div className="mt-auto pt-3 flex items-center justify-between text-xs text-slate-500 dark:text-gray-500">
                               <div className="flex items-center gap-1.5">
-                                <FileText size={14} /> {kb.count} 篇文档
+                                <FileText size={14} /> {kb.count}{t('agents.editor.knowledge.documentCountSuffix')}
                               </div>
                               <div className="flex items-center gap-1.5">
                                 <Clock size={14} /> {kb.updatedAt ? new Date(kb.updatedAt).toLocaleDateString() : '-'}
@@ -234,7 +237,7 @@ export const SelectKnowledgeModal: React.FC<SelectKnowledgeModalProps> = ({
                         onClick={() => void loadKbs(nextCursor, true)}
                         className="px-5 py-2.5 rounded-xl text-sm font-medium bg-slate-900/5 dark:bg-white/5 hover:bg-slate-900/10 dark:hover:bg-white/10 text-slate-700 dark:text-gray-300 transition-colors disabled:opacity-50"
                       >
-                        {loadingMore ? '加载中...' : '加载更多'}
+                        {loadingMore ? t('agents.editor.knowledge.loadingMore') : t('agents.editor.knowledge.loadMore')}
                       </button>
                     </div>
                   )}
@@ -243,16 +246,16 @@ export const SelectKnowledgeModal: React.FC<SelectKnowledgeModalProps> = ({
                 </div>
 
             {/* Footer */}
-            <div className="p-5 bg-slate-50 dark:bg-[#202020] flex items-center justify-between shrink-0">
+            <div className="p-5 bg-slate-50 dark:bg-[#202024] flex items-center justify-between shrink-0">
               <div className="text-sm text-slate-500 dark:text-gray-400">
-                已选中 <span className="text-blue-400 font-semibold">{currentSelection.length}</span> 个知识库
+                {t('agents.editor.knowledge.selectedPrefix')}<span className="text-blue-400 font-semibold">{currentSelection.length}</span>{t('agents.editor.knowledge.selectedSuffix')}
               </div>
               <div className="flex items-center gap-3">
                 <button
                   onClick={onClose}
                   className="px-5 py-2.5 rounded-xl text-sm font-medium text-slate-700 dark:text-gray-300 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors"
                 >
-                  取消
+                  {t('agents.editor.knowledge.cancel')}
                 </button>
                 <button
                   onClick={() => {
@@ -262,7 +265,7 @@ export const SelectKnowledgeModal: React.FC<SelectKnowledgeModalProps> = ({
                   }}
                   className="px-6 py-2.5 rounded-xl text-sm font-medium bg-blue-600 hover:bg-blue-500 text-white transition-all font-semibold"
                 >
-                  确认挂载
+                  {t('agents.editor.knowledge.confirm')}
                 </button>
               </div>
               </div>

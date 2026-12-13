@@ -3,6 +3,7 @@ import { CanvasNode, Connection, CanvasTool, PanPosition, CanvasGroup } from '..
 import { CanvasService } from '../services/CanvasService';
 import { exportCanvasToPDF } from '../utils/pdfExport';
 import { getAdaptedHeight, getNumericAspectRatio } from '../utils/ratioHelper';
+import { t, tCanvasNodeTitle } from '../i18n';
 
 
 export function useCanvasLogic() {
@@ -337,7 +338,7 @@ export function useCanvasLogic() {
               saveHistory();
               setNodes(prev => prev.map(n => n.id === nodeId ? { ...n, groupId: undefined } : n));
               setGroups(prev => prev.map(g => g.id === oldGroupId ? { ...g, nodeIds: g.nodeIds.filter(id => id !== nodeId) } : g).filter(g => g.nodeIds.length > 0 || g.id === 'group-initial'));
-              showToastMessage('已将卡片移出分组', 'success');
+              showToastMessage(t('agents.canvas.toast.removeFromGroup'), 'success');
             }
           }
         } else {
@@ -453,7 +454,7 @@ export function useCanvasLogic() {
             const oldGroupId = node.groupId;
             setNodes(prev => prev.map(n => n.id === nodeId ? { ...n, groupId: undefined } : n));
             setGroups(prev => prev.map(g => g.id === oldGroupId ? { ...g, nodeIds: g.nodeIds.filter(id => id !== nodeId) } : g).filter(g => g.nodeIds.length > 0 || g.id === 'group-initial'));
-            showToastMessage('已将卡片移出当前分组', 'success');
+            showToastMessage(t('agents.canvas.toast.removeFromCurrentGroup'), 'success');
           }
         }
         break;
@@ -656,7 +657,7 @@ export function useCanvasLogic() {
           coord: refLeft,
           start: Math.min(targetY, refNode.y),
           end: Math.max(targetY + h, refNode.y + refH),
-          label: '左侧对齐'
+          label: t('agents.canvas.alignment.left')
         });
       }
       // Check Right - Right alignment
@@ -669,7 +670,7 @@ export function useCanvasLogic() {
           coord: refRight,
           start: Math.min(targetY, refNode.y),
           end: Math.max(targetY + h, refNode.y + refH),
-          label: '右侧对齐'
+          label: t('agents.canvas.alignment.right')
         });
       }
       // Check Center - Center alignment
@@ -682,7 +683,7 @@ export function useCanvasLogic() {
           coord: refCenterX,
           start: Math.min(targetY, refNode.y),
           end: Math.max(targetY + h, refNode.y + refH),
-          label: '水平对齐'
+          label: t('agents.canvas.alignment.horizontal')
         });
       }
     }
@@ -711,7 +712,7 @@ export function useCanvasLogic() {
           coord: refTop,
           start: Math.min(targetX, refNode.x),
           end: Math.max(targetX + w, refNode.x + refW),
-          label: '顶部对齐'
+          label: t('agents.canvas.alignment.top')
         });
       }
       // Check Bottom - Bottom alignment
@@ -724,7 +725,7 @@ export function useCanvasLogic() {
           coord: refBottom,
           start: Math.min(targetX, refNode.x),
           end: Math.max(targetX + w, refNode.x + refW),
-          label: '底部对齐'
+          label: t('agents.canvas.alignment.bottom')
         });
       }
       // Check Center - Center alignment
@@ -737,7 +738,7 @@ export function useCanvasLogic() {
           coord: refCenterY,
           start: Math.min(targetX, refNode.x),
           end: Math.max(targetX + w, refNode.x + refW),
-          label: '垂直对齐'
+          label: t('agents.canvas.alignment.vertical')
         });
       }
     }
@@ -785,7 +786,7 @@ export function useCanvasLogic() {
           coord: refLeft,
           start: Math.min(node.y, refNode.y),
           end: Math.max(node.y + targetHeight, refNode.y + refH),
-          label: '右边缘与左侧对齐'
+          label: t('agents.canvas.alignment.resizeRightToLeft')
         });
       }
       // Align right edge with reference's right edge
@@ -798,7 +799,7 @@ export function useCanvasLogic() {
           coord: refRight,
           start: Math.min(node.y, refNode.y),
           end: Math.max(node.y + targetHeight, refNode.y + refH),
-          label: '宽度对齐'
+          label: t('agents.canvas.alignment.resizeWidth')
         });
       }
     }
@@ -824,7 +825,7 @@ export function useCanvasLogic() {
           coord: refTop,
           start: Math.min(node.x, refNode.x),
           end: Math.max(node.x + targetWidth, refNode.x + refW),
-          label: '下边缘与顶部对齐'
+          label: t('agents.canvas.alignment.resizeBottomToTop')
         });
       }
       // Align bottom edge with reference's bottom edge
@@ -837,7 +838,7 @@ export function useCanvasLogic() {
           coord: refBottom,
           start: Math.min(node.x, refNode.x),
           end: Math.max(node.x + targetWidth, refNode.x + refW),
-          label: '高度对齐'
+          label: t('agents.canvas.alignment.resizeHeight')
         });
       }
     }
@@ -1769,7 +1770,7 @@ export function useCanvasLogic() {
           ...n,
           status: 'idle',
           progress: 100,
-          content: `${n.content || ''}\n\n[AI]: 这里是根据提示词 "${finalPrompt}" 生成的文本内容。`.trim()
+          content: `${n.content || ''}${t('agents.canvas.generation.mockText', { prompt: finalPrompt })}`.trim()
         } : n));
       }, 1000);
     } else if (node.type === 'image-gen') {
@@ -1778,7 +1779,7 @@ export function useCanvasLogic() {
       }, finalSettings.model || node.model).then((url) => {
         setNodes(prev => prev.map(n => n.id === id ? { ...n, status: 'completed', progress: 100, mediaUrl: url } : n));
       }).catch((error: unknown) => {
-        const message = error instanceof Error ? error.message : '图片生成失败';
+        const message = error instanceof Error ? error.message : t('agents.canvas.generation.defaultImageError');
         setNodes(prev => prev.map(n => n.id === id ? { ...n, status: 'failed', progress: 0 } : n));
         showToastMessage(message, 'error');
       });
@@ -1788,7 +1789,7 @@ export function useCanvasLogic() {
       }, finalSettings.model || node.model).then((url) => {
         setNodes(prev => prev.map(n => n.id === id ? { ...n, status: 'completed', progress: 100, mediaUrl: url } : n));
       }).catch((error: unknown) => {
-        const message = error instanceof Error ? error.message : '视频生成失败';
+        const message = error instanceof Error ? error.message : t('agents.canvas.generation.defaultVideoError');
         setNodes(prev => prev.map(n => n.id === id ? { ...n, status: 'failed', progress: 0 } : n));
         showToastMessage(message, 'error');
       });
@@ -1819,16 +1820,11 @@ export function useCanvasLogic() {
       
       const targetType = mode === 'image' ? 'image-gen' : mode === 'video' ? 'video-gen' : 'text';
       if (node.type !== targetType) {
-        const titles = {
-          'text': '创意大纲草稿',
-          'image-gen': 'AI 创意图源',
-          'video-gen': 'AI 镜头渲染'
-        };
         handleUpdateNode(selectedId, {
           type: targetType,
           width: targetType === 'text' ? 320 : 260,
           height: targetType === 'text' ? 250 : targetType === 'image-gen' ? 280 : 190,
-          title: `${titles[targetType]} #${nodes.length + 1}`
+          title: `${tCanvasNodeTitle(targetType)} #${nodes.length + 1}`
         });
       }
     }
@@ -1913,13 +1909,6 @@ export function useCanvasLogic() {
     const centerWorldY = (rect.height / 2 - pan.y) / zoom;
 
     const newNodeId = `node-${Date.now()}`;
-    const titles = {
-      'text': '创意大纲草稿',
-      'image-gen': 'AI 创意图源',
-      'video-gen': 'AI 镜头渲染',
-      'sticky': '便签注释'
-    };
-
     const newNode: CanvasNode = {
       id: newNodeId,
       type,
@@ -1927,7 +1916,7 @@ export function useCanvasLogic() {
       y: Math.round(centerWorldY - (type === 'sticky' ? 100 : (type === 'image-gen' || type === 'video-gen' ? 150 : 150))),
       width: type === 'sticky' ? 240 : (type === 'image-gen' || type === 'video-gen' ? 260 : 320),
       height: type === 'sticky' ? 200 : type === 'text' ? 250 : type === 'image-gen' ? 280 : 190,
-      title: `${titles[type]} #${nodes.length + 1}`,
+      title: `${tCanvasNodeTitle(type)} #${nodes.length + 1}`,
       status: 'idle',
       color: type === 'sticky' ? 'yellow' : undefined,
       content: type === 'sticky' ? '' : undefined
@@ -1960,7 +1949,7 @@ export function useCanvasLogic() {
     const newGroupId = `group-${Date.now()}`;
     const newGroup: CanvasGroup = {
       id: newGroupId,
-      title: `自定义分组 #${groups.length + 1}`,
+      title: t('agents.canvas.group.customTitle', { index: groups.length + 1 }),
       color: ['cyan', 'yellow', 'pink', 'emerald', 'violet', 'orange'][groups.length % 6] as any,
       x: minX - padding,
       y: minY - padding - 40,
@@ -1988,7 +1977,7 @@ export function useCanvasLogic() {
     });
 
     setSelectedNodeIds([]); // clear selection
-    showToastMessage('成功创建新分组容器', 'success');
+    showToastMessage(t('agents.canvas.toast.groupCreated'), 'success');
   };
 
   // Batch delete selected cards
@@ -2401,7 +2390,12 @@ export function useCanvasLogic() {
       handleResetView();
     }, 100);
 
-    showToastMessage(mode === 'grid' ? '已完成网格矩阵对齐' : '已完成树状分层排版', 'success');
+    showToastMessage(
+      mode === 'grid'
+        ? t('agents.canvas.toast.layoutGridDone')
+        : t('agents.canvas.toast.layoutTreeDone'),
+      'success',
+    );
   };
 
   const showToastMessage = (message: string, type: 'success' | 'error' | 'info' | 'loading' = 'success', duration = 3000) => {
@@ -2427,20 +2421,20 @@ export function useCanvasLogic() {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToastMessage('JSON 流程导出成功！', 'success');
+      showToastMessage(t('agents.canvas.toast.exportJsonDone'), 'success');
     } catch (err) {
-      showToastMessage('导出 JSON 失败，请重试', 'error');
+      showToastMessage(t('agents.canvas.toast.exportJsonFailed'), 'error');
     }
   };
 
   const handleExportPNG = async () => {
     if (!containerRef.current) return;
     if (nodes.length === 0) {
-      showToastMessage('画布上没有可以导出的节点', 'error');
+      showToastMessage(t('agents.canvas.toast.exportNoNodes'), 'error');
       return;
     }
 
-    showToastMessage('正在生成高清 PNG 图片...', 'loading');
+    showToastMessage(t('agents.canvas.toast.exportPngGenerating'), 'loading');
 
     try {
       const { toPng } = await import('html-to-image');
@@ -2466,10 +2460,10 @@ export function useCanvasLogic() {
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      showToastMessage('PNG 图片导出成功！', 'success');
+      showToastMessage(t('agents.canvas.toast.exportPngDone'), 'success');
     } catch (err) {
       console.error('导出 PNG 失败', err);
-      showToastMessage('导出 PNG 失败，请重试', 'error');
+      showToastMessage(t('agents.canvas.toast.exportPngFailed'), 'error');
     }
   };
 
@@ -2513,7 +2507,7 @@ export function useCanvasLogic() {
       setConnections(templateData.connections);
       setPan({ x: 50, y: 50 });
       setZoom(1);
-      showToastMessage('成功载入并重置画布模板', 'success');
+      showToastMessage(t('agents.canvas.toast.templateReplaced'), 'success');
       return;
     }
 
@@ -2586,18 +2580,18 @@ export function useCanvasLogic() {
     setNodes(prev => [...prev, ...finalNodes]);
     setGroups(prev => [...prev, ...newGroups]);
     setConnections(prev => [...prev, ...newConnections]);
-    showToastMessage(`追加了 ${finalNodes.length} 个模板卡片到当前画布`, 'success');
+    showToastMessage(t('agents.canvas.toast.templateAppended', { count: finalNodes.length }), 'success');
   };
 
   const handleImportJSON = (file: File) => {
     const reader = new FileReader();
-    showToastMessage('正在读取并校验文件...', 'loading');
+    showToastMessage(t('agents.canvas.toast.importReading'), 'loading');
     reader.onload = (e) => {
       try {
         const data = JSON.parse(e.target?.result as string);
         
         if (!data || !Array.isArray(data.nodes)) {
-          throw new Error('格式不正确：未发现 nodes 数组');
+          throw new Error(t('agents.canvas.toast.importInvalidFormat'));
         }
         
         saveHistory();
@@ -2609,7 +2603,7 @@ export function useCanvasLogic() {
           y: typeof n.y === 'number' ? n.y : 100 + idx * 50,
           width: typeof n.width === 'number' ? n.width : 320,
           height: typeof n.height === 'number' ? n.height : 250,
-          title: n.title || '导入的节点',
+          title: n.title || t('agents.canvas.import.defaultNodeTitle'),
           content: n.content || '',
           prompt: n.prompt || '',
           status: n.status || 'idle',
@@ -2627,7 +2621,7 @@ export function useCanvasLogic() {
 
         const importedGroups = Array.isArray(data.groups) ? data.groups.map((g: any, idx: number) => ({
           id: g.id || `imported-group-${idx}-${Date.now()}`,
-          title: g.title || '导入的分组',
+          title: g.title || t('agents.canvas.import.defaultGroupTitle'),
           color: g.color || 'cyan',
           x: typeof g.x === 'number' ? g.x : 50,
           y: typeof g.y === 'number' ? g.y : 50,
@@ -2647,7 +2641,7 @@ export function useCanvasLogic() {
         setGroups(importedGroups);
         setConnections(importedConnections);
         
-        showToastMessage('流程导入成功！已自动自适应画布视口', 'success');
+        showToastMessage(t('agents.canvas.toast.importDone'), 'success');
         
         setTimeout(() => {
           let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
@@ -2691,11 +2685,17 @@ export function useCanvasLogic() {
 
       } catch (err: any) {
         console.error('导入 JSON 失败', err);
-        showToastMessage(`导入校验失败: ${err.message || '文件数据有误'}`, 'error', 4000);
+        showToastMessage(
+          t('agents.canvas.toast.importFailed', {
+            message: err.message || t('agents.canvas.toast.importFallback'),
+          }),
+          'error',
+          4000,
+        );
       }
     };
     reader.onerror = () => {
-      showToastMessage('读取文件发生错误', 'error');
+      showToastMessage(t('agents.canvas.toast.importReadError'), 'error');
     };
     reader.readAsText(file);
   };
@@ -2712,7 +2712,7 @@ export function useCanvasLogic() {
         ? { ...conn, controlPoint: undefined }
         : conn
     ));
-    showToastMessage('已重置连线为默认贝塞尔曲线', 'success');
+    showToastMessage(t('agents.canvas.toast.controlPointReset'), 'success');
   };
 
   const handleClearCanvas = () => {

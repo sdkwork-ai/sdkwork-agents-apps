@@ -1,6 +1,7 @@
 import React from 'react';
 import { Connection, CanvasNode } from '../types';
 import { cn } from '@sdkwork/agents-pc-commons';
+import { t } from '../i18n';
 
 interface CanvasConnectionsProps {
   connections: Connection[];
@@ -166,12 +167,6 @@ export const CanvasConnections: React.FC<CanvasConnectionsProps> = ({
           <path d="M0,0 L6,2 L0,4" fill="#3b82f6" />
         </marker>
 
-        {/* Animated Gradient for Data Flow */}
-        <linearGradient id="flow-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.8" />
-          <stop offset="50%" stopColor="#165DFF" stopOpacity="1" />
-          <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.8" />
-        </linearGradient>
       </defs>
 
       {connections.map(conn => {
@@ -235,7 +230,7 @@ export const CanvasConnections: React.FC<CanvasConnectionsProps> = ({
             <path
               d={pathData}
               fill="none"
-              stroke={isGenerating ? "url(#flow-gradient)" : isSelected ? '#165DFF' : '#3b82f6'}
+              stroke={isGenerating || isSelected ? '#165DFF' : '#3b82f6'}
               strokeWidth={isSelected ? 4 : 2}
               markerEnd={isSelected || isGenerating ? "url(#arrowhead-selected)" : "url(#arrowhead)"}
               className={cn(
@@ -269,7 +264,7 @@ export const CanvasConnections: React.FC<CanvasConnectionsProps> = ({
                 onResetControlPoint?.(conn.id);
               }}
             >
-              <title>双击重置曲线，拖拽调整连线弯曲</title>
+              <title>{t('agents.canvas.connections.controlPointTitle')}</title>
             </circle>
           </g>
         );
@@ -295,4 +290,3 @@ export const CanvasConnections: React.FC<CanvasConnectionsProps> = ({
     </svg>
   );
 };
-

@@ -1,4 +1,5 @@
 import manifest from '../../agent.app.config.json';
+import { resolveAgentsInitialLocale } from '../i18n/runtime';
 
 export type AgentsPcEnvironment = 'dev' | 'prod' | 'test';
 export type AgentsPcLifecycleEnvironment = 'development' | 'test' | 'staging' | 'production';
@@ -144,5 +145,9 @@ export function createAgentsPcRuntimeConfig(
 }
 
 export function resolveAgentsPcRuntimeConfig(): AgentsPcRuntimeConfig {
-  return createAgentsPcRuntimeConfig(import.meta.env as AgentsPcRuntimeEnvironment);
+  const config = createAgentsPcRuntimeConfig(import.meta.env as AgentsPcRuntimeEnvironment);
+  // The IAM login surface is part of this client: it must speak the locale the
+  // app actually booted with, not a build-time default that disagrees with the
+  // workbench (`I18N_SPEC.md` section 7: one locale source for the shell).
+  return { ...config, locale: resolveAgentsInitialLocale() };
 }

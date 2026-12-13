@@ -97,7 +97,7 @@
 
 .dark .sdkwork-model-picker-menu {
   border-color: transparent;
-  background: #282828;
+  background: #26262A;
   box-shadow: none;
 }
 
@@ -114,7 +114,7 @@
 }
 
 .dark .sdkwork-model-picker-vendors {
-  background: #202020;
+  background: #202024;
   border-right-color: transparent;
 }
 
@@ -192,9 +192,9 @@
 }
 
 .dark .sdkwork-model-picker-vendor-button[data-active='true'] {
-  background: #165DFF20;
-  border-left-color: #165DFF;
-  color: #165DFF;
+  background: #4080FF;
+  border-left-color: #4080FF;
+  color: #4080FF;
 }
 
 .sdkwork-model-picker-vendor-name {
@@ -264,8 +264,8 @@
 }
 
 .dark .sdkwork-model-picker-model-button[data-active='true'] {
-  background: #333333;
-  border-left-color: #165DFF;
+  background: #26262A;
+  border-left-color: #4080FF;
 }
 
 .sdkwork-model-picker-model-copy {

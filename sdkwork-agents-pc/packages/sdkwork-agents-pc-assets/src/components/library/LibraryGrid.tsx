@@ -9,6 +9,7 @@ import React from 'react';
 import { Archive, Pencil } from 'lucide-react';
 import { cn } from '@sdkwork/agents-pc-commons';
 
+import { formatAssetsNumber, t } from '../../i18n';
 import { THREE_VIEW_ROLES, type LibraryAsset, type LibraryAssetType } from '../../types';
 import { libraryAssetSummary } from './librarySummary';
 import { useDrivePreview } from './useDrivePreview';
@@ -50,7 +51,7 @@ export const LibraryCard: React.FC<LibraryCardProps> = ({ asset, assetType, onEd
           <img src={previewUrl} alt={asset.title} className="h-full w-full object-cover" />
         ) : (
           <div className="flex h-full w-full items-center justify-center text-xs text-[var(--ag-color-text-tertiary,#8A97AD)]">
-            暂无封面
+            {t('agents.assets.library.card.noCover')}
           </div>
         )}
         {views > 0 ? (
@@ -61,25 +62,25 @@ export const LibraryCard: React.FC<LibraryCardProps> = ({ asset, assetType, onEd
                 ? 'bg-[var(--ag-color-success,#00B42A)]/90 text-white'
                 : 'bg-black/55 text-white',
             )}
-            title="三视图完成度"
+            title={t('agents.assets.library.card.threeViewTitle')}
           >
-            三视图 {views}/3
+            {t('agents.assets.library.card.threeView', { views: formatAssetsNumber(views) })}
           </span>
         ) : null}
-        <div className="absolute inset-x-0 bottom-0 flex translate-y-1 justify-end gap-1 bg-gradient-to-t from-black/55 to-transparent p-2 opacity-0 transition-opacity group-hover:translate-y-0 group-hover:opacity-100">
+        <div className="absolute inset-x-0 bottom-0 flex translate-y-1 justify-end gap-1 bg-black/55 p-2 opacity-0 transition-opacity group-hover:translate-y-0 group-hover:opacity-100">
           <button
             type="button"
             onClick={() => onEdit(asset)}
-            aria-label={`编辑${asset.title}`}
-            className="rounded-ag-pill bg-white/90 p-1.5 text-[var(--ag-color-text-primary,#0A1B3D)] hover:bg-white"
+            aria-label={t('agents.assets.library.card.edit', { title: asset.title })}
+            className="rounded-ag-pill bg-white/90 p-1.5 text-[var(--ag-color-text-primary,#0A1B3D)] hover:bg-white dark:hover:bg-[#1B1B1E]"
           >
             <Pencil size={13} />
           </button>
           <button
             type="button"
             onClick={() => onArchive(asset)}
-            aria-label={`归档${asset.title}`}
-            className="rounded-ag-pill bg-white/90 p-1.5 text-[var(--ag-color-danger,#F53F3F)] hover:bg-white"
+            aria-label={t('agents.assets.library.card.archive', { title: asset.title })}
+            className="rounded-ag-pill bg-white/90 p-1.5 text-[var(--ag-color-danger,#F53F3F)] hover:bg-white dark:hover:bg-[#1B1B1E]"
           >
             <Archive size={13} />
           </button>
@@ -90,7 +91,7 @@ export const LibraryCard: React.FC<LibraryCardProps> = ({ asset, assetType, onEd
           {asset.title}
         </p>
         <p className="truncate text-xs text-[var(--ag-color-text-secondary,#5B6B88)]">
-          {summary === '' ? '未填写资料' : summary}
+          {summary === '' ? t('agents.assets.library.card.noProfile') : summary}
         </p>
       </div>
     </li>

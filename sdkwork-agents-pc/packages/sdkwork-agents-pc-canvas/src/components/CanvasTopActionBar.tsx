@@ -9,6 +9,7 @@ import {
   Settings2
 } from 'lucide-react';
 import { cn } from '@sdkwork/agents-pc-commons';
+import { t } from '../i18n';
 
 interface CanvasTopActionBarProps {
   snapToGrid: boolean;
@@ -53,14 +54,14 @@ export const CanvasTopActionBar: React.FC<CanvasTopActionBarProps> = ({
               ? "text-amber-400 bg-amber-500/5 hover:bg-amber-500/10"
               : "text-zinc-400 hover:text-white hover:bg-[#252528]"
             )}
-            title={isReadOnly ? "解锁编辑模式" : "开启演示评审模式 (只读锁定)"}
+            title={isReadOnly ? t('agents.canvas.topBar.unlockTitle') : t('agents.canvas.topBar.lockTitle')}
           >
             {isReadOnly ? (
               <Lock size={14} className="text-amber-400 animate-bounce-subtle" />
             ) : (
               <Unlock size={14} className="text-zinc-400" />
             )}
-            <span>{isReadOnly ? '演示模式: 锁定' : '演示模式: 自由'}</span>
+            <span>{isReadOnly ? t('agents.canvas.topBar.demoLocked') : t('agents.canvas.topBar.demoFree')}</span>
           </button>
         )}
 
@@ -72,10 +73,10 @@ export const CanvasTopActionBar: React.FC<CanvasTopActionBarProps> = ({
             ? "text-[#4080FF] hover:bg-[#20282d]"
             : "text-zinc-400 hover:text-white hover:bg-[#252528]"
           )}
-          title={snapToGrid ? "网格吸附已开启" : "网格吸附已关闭"}
+          title={snapToGrid ? t('agents.canvas.topBar.snapOnTitle') : t('agents.canvas.topBar.snapOffTitle')}
         >
           <Grid size={14} className={snapToGrid ? "text-[#4080FF]" : "text-zinc-400"} />
-          <span>网格吸附: {snapToGrid ? '开启' : '关闭'}</span>
+          <span>{snapToGrid ? t('agents.canvas.topBar.snapOn') : t('agents.canvas.topBar.snapOff')}</span>
         </button>
 
         <button
@@ -90,10 +91,10 @@ export const CanvasTopActionBar: React.FC<CanvasTopActionBarProps> = ({
             ? "text-amber-400 hover:bg-[#2e2620]"
             : "text-zinc-400 hover:text-white hover:bg-[#252528]"
           )}
-          title={showSnapshots ? "隐藏快照面板" : "显示快照面板"}
+          title={showSnapshots ? t('agents.canvas.topBar.snapshotsHideTitle') : t('agents.canvas.topBar.snapshotsShowTitle')}
         >
           <Camera size={14} className={showSnapshots ? "text-amber-400" : "text-zinc-400"} />
-          <span>快照书签: {showSnapshots ? '开启' : '关闭'}</span>
+          <span>{showSnapshots ? t('agents.canvas.topBar.snapshotsOn') : t('agents.canvas.topBar.snapshotsOff')}</span>
         </button>
 
         <button
@@ -108,10 +109,10 @@ export const CanvasTopActionBar: React.FC<CanvasTopActionBarProps> = ({
             ? "text-[#4080FF] hover:bg-[#20282d]"
             : "text-zinc-400 hover:text-white hover:bg-[#252528]"
           )}
-          title={showTemplates ? "隐藏模板库" : "显示模板库"}
+          title={showTemplates ? t('agents.canvas.topBar.templatesHideTitle') : t('agents.canvas.topBar.templatesShowTitle')}
         >
           <Library size={14} className={showTemplates ? "text-[#4080FF]" : "text-zinc-400"} />
-          <span>模版配置库: {showTemplates ? '开启' : '关闭'}</span>
+          <span>{showTemplates ? t('agents.canvas.topBar.templatesOn') : t('agents.canvas.topBar.templatesOff')}</span>
         </button>
 
         {!showHelp && (
@@ -120,7 +121,7 @@ export const CanvasTopActionBar: React.FC<CanvasTopActionBarProps> = ({
             className="h-9 px-3 bg-[#1e1e20]/90 hover:text-white text-zinc-400 backdrop-blur-md rounded-xl flex items-center gap-1.5 text-xs font-bold cursor-pointer transition-all whitespace-nowrap"
           >
             <InfoIcon size={14} className="text-[#4080FF]" />
-            <span>使用指南</span>
+            <span>{t('agents.canvas.toolbar.help')}</span>
           </button>
         )}
       </div>

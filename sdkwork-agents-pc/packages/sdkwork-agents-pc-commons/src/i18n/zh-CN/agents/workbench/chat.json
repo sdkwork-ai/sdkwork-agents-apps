@@ -84,5 +84,101 @@
     "cancel": "取消",
     "close": "关闭"
   },
-  "toolApproval": { "title": "工具调用需要你的批准", "approve": "批准并继续", "deny": "拒绝", "approved": "已批准，发送一条消息即可继续。", "denied": "已拒绝该工具调用。", "failed": "审批操作失败，请稍后重试。", "continuePrompt": "继续" }
+  "toolApproval": { "title": "工具调用需要你的批准", "approve": "批准并继续", "deny": "拒绝", "approved": "已批准，发送一条消息即可继续。", "denied": "已拒绝该工具调用。", "failed": "审批操作失败，请稍后重试。", "continuePrompt": "继续" },
+  "uploadFailed": "{{name}} 上传失败，请重试",
+  "sessionsTitle": "聊天",
+  "movedToProject": "已移动到 {{name}}",
+  "toolTitle.avatar.create": "数字人对口型视频",
+  "toolTitle.motion.create": "动作迁移视频",
+  "fileLibraryView": {
+    "title": "资料库",
+    "searchPlaceholder": "搜索",
+    "refresh": "刷新",
+    "tabAll": "全部",
+    "tabImages": "图片",
+    "tabFiles": "文件",
+    "columnName": "名称",
+    "columnModified": "修改时间",
+    "columnSize": "大小",
+    "loadFailed": "文件库加载失败，请稍后重试",
+    "retry": "重试",
+    "opening": "打开中...",
+    "empty": "无文件",
+    "loading": "加载中...",
+    "viewDense": "紧凑视图",
+    "viewGrid": "网格视图",
+    "viewList": "列表视图"
+  },
+  "searchModal": {
+    "placeholder": "搜索...",
+    "clear": "清除",
+    "recentChats": "最近聊天",
+    "noResults": "没有找到匹配的内容",
+    "tabAll": "全部",
+    "tabChats": "聊天",
+    "tabImages": "图片",
+    "tabDocs": "文档",
+    "tabProjects": "项目",
+    "today": "今天"
+  },
+  "projectHome": {
+    "share": "分享",
+    "newChatIn": "{{name}}中的新聊天",
+    "tabChats": "聊天",
+    "tabSources": "来源",
+    "loading": "加载中...",
+    "noContent": "无内容"
+  },
+  "sessionMenu": {
+    "share": "分享",
+    "startGroupChat": "开始群聊",
+    "rename": "重命名",
+    "moveToProject": "移至项目",
+    "newProject": "新项目",
+    "pin": "置顶聊天",
+    "unpin": "取消置顶",
+    "archive": "归档",
+    "delete": "删除"
+  },
+  "projectMenu": {
+    "share": "分享项目",
+    "rename": "重命名项目",
+    "settings": "项目设置",
+    "home": "项目主页",
+    "pin": "置顶项目",
+    "delete": "删除项目"
+  },
+  "sidebarProjects": {
+    "title": "项目",
+    "newProjectName": "新项目 {{index}}",
+    "viewMore": "查看更多",
+    "newProject": "新建项目",
+    "moreActions": "更多项目操作"
+  },
+  "sessionItem": {
+    "moreActions": "更多对话操作"
+  },
+  "plusMenu": {
+    "addPhotos": "添加照片和文件",
+    "uploadFromComputer": "从电脑上传",
+    "createImage": "创建图片",
+    "createImageHint": "可视化呈现任何内容",
+    "webSearch": "网页搜索",
+    "webSearchHint": "查找实时新闻和信息",
+    "deepResearch": "深度研究",
+    "deepResearchHint": "获取详细报告",
+    "searchPlaceholder": "输入以搜索插件、文件和技能"
+  },
+  "composer": {
+    "createImage": "创建图片",
+    "webSearch": "网页搜索",
+    "deepResearch": "深度研究",
+    "placeholder": "有问题，尽管问"
+  },
+  "birdCoder": {
+    "title": "用 BirdCoder 构建应用、网站和工具",
+    "description": "从一个想法开始，其余的交给 BirdCoder。它可以更新代码、文档和项目文件，然后向你展示变更内容，方便你审阅并继续推进。",
+    "learnMore": "了解更多",
+    "downloadWindows": "下载 Windows 版"
+  }
 }

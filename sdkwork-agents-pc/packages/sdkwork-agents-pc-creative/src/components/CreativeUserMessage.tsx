@@ -3,6 +3,7 @@ import { Check, Copy } from 'lucide-react';
 import { MarkdownRenderer } from '@sdkwork/agents-pc-commons';
 import type { CreativeMessage } from '../types';
 import { formatCreativeTime, isOperationTypeText } from '../presentation';
+import { translateCreativeText } from '../i18n';
 
 interface CreativeUserMessageProps {
   message: CreativeMessage;
@@ -36,10 +37,10 @@ export const CreativeUserMessage: React.FC<CreativeUserMessageProps> = ({ messag
   return (
     <div className="flex w-full flex-col items-end gap-1">
       <div className="group/prompt flex w-fit max-w-[min(100%,42rem)] flex-col items-end">
-        <div className="w-fit max-w-full rounded-[20px] rounded-tr-[4px] border border-[var(--ag-color-border,#E5EDF9)] bg-[var(--ag-color-surface,#FFFFFF)] px-4 py-3 text-[15px] leading-relaxed text-[var(--ag-color-text-primary,#0A1B3D)] shadow-[0_1px_2px_rgba(10,27,61,0.04)] dark:border-[#333338] dark:bg-[#26262a] dark:text-gray-100 dark:shadow-none">
+        <div className="w-fit max-w-full rounded-[20px] rounded-tr-[4px] border border-[var(--ag-color-border,#E5EDF9)] bg-[var(--ag-color-surface,#FFFFFF)] px-4 py-3 text-[15px] leading-relaxed text-[var(--ag-color-text-primary,#0A1B3D)] shadow-[0_1px_2px_rgba(10,27,61,0.04)] dark:border-[#26262A] dark:bg-[#26262a] dark:text-gray-100 dark:shadow-none">
           {missing ? (
             <p className="text-[13px] italic text-[var(--ag-color-text-tertiary,#8A97AD)]">
-              这条记录没有保存提示词
+              {translateCreativeText('agents.creative.message.userMissingPrompt')}
             </p>
           ) : (
             <div className="creative-prompt-markdown break-words">
@@ -57,8 +58,12 @@ export const CreativeUserMessage: React.FC<CreativeUserMessageProps> = ({ messag
             <button
               type="button"
               onClick={() => void handleCopy()}
-              title={copied ? '已复制' : '复制提示词'}
-              aria-label={copied ? '已复制提示词' : '复制提示词'}
+              title={copied
+                ? translateCreativeText('agents.creative.message.userCopied')
+                : translateCreativeText('agents.creative.message.userCopyPrompt')}
+              aria-label={copied
+                ? translateCreativeText('agents.creative.message.userCopiedPrompt')
+                : translateCreativeText('agents.creative.message.userCopyPrompt')}
               className="flex size-6 items-center justify-center rounded-md text-[var(--ag-color-text-tertiary,#8A97AD)] opacity-0 transition-opacity hover:bg-black/5 hover:text-[var(--ag-color-text-primary,#0A1B3D)] focus-visible:opacity-100 group-hover/prompt:opacity-100 dark:hover:bg-white/10 dark:hover:text-gray-100"
             >
               {copied ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}

@@ -15,6 +15,7 @@ import { uuid } from '@sdkwork/utils';
 
 import type { CreativeMessage, CreativeSession } from '../types';
 import { creativeModeLabel, resolveCreativeMode } from '../presentation';
+import { translateCreativeText } from '../i18n';
 
 async function loadGenerationsService() {
   const { agentsGenerationsService } = await import(
@@ -54,24 +55,26 @@ function toProgress(record: GenerationRecord): number {
  * the wire never provided, so the card shows the real stage instead.
  */
 function toStageLabel(record: GenerationRecord, mode: string): string {
-  if (record.status === 'queued') return '排队中';
-  if (record.status === 'requires_action') return '等待确认';
+  if (record.status === 'queued') return translateCreativeText('agents.creative.service.queued');
+  if (record.status === 'requires_action') {
+    return translateCreativeText('agents.creative.service.awaitingConfirmation');
+  }
   switch (mode) {
     case 'image':
     case 'agent':
-      return '生成画面中...';
+      return translateCreativeText('agents.creative.service.imageProgress');
     case 'video':
     case 'digital_human':
     case 'action':
-      return '生成视频中...';
+      return translateCreativeText('agents.creative.service.videoProgress');
     case 'music':
-      return '创作音乐中...';
+      return translateCreativeText('agents.creative.service.musicProgress');
     case 'voice':
-      return '合成配音中...';
+      return translateCreativeText('agents.creative.service.voiceProgress');
     case 'sfx':
-      return '生成音效中...';
+      return translateCreativeText('agents.creative.service.sfxProgress');
     default:
-      return '生成中...';
+      return translateCreativeText('agents.creative.service.generating');
   }
 }
 
@@ -95,7 +98,9 @@ function toAssistantMessage(
     createdAt: record.createdAt,
     stage: record.status === 'succeeded' ? 'completed' : failed ? 'failed' : 'loading',
     errorText: failed
-      ? record.status === 'canceled' ? '本次生成已取消' : '本次生成失败，可重新生成'
+      ? record.status === 'canceled'
+        ? translateCreativeText('agents.creative.service.canceled')
+        : translateCreativeText('agents.creative.service.failed')
       : undefined,
     progress: toProgress(record),
     mode,
@@ -360,7 +365,7 @@ export class CreativeService {
       id: conversationId,
       title: storedTitle
         || (firstPrompt.length > 18 ? `${firstPrompt.slice(0, 18)}...` : firstPrompt)
-        || '创作会话',
+        || translateCreativeText('agents.creative.service.conversationTitle'),
       isPinned: CreativeSessionStore.isPinned(conversationId),
       messages,
     };
@@ -474,9 +479,7 @@ export class CreativeService {
       generationMode: options.generationMode,
     });
     if (!dispatch) {
-      throw new Error(
-        `“${mode}” 不是内容生成类型，无法提交生成请求。`,
-      );
+      throw new Error(translateCreativeText('agents.creative.service.notGenerationMode', { mode }));
     }
     const modality = dispatch.modality;
     // Resolve the selected model through the unified creative model catalog:
@@ -516,7 +519,7 @@ export class CreativeService {
       text: prompt,
       stage: 'thinking',
       progress: 0,
-      stageLabel: '排队中',
+      stageLabel: translateCreativeText('agents.creative.service.queued'),
       previewUrl: options.previewImageUrl,
       mode: resolveCreativeCreationType(mode).id,
       operationType: dispatch.operationType,
@@ -581,7 +584,7 @@ export class CreativeService {
     generationsService?: AgentsGenerationsSaveServiceLike,
   ): Promise<CreativeMessage> {
     if (!message.generationId?.trim()) {
-      throw new Error('这条生成记录缺少 id，无法保存到资产。');
+      throw new Error(translateCreativeText('agents.creative.service.missingGenerationId'));
     }
     const service = generationsService ?? await loadGenerationsService();
     const generationId = message.generationId.trim();
@@ -596,7 +599,7 @@ export class CreativeService {
       });
       const assetId = saved.assetId?.trim();
       if (!assetId) {
-        throw new Error('资产服务未返回 assetId，保存结果未知，请稍后重试。');
+        throw new Error(translateCreativeText('agents.creative.service.missingAssetId'));
       }
       next = {
         ...next,

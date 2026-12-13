@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import type { ComponentType } from "react";
 
+import { translateAgentsPcCoreText } from "../i18n";
+
 /**
  * The single creation-type taxonomy shared by the inspiration feature cards,
  * the unified creative input box and the creative page dispatcher.
@@ -36,7 +38,7 @@ export interface CreativeCreationTypeDefinition {
   id: CreativeCreationTypeId;
   label: string;
   icon: ComponentType<{ size?: number | string; className?: string }>;
-  /** Inspiration-card presentation: emoji badge plus tailwind gradient. */
+  /** Inspiration-card presentation: emoji badge plus a flat brand fill. */
   card: {
     emoji: string;
     description: string;
@@ -45,21 +47,37 @@ export interface CreativeCreationTypeDefinition {
   };
 }
 
+/** Display label of a creation type, resolved for the host-projected locale. */
+function creationTypeLabel(id: CreativeCreationTypeId): string {
+  return translateAgentsPcCoreText(`agents.core.creationType.${id}.label`);
+}
+
+/** Inspiration-card description of a creation type, resolved lazily. */
+function creationTypeCardDescription(id: CreativeCreationTypeId): string {
+  return translateAgentsPcCoreText(`agents.core.creationType.${id}.description`);
+}
+
 export const CREATIVE_CREATION_TYPES: readonly CreativeCreationTypeDefinition[] = [
   {
     id: "image",
-    label: "图片生成",
+    get label() {
+      return creationTypeLabel("image");
+    },
     icon: ImageIcon,
     card: {
       emoji: "🖼️",
-      description: "智能美学提升",
+      get description() {
+        return creationTypeCardDescription("image");
+      },
       background: "bg-[#165DFF]",
       tag: "New",
     },
   },
   {
     id: "video",
-    label: "视频生成",
+    get label() {
+      return creationTypeLabel("video");
+    },
     icon: PlaySquare,
     card: {
       emoji: "🎬",
@@ -69,61 +87,85 @@ export const CREATIVE_CREATION_TYPES: readonly CreativeCreationTypeDefinition[] 
   },
   {
     id: "music",
-    label: "音乐生成",
+    get label() {
+      return creationTypeLabel("music");
+    },
     icon: Music,
     card: {
       emoji: "🎵",
-      description: "文生音乐 / 歌词成曲",
+      get description() {
+        return creationTypeCardDescription("music");
+      },
       background: "bg-pink-500",
     },
   },
   {
     id: "voice",
-    label: "配音生成",
+    get label() {
+      return creationTypeLabel("voice");
+    },
     icon: AudioLines,
     card: {
       emoji: "🎙️",
-      description: "文本转语音",
+      get description() {
+        return creationTypeCardDescription("voice");
+      },
       background: "bg-[#165DFF]",
     },
   },
   {
     id: "sfx",
-    label: "音效生成",
+    get label() {
+      return creationTypeLabel("sfx");
+    },
     icon: Waves,
     card: {
       emoji: "🔊",
-      description: "描述即得音效",
+      get description() {
+        return creationTypeCardDescription("sfx");
+      },
       background: "bg-amber-500",
     },
   },
   {
     id: "digital_human",
-    label: "数字人",
+    get label() {
+      return creationTypeLabel("digital_human");
+    },
     icon: Smile,
     card: {
       emoji: "🙂",
-      description: "形象 + 口型驱动",
+      get description() {
+        return creationTypeCardDescription("digital_human");
+      },
       background: "bg-emerald-500",
     },
   },
   {
     id: "action",
-    label: "动作模仿",
+    get label() {
+      return creationTypeLabel("action");
+    },
     icon: Accessibility,
     card: {
       emoji: "🤸",
-      description: "参考动作迁移",
+      get description() {
+        return creationTypeCardDescription("action");
+      },
       background: "bg-violet-500",
     },
   },
   {
     id: "agent",
-    label: "Agent 模式",
+    get label() {
+      return creationTypeLabel("agent");
+    },
     icon: Wand2,
     card: {
       emoji: "🤖",
-      description: "多步任务编排",
+      get description() {
+        return creationTypeCardDescription("agent");
+      },
       background: "bg-emerald-500",
     },
   },

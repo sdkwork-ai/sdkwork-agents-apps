@@ -2,6 +2,7 @@ import React, { useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Smile, Heart, Search, Ghost, Coffee, Zap, Plus } from 'lucide-react';
 import { toast } from './Toast';
+import { t } from '../copy/mobileAgentTexts';
 
 const UNICODE_EMOJIS = ['😀','😃','😄','😁','😆','😅','😂','🤣','🥲','☺️','😊','😇','🙂','🙃','😉','😌','😍','🥰','😘','😗','😙','😚','😋','😛','😝','😜','🤪','🤨','🧐','🤓','😎','🥸','🤩','🥳','😏','😒','😞','😔','😟','😕','🙁','☹️','😣','😖','😫','😩','🥺','😢','😭','😤','😠','😡','🤬','🤯','😳','🥵','🥶','😱','😨','😰','😥','😓','🤗','🤔','🤭','🤫','🤥','😶','😐','😑','😬','🙄','😯','😦','😧','😮','😲','🥱','😴','🤤','😪','😵','🤐','🥴','🤢','🤮','🤧','😷','🤒','🤕','🤑','🤠','😈','👿','👹','👺','🤡','💩','👻','💀','👽','👾','🤖','🎃','😺','😸','😹','😻','😼','😽','🙀','😿','😾','🙌','👐','🤲','🤝','👍','👎','👊','✊','🤛','🤜','🤞','✌️','🫰','🤟','🤘','👌','🤌','🤏','👈','👉','👆','👇','☝️','✋','🤚','🖐','🖖','👋','🤙','💪','🖕','✍️','🙏'];
 
@@ -93,8 +94,8 @@ export const EmojiPicker: React.FC<EmojiPickerProps> = ({
     <div className="absolute bottom-full left-0 mb-3 z-50 rounded-xl overflow-hidden bg-[var(--color-surface-color,#FFFFFF)] origin-bottom-left flex flex-col w-[420px] h-[460px]" ref={emojiPickerRef}>
         {/* Top Header */}
         <div className="px-5 py-3 text-[13px] text-[var(--color-text-secondary,#5B6B88)] font-medium shrink-0 bg-[var(--color-surface-color,#FFFFFF)] flex items-center justify-between">
-          <span>{activeEmojiTab === 'emoji' ? '所有表情' : activeEmojiTab === 'favorites' ? '我的收藏' : '表情包组合'}</span>
-          {activeEmojiTab !== 'emoji' && <button type="button" disabled className="text-[var(--color-text-secondary,#5B6B88)] text-[12px] cursor-not-allowed">管理</button>}
+          <span>{activeEmojiTab === 'emoji' ? t('agents.mobile.emoji.all') : activeEmojiTab === 'favorites' ? t('agents.mobile.emoji.favorites') : t('agents.mobile.emoji.packs')}</span>
+          {activeEmojiTab !== 'emoji' && <button type="button" disabled className="text-[var(--color-text-secondary,#5B6B88)] text-[12px] cursor-not-allowed">{t('agents.mobile.editor.manage')}</button>}
         </div>
 
         {/* Content Area */}

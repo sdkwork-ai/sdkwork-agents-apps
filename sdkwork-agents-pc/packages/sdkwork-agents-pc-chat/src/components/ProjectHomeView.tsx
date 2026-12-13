@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Folder, Share, MoreHorizontal, Mic, SlidersHorizontal, Plus, ChevronDown } from 'lucide-react';
-import { cn } from '@sdkwork/agents-pc-commons';
+import { useTranslation } from 'react-i18next';
+import { cn, getAgentsPcI18nLocale } from '@sdkwork/agents-pc-commons';
 import { ProjectService, ProjectDetails } from '@sdkwork/agents-pc-chat';
 
 interface ProjectHomeViewProps {
@@ -8,6 +9,7 @@ interface ProjectHomeViewProps {
 }
 
 export const ProjectHomeView: React.FC<ProjectHomeViewProps> = ({ projectId }) => {
+  const { t } = useTranslation('chat');
   const [projectDetails, setProjectDetails] = useState<ProjectDetails | null>(null);
 
   useEffect(() => {
@@ -18,7 +20,10 @@ export const ProjectHomeView: React.FC<ProjectHomeViewProps> = ({ projectId }) =
 
   const formatDate = (ts: number) => {
     const d = new Date(ts);
-    return `${d.getMonth() + 1}月${d.getDate()}日`;
+    return new Intl.DateTimeFormat(getAgentsPcI18nLocale(), {
+      month: 'short',
+      day: 'numeric',
+    }).format(d);
   };
 
   return (
@@ -34,7 +39,7 @@ export const ProjectHomeView: React.FC<ProjectHomeViewProps> = ({ projectId }) =
           <div className="flex items-center gap-2">
             <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--ag-color-surface-muted,#EAF1FB)] hover:bg-[var(--ag-color-surface-strong,#DCE8F9)] text-[var(--ag-color-text-secondary,#5B6B88)] text-[13px] transition-colors">
               <Share size={14} />
-              分享
+              {t('projectHome.share')}
             </button>
               <button className="p-1.5 rounded-full bg-[var(--ag-color-surface-muted,#EAF1FB)] hover:bg-[var(--ag-color-surface-strong,#DCE8F9)] text-[var(--ag-color-text-secondary,#5B6B88)] transition-colors">
               <MoreHorizontal size={16} />
@@ -47,7 +52,7 @@ export const ProjectHomeView: React.FC<ProjectHomeViewProps> = ({ projectId }) =
           <Plus size={20} className="text-[var(--ag-color-text-secondary,#5B6B88)] mr-3" />
           <input
             type="text"
-            placeholder={`${projectName}中的新聊天`}
+            placeholder={t('projectHome.newChatIn', { name: projectName })}
             className="flex-1 bg-transparent outline-none text-[var(--ag-color-text-primary,#0A1B3D)] text-[15px] placeholder:text-[var(--ag-color-text-tertiary,#8A97AD)]"
           />
           <div className="flex items-center gap-3 ml-2">
@@ -67,23 +72,23 @@ export const ProjectHomeView: React.FC<ProjectHomeViewProps> = ({ projectId }) =
         {/* Tabs */}
         <div className="w-full max-w-2xl flex items-center gap-6 pb-3 mb-4">
           <button className="text-[14px] font-medium text-[var(--ag-color-text-primary,#0A1B3D)] px-3 py-1 bg-[var(--ag-color-surface-strong,#DCE8F9)] rounded-full">
-            聊天
+            {t('projectHome.tabChats')}
           </button>
             <button className="text-[14px] font-medium text-[var(--ag-color-text-tertiary,#8A97AD)] hover:text-[var(--ag-color-text-primary,#0A1B3D)] transition-colors">
-            来源
+            {t('projectHome.tabSources')}
           </button>
         </div>
 
         {/* Chat List */}
         <div className="w-full max-w-2xl flex flex-col gap-2">
           {!projectDetails ? (
-            <div className="text-center text-[var(--ag-color-text-tertiary,#8A97AD)] py-4">加载中...</div>
+            <div className="text-center text-[var(--ag-color-text-tertiary,#8A97AD)] py-4">{t('projectHome.loading')}</div>
           ) : (
             projectDetails.chats.map(chat => (
               <button key={chat.id} className="w-full text-left flex justify-between items-start py-4 group hover:bg-[var(--ag-color-surface-muted,#EAF1FB)] rounded-xl px-2 -mx-2 transition-colors">
                 <div>
                   <div className="text-[15px] font-medium text-[var(--ag-color-text-primary,#0A1B3D)] mb-1">{chat.title}</div>
-                    <div className="text-[13px] text-[var(--ag-color-text-tertiary,#8A97AD)] line-clamp-1">{chat.messages[0]?.text || '无内容'}</div>
+                    <div className="text-[13px] text-[var(--ag-color-text-tertiary,#8A97AD)] line-clamp-1">{chat.messages[0]?.text || t('projectHome.noContent')}</div>
                 </div>
                   <span className="text-[13px] text-[var(--ag-color-text-tertiary,#8A97AD)] pt-0.5 group-hover:text-[var(--ag-color-text-secondary,#5B6B88)] transition-colors">{formatDate(chat.updatedAt)}</span>
               </button>

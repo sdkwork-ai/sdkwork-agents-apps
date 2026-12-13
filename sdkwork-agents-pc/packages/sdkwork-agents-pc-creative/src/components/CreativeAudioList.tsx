@@ -1,17 +1,20 @@
 import React from 'react';
 import { AudioLines, Mic, Music2, Waves } from 'lucide-react';
 import type { CreativeMediaItem } from '../types';
+import type { CreativeAudioFamily } from '../presentation';
 
 interface CreativeAudioListProps {
   items: readonly CreativeMediaItem[];
   /** Caption of the result family: 音乐 / 配音 / 音效 / 音频. */
   caption: string;
+  /** Result family, so the row icon never depends on the localized caption. */
+  family: CreativeAudioFamily;
 }
 
-function captionIcon(caption: string) {
-  if (caption === '音乐') return Music2;
-  if (caption === '配音') return Mic;
-  if (caption === '音效') return Waves;
+function captionIcon(family: CreativeAudioFamily) {
+  if (family === 'music') return Music2;
+  if (family === 'voice') return Mic;
+  if (family === 'sfx') return Waves;
   return AudioLines;
 }
 
@@ -22,15 +25,15 @@ function captionIcon(caption: string) {
  * player layout across modalities while the caption (and icon) name the exact
  * family the turn produced.
  */
-export const CreativeAudioList: React.FC<CreativeAudioListProps> = ({ items, caption }) => {
+export const CreativeAudioList: React.FC<CreativeAudioListProps> = ({ items, caption, family }) => {
   if (items.length === 0) return null;
-  const Icon = captionIcon(caption);
+  const Icon = captionIcon(family);
   return (
     <ul className="flex w-full flex-col gap-2">
       {items.map((item, index) => (
         <li
           key={`${item.url}-${index}`}
-          className="flex items-center gap-3 rounded-xl border border-[var(--ag-color-border,#E5EDF9)] bg-[var(--ag-color-surface,#FFFFFF)] px-3 py-2 dark:border-[#2a2a2a] dark:bg-[#1a1a1c]"
+          className="flex items-center gap-3 rounded-xl border border-[var(--ag-color-border,#E5EDF9)] bg-[var(--ag-color-surface,#FFFFFF)] px-3 py-2 dark:border-[#26262A] dark:bg-[#1B1B1E]"
         >
           <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#165DFF]/10 text-[#165DFF] dark:text-[#4080FF]">
             <Icon size={15} />

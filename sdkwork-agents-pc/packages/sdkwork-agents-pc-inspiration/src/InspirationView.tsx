@@ -12,6 +12,10 @@ import { ActivitiesTab } from './components/tabs/ActivitiesTab';
 import { InspirationFeatureCards } from './components/InspirationFeatureCards';
 import { InspirationTabs } from './components/InspirationTabs';
 import { InspirationService } from './services/InspirationService';
+import {
+  inspirationCreationTypeLabel,
+  translateInspirationText as t,
+} from './i18n';
 import type {
   Activity,
   ActivityWork,
@@ -21,8 +25,10 @@ import type {
 } from './types';
 
 export const InspirationView = () => {
-  const [activeTab, setActiveTab] = useState<string>('发现');
+  const [activeTab, setActiveTab] = useState<string>('discover');
   const [inputBoxMode, setInputBoxMode] = useState<string>('agent');
+  const creationType = resolveCreativeCreationType(inputBoxMode);
+  const heroTypeLabel = inspirationCreationTypeLabel(creationType.id) ?? creationType.label;
 
   const [discoverData, setDiscoverData] = useState<DiscoverData | null>(null);
   const [filteredVideos, setFilteredVideos] = useState<ShortVideo[]>([]);
@@ -46,13 +52,13 @@ export const InspirationView = () => {
   // Avoids fetching every stream type on page mount regardless of the active
   // tab, cutting request count while preserving per-tab search.
   useEffect(() => {
-    if (activeTab === '发现') return; // discover is loaded once on mount
+    if (activeTab === 'discover') return; // discover is loaded once on mount
     if (loadedTabQuery[activeTab] === searchQuery) return; // already loaded
-    if (activeTab === '技能') {
+    if (activeTab === 'skills') {
       InspirationService.getSkills(searchQuery).then(setFilteredSkills);
-    } else if (activeTab === '短片') {
+    } else if (activeTab === 'shorts') {
       InspirationService.getShortVideos(searchQuery).then(setFilteredVideos);
-    } else if (activeTab === '活动') {
+    } else if (activeTab === 'activities') {
       InspirationService.getActivities(searchQuery).then(setFilteredActivities);
     }
     setLoadedTabQuery((prev) => ({ ...prev, [activeTab]: searchQuery }));
@@ -93,7 +99,7 @@ export const InspirationView = () => {
         {/* Top Centered Section */}
         <div className="w-full max-w-[1200px] px-8 flex flex-col items-center">
           <h1 className="text-2xl font-medium mb-12 flex items-center gap-2">
-            开启你的 <span className="text-[var(--ag-color-primary,#165DFF)] flex items-center cursor-pointer hover:text-[var(--ag-color-primary-hover,#4080FF)] transition-colors">{resolveCreativeCreationType(inputBoxMode).label} <ChevronDown size={18} className="ml-0.5" /></span> 即刻造梦！
+            {t('agents.inspiration.view.heroPrefix')} <span className="text-[var(--ag-color-primary,#165DFF)] flex items-center cursor-pointer hover:text-[var(--ag-color-primary-hover,#4080FF)] transition-colors">{heroTypeLabel} <ChevronDown size={18} className="ml-0.5" /></span> {t('agents.inspiration.view.heroSuffix')}
           </h1>
 
           {/* Input Box */}
@@ -123,7 +129,7 @@ export const InspirationView = () => {
           {/* Tab Views */}
 
           {/* 1. DISCOVER TAB VIEW */}
-          {activeTab === '发现' && discoverData && (
+          {activeTab === 'discover' && discoverData && (
             <DiscoverTab
               discoverData={discoverData}
               onSelectImage={setSelectedImage}
@@ -131,14 +137,14 @@ export const InspirationView = () => {
           )}
 
           {/* 2. SKILL TAB VIEW */}
-          {activeTab === '技能' && (
+          {activeTab === 'skills' && (
             <SkillsTab
               filteredSkills={filteredSkills}
             />
           )}
 
           {/* 3. SHORT VIDEO TAB VIEW */}
-          {activeTab === '短片' && (
+          {activeTab === 'shorts' && (
             <ShortVideosTab
               filteredVideos={filteredVideos}
               onPlayVideo={setSelectedVideo}
@@ -146,7 +152,7 @@ export const InspirationView = () => {
           )}
 
           {/* 4. ACTIVITY TAB VIEW */}
-          {activeTab === '活动' && (
+          {activeTab === 'activities' && (
             <ActivitiesTab
               filteredActivities={filteredActivities}
               onSelectActivity={setActiveActivity}

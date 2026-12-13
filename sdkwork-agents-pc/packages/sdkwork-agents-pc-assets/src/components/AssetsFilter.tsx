@@ -2,6 +2,8 @@ import React from 'react';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '@sdkwork/agents-pc-commons';
 
+import { t } from '../i18n';
+
 interface AssetsFilterProps {
   activeFilter: 'image' | 'video' | 'audio' | 'document';
   setActiveFilter: (filter: 'image' | 'video' | 'audio' | 'document') => void;
@@ -18,7 +20,7 @@ export const AssetsFilter: React.FC<AssetsFilterProps> = ({ activeFilter, setAct
             activeFilter === 'image' ? "text-[var(--ag-color-primary,#165DFF)] font-semibold" : "hover:text-[var(--ag-color-text-primary,#0A1B3D)]",
           )}
         >
-          图片
+          {t('agents.assets.filter.image')}
         </button>
         <button
           onClick={() => setActiveFilter('video')}
@@ -27,7 +29,7 @@ export const AssetsFilter: React.FC<AssetsFilterProps> = ({ activeFilter, setAct
             activeFilter === 'video' ? "text-[var(--ag-color-primary,#165DFF)] font-semibold" : "hover:text-[var(--ag-color-text-primary,#0A1B3D)]",
           )}
         >
-          视频
+          {t('agents.assets.filter.video')}
         </button>
         <button
           onClick={() => setActiveFilter('audio')}
@@ -36,7 +38,7 @@ export const AssetsFilter: React.FC<AssetsFilterProps> = ({ activeFilter, setAct
             activeFilter === 'audio' ? "text-[var(--ag-color-primary,#165DFF)] font-semibold" : "hover:text-[var(--ag-color-text-primary,#0A1B3D)]",
           )}
         >
-          音频
+          {t('agents.assets.filter.audio')}
         </button>
         <button
           onClick={() => setActiveFilter('document')}
@@ -45,11 +47,11 @@ export const AssetsFilter: React.FC<AssetsFilterProps> = ({ activeFilter, setAct
             activeFilter === 'document' ? "text-[var(--ag-color-primary,#165DFF)] font-semibold" : "hover:text-[var(--ag-color-text-primary,#0A1B3D)]",
           )}
         >
-          文档
+          {t('agents.assets.filter.document')}
         </button>
           <div className="w-[1px] h-3 bg-[var(--ag-color-surface-strong,#DCE8F9)] mx-1" />
           <button className="flex items-center space-x-1 hover:text-[var(--ag-color-text-primary,#0A1B3D)] transition-colors">
-          <span>筛选</span>
+          <span>{t('agents.assets.filter.more')}</span>
             <ChevronDown size={14} className="text-[var(--ag-color-icon-default,#5B6B88)]" />
         </button>
       </div>

@@ -19,7 +19,7 @@ export const UserMessageItem: React.FC<UserMessageItemProps> = ({
 
   return (
     <div className="group relative flex w-fit max-w-full flex-col items-end gap-1">
-      <div className="chat-markdown-user rounded-[20px] rounded-tr-[4px] bg-[#f4f4f4] px-4 py-3 text-[15px] leading-relaxed text-gray-900 dark:bg-[#2a2a2a] dark:text-gray-100 sm:px-5 sm:py-3.5">
+      <div className="chat-markdown-user rounded-[20px] rounded-tr-[4px] bg-[#f4f4f4] px-4 py-3 text-[15px] leading-relaxed text-gray-900 dark:bg-[#26262A] dark:text-gray-100 sm:px-5 sm:py-3.5">
         <MarkdownRenderer
           content={message.text}
           streaming={false}
@@ -29,7 +29,7 @@ export const UserMessageItem: React.FC<UserMessageItemProps> = ({
         <button
           type="button"
           onClick={() => handleCopy(message.text, message.id)}
-          className="rounded-md p-1 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:text-gray-500 dark:hover:bg-[#2f2f2f] dark:hover:text-gray-300"
+          className="rounded-md p-1 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:text-gray-500 dark:hover:bg-[#26262A] dark:hover:text-gray-300"
           title={tCommon('copy')}
         >
           {copiedId === message.id ? (

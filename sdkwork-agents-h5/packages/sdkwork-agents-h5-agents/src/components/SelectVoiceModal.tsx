@@ -4,6 +4,7 @@ import { X, Mic, Radio, Speaker, Headphones, User, Music, Search, Check, Play } 
 import { cn } from '@sdkwork/agents-h5-commons';
 import { voiceService, VoiceConfig } from '../services/VoiceService';
 import { toast } from './Toast';
+import { t } from '../copy/mobileAgentTexts';
 
 export interface SelectVoiceModalProps {
   isOpen: boolean;
@@ -48,7 +49,7 @@ export const SelectVoiceModal: React.FC<SelectVoiceModalProps> = ({
     } catch (error) {
       console.error('Failed to load voices:', error);
       toast(
-        error instanceof Error ? error.message : '无法加载声音目录，请检查 Voice SDK 配置',
+        error instanceof Error ? error.message : t('agents.mobile.select.voiceLoadingFailed'),
         'error',
       );
     } finally {
@@ -84,7 +85,7 @@ export const SelectVoiceModal: React.FC<SelectVoiceModalProps> = ({
         }
         console.error('Failed to load voices:', error);
         toast(
-          error instanceof Error ? error.message : '无法加载声音目录，请检查 Voice SDK 配置',
+          error instanceof Error ? error.message : t('agents.mobile.select.voiceLoadingFailed'),
           'error',
         );
       } finally {
@@ -110,9 +111,9 @@ export const SelectVoiceModal: React.FC<SelectVoiceModalProps> = ({
   };
 
   const categories = [
-    { id: 'all', name: '全部' },
-    { id: 'market', name: '市场' },
-    { id: 'custom', name: '克隆' },
+    { id: 'all', labelKey: 'agents.mobile.select.all' },
+    { id: 'market', labelKey: 'agents.mobile.select.market' },
+    { id: 'custom', labelKey: 'agents.mobile.select.custom' },
   ];
 
   const handleSelect = (voice: VoiceConfig) => {
@@ -159,8 +160,8 @@ export const SelectVoiceModal: React.FC<SelectVoiceModalProps> = ({
             {/* Header */}
             <div className="flex items-center justify-between p-6 bg-[var(--color-surface-color,#FFFFFF)] shrink-0">
               <div>
-                <h2 className="text-xl font-bold text-[var(--color-text-primary,#0A1B3D)] mb-1">选择发音人</h2>
-                <p className="text-xs text-[var(--color-text-secondary,#5B6B88)]">为你的智能体挑选合适的声音模型，支持多维度分类与专业克隆音色。</p>
+                <h2 className="text-xl font-bold text-[var(--color-text-primary,#0A1B3D)] mb-1">{t('agents.mobile.select.voiceTitle')}</h2>
+                <p className="text-xs text-[var(--color-text-secondary,#5B6B88)]">{t('agents.mobile.select.voiceDesc')}</p>
               </div>
               <button
                 onClick={onClose}
@@ -177,7 +178,7 @@ export const SelectVoiceModal: React.FC<SelectVoiceModalProps> = ({
                   <div className="relative">
                     <input 
                       type="text" 
-                      placeholder="搜索声音..." 
+                      placeholder={t('agents.mobile.select.voiceSearch')} 
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       className="w-full bg-[var(--color-surface-color,#FFFFFF)] rounded-xl pl-9 pr-3 py-2.5 text-sm text-[var(--color-text-primary,#0A1B3D)] outline-none transition-colors"
@@ -197,7 +198,7 @@ export const SelectVoiceModal: React.FC<SelectVoiceModalProps> = ({
                           : "text-[var(--color-text-secondary,#5B6B88)] hover:bg-[var(--color-surface-muted,#EAF1FB)] hover:text-[var(--color-text-primary,#0A1B3D)]"
                       )}
                     >
-                      {cat.name}
+                      {t(cat.labelKey)}
                     </button>
                   ))}
                 </div>
@@ -208,12 +209,12 @@ export const SelectVoiceModal: React.FC<SelectVoiceModalProps> = ({
                 {loading ? (
                   <div className="text-[var(--color-text-secondary,#5B6B88)] text-sm text-center py-20 flex flex-col items-center justify-center gap-3">
                     <div className="ag-spinner ag-spinner-lg"></div>
-                    正在同步声音模型市场...
+                    {t('agents.mobile.select.voiceSyncing')}
                   </div>
                 ) : filteredVoices.length === 0 ? (
                   <div className="text-[var(--color-text-secondary,#5B6B88)] text-sm text-center py-32 flex flex-col items-center justify-center">
                     <Music size={32} className="mb-4 text-[var(--color-icon-default,#5B6B88)] opacity-50" />
-                    未找到符合条件的声音
+                    {t('agents.mobile.select.voiceEmpty')}
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-5 pb-20">
@@ -255,18 +256,18 @@ export const SelectVoiceModal: React.FC<SelectVoiceModalProps> = ({
                           <div className="mt-4 pt-3 flex items-center justify-between">
                             <div className="flex items-center gap-1.5 text-xs text-[var(--color-text-secondary,#5B6B88)]">
                               <User size={12} />
-                              <span>{voice.author || '我'}</span>
+                              <span>{voice.author || t('agents.mobile.catalog.self')}</span>
                             </div>
                             <button 
                               onClick={(e) => {
                                 e.stopPropagation();
                                 if (voice.audioPreview) {
                                   void new Audio(voice.audioPreview).play().catch(() => {
-                                    toast('无法播放预览音频', 'error');
+                                    toast(t('agents.mobile.select.voicePreviewFailed'), 'error');
                                   });
                                   return;
                                 }
-                                toast('该音色暂无预览音频', 'info');
+                                toast(t('agents.mobile.select.voiceNoPreview'), 'info');
                               }}
                               className="w-7 h-7 rounded-full bg-[var(--color-input-bg,#EAF1FB)] flex items-center justify-center text-[var(--color-icon-default,#5B6B88)] hover:text-[var(--color-icon-on-primary,#FFFFFF)] hover:bg-[var(--color-primary,#165DFF)] transition-all"
                             >
@@ -292,7 +293,7 @@ export const SelectVoiceModal: React.FC<SelectVoiceModalProps> = ({
                       disabled={loadingMore}
                       className="px-4 py-2 rounded-lg text-sm bg-[var(--color-surface-muted,#EAF1FB)] hover:bg-[var(--color-surface-strong,#DCE8F9)] text-[var(--color-text-primary,#0A1B3D)] disabled:opacity-50"
                     >
-                      {loadingMore ? '加载中...' : '加载更多'}
+                      {loadingMore ? t('agents.mobile.select.loading') : t('agents.mobile.select.loadMore')}
                     </button>
                   </div>
                 )}
@@ -302,15 +303,15 @@ export const SelectVoiceModal: React.FC<SelectVoiceModalProps> = ({
             {/* Footer */}
             <div className="p-4 bg-[var(--color-surface-color,#FFFFFF)] flex items-center justify-between shrink-0">
               <div className="text-sm text-[var(--color-text-secondary,#5B6B88)]">
-                已选择 <span className="text-[var(--color-primary,#165DFF)] font-semibold">{currentSelection.length}</span> 个声音
-                {isMulti && <span className="ml-2 text-xs text-[var(--color-text-secondary,#5B6B88)]">(支持多选)</span>}
+                {t('agents.mobile.select.voiceSelected', { count: String(currentSelection.length) })}
+                {isMulti && <span className="ml-2 text-xs text-[var(--color-text-secondary,#5B6B88)]">{t('agents.mobile.select.multiHint')}</span>}
               </div>
               <div className="flex items-center gap-3">
                 <button
                   onClick={onClose}
                   className="px-5 py-2 rounded-lg text-sm font-medium text-[var(--color-text-primary,#0A1B3D)] hover:bg-[var(--color-surface-strong,#DCE8F9)] transition-colors"
                 >
-                  取消
+                  {t('agents.mobile.select.cancel')}
                 </button>
                 <button
                   onClick={() => {
@@ -322,7 +323,7 @@ export const SelectVoiceModal: React.FC<SelectVoiceModalProps> = ({
                   }}
                   className="px-6 py-2 rounded-lg text-sm font-medium bg-[var(--color-primary,#165DFF)] hover:bg-[var(--color-primary-hover,#4080FF)] text-white transition-all"
                 >
-                  确认关联
+                  {t('agents.mobile.select.voiceConfirm')}
                 </button>
               </div>
             </div>

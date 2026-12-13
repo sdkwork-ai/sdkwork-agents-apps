@@ -30,7 +30,7 @@ export const ModalWrapper: React.FC<ModalWrapperProps> = ({ isOpen, onClose, tit
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{ duration: 0.2, ease: "easeOut" }}
             onClick={e => e.stopPropagation()}
-            className={`bg-slate-200 dark:bg-[#2b2b2d] rounded-xl overflow-hidden flex flex-col ${width} ${height ?? 'max-h-[80vh]'} max-w-[calc(100vw-32px)] max-h-[calc(100vh-40px)]`}
+            className={`bg-slate-200 dark:bg-[#26262A] rounded-xl overflow-hidden flex flex-col ${width} ${height ?? 'max-h-[80vh]'} max-w-[calc(100vw-32px)] max-h-[calc(100vh-40px)]`}
           >
             <div className="flex items-center justify-between px-5 py-4 shrink-0">
               <h3 className="text-slate-800 dark:text-gray-200 font-medium">{title}</h3>
@@ -42,7 +42,7 @@ export const ModalWrapper: React.FC<ModalWrapperProps> = ({ isOpen, onClose, tit
               {children}
             </div>
             {footer && (
-              <div className="px-5 py-4 bg-slate-50 dark:bg-[#222] shrink-0 flex justify-end gap-3">
+              <div className="px-5 py-4 bg-slate-50 dark:bg-[#202024] shrink-0 flex justify-end gap-3">
                 {footer}
               </div>
             )}

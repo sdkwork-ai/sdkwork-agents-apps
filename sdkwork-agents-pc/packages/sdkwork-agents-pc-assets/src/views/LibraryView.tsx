@@ -9,6 +9,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from '@sdkwork/agents-pc-commons';
 
+import { t, tAssetsType, type AgentsPcAssetsMessageKey } from '../i18n';
 import { libraryService } from '../services/LibraryService';
 import type { LibraryAsset, LibraryAssetType } from '../types';
 import { EntityEditorDialog } from '../components/library/EntityEditorDialog';
@@ -20,16 +21,10 @@ import {
   LibraryLoadingState,
 } from '../components/library/LibraryStates';
 
-const TYPE_LABEL: Record<Exclude<LibraryAssetType, 'voice'>, string> = {
-  character: '角色',
-  prop: '道具',
-  scene: '场景',
-};
-
-const TYPE_EMPTY_HINT: Record<Exclude<LibraryAssetType, 'voice'>, string> = {
-  character: '新建角色后，可在这里维护人物资料与三视图。',
-  prop: '新建道具后，可在这里维护材质、比例与三视图。',
-  scene: '新建场景后，可在这里维护时间、天气与场景主图。',
+const TYPE_EMPTY_HINT: Record<Exclude<LibraryAssetType, 'voice'>, AgentsPcAssetsMessageKey> = {
+  character: 'agents.assets.library.emptyHint.character',
+  prop: 'agents.assets.library.emptyHint.prop',
+  scene: 'agents.assets.library.emptyHint.scene',
 };
 
 export interface LibraryViewProps {
@@ -44,6 +39,7 @@ export interface LibraryViewProps {
 }
 
 export const LibraryView: React.FC<LibraryViewProps> = ({ assetType, query, onCountChange }) => {
+  const typeLabel = tAssetsType(assetType);
   const [assets, setAssets] = useState<LibraryAsset[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +53,9 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ assetType, query, onCo
       const page = await libraryService.listLibrary(assetType, 100);
       setAssets(page.items);
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : `${TYPE_LABEL[assetType]}加载失败`);
+      setError(loadError instanceof Error
+        ? loadError.message
+        : t('agents.assets.library.loadFailed', { type: typeLabel }));
     } finally {
       setLoading(false);
     }
@@ -82,13 +80,18 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ assetType, query, onCo
   };
 
   const handleArchive = async (asset: LibraryAsset) => {
-    if (!window.confirm(`确定归档${TYPE_LABEL[assetType]}「${asset.title}」吗？`)) return;
+    if (!window.confirm(t('agents.assets.library.archive.confirm', { type: typeLabel, title: asset.title }))) return;
     try {
       await libraryService.archiveLibraryAsset(asset.id, `${assetType} archived from library`);
       setAssets((current) => current.filter((entry) => entry.id !== asset.id));
-      toast(`${TYPE_LABEL[assetType]}已归档`, 'success');
+      toast(t('agents.assets.library.archive.done', { type: typeLabel }), 'success');
     } catch (archiveError) {
-      toast(archiveError instanceof Error ? archiveError.message : '归档失败', 'error');
+      toast(
+        archiveError instanceof Error
+          ? archiveError.message
+          : t('agents.assets.library.archive.failed'),
+        'error',
+      );
     }
   };
 
@@ -103,18 +106,21 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ assetType, query, onCo
 
   return (
     <section className="flex flex-1 flex-col overflow-hidden">
-      {loading ? <LibraryLoadingState label={`${TYPE_LABEL[assetType]}加载中…`} /> : null}
+      {loading ? <LibraryLoadingState label={t('agents.assets.library.loading', { type: typeLabel })} /> : null}
       {error !== null ? <LibraryErrorState message={error} onRetry={() => void load()} /> : null}
 
       {!loading && error === null && assets.length === 0 ? (
         <LibraryEmptyState
-          title={`还没有${TYPE_LABEL[assetType]}`}
-          hint={TYPE_EMPTY_HINT[assetType]}
+          title={t('agents.assets.library.empty.title', { type: typeLabel })}
+          hint={t(TYPE_EMPTY_HINT[assetType])}
         />
       ) : null}
 
       {!loading && error === null && assets.length > 0 && visibleAssets.length === 0 ? (
-        <LibraryEmptyState title="没有匹配的结果" hint="换个关键词试试。" />
+        <LibraryEmptyState
+          title={t('agents.assets.library.noMatch.title')}
+          hint={t('agents.assets.library.noMatch.hint')}
+        />
       ) : null}
 
       {!loading && visibleAssets.length > 0 ? (

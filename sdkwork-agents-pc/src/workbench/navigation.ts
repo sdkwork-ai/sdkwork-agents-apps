@@ -1,10 +1,13 @@
 //! Workbench tab navigation port.
 //!
-//! The standalone Agents client has no URL router: its sidebar tabs are plain
-//! component state. Hosts that DO have a router (the Cloud Router portal mounts
-//! the workbench under `/playground/*`) need every sidebar tab — 对话 / 生成 /
-//! 灵感 / 资产 / 画布 / Agent — to own a real, deep-linkable URL path instead of
-//! degrading into a single `/playground` history entry.
+//! The workbench keeps its sidebar selection in component state. Two owners can
+//! back that state with a URL instead: the standalone client binds the History
+//! API through `bootstrap/workbenchHistory.ts` (`/chat`, `/assets`, `/membership`,
+//! …), and an embedding host with a router (the Cloud Router portal mounts the
+//! workbench under `/playground/*`) binds its own. Either way every sidebar entry
+//! — 对话 / 生成 / 灵感 / 资产 / 画布 / Agent and the membership (`Go Pro`)
+//! surface — owns a real, deep-linkable path instead of degrading into one
+//! history entry.
 //!
 //! A sidebar tab can also address a *sub-surface*: 生成 answers on `/playground/generate`
 //! as well as on `/playground/image`, `/playground/video` and `/playground/music`,
@@ -18,6 +21,9 @@
 //! * `resolveLocation` — the host tells the workbench which tab (and creation
 //!   mode) the current URL addresses, used on mount, deep links, and
 //!   Back/Forward.
+//! * `navigateToMembership` / `resolveMembershipFromLocation` — the membership
+//!   rail entry (`Go Pro`) owns its own path in a host that has a router, so the
+//!   Token Plan page is deep-linkable instead of being in-memory state.
 //!
 //! Leaving the port unconfigured preserves the historical in-memory behaviour.
 
@@ -59,6 +65,18 @@ export interface AgentsWorkbenchNavigationPort {
   resolveTabFromLocation?: WorkbenchTabLocationResolver;
   /** Activates a sidebar tab, giving the host a chance to own the URL. */
   navigateToTab?: (tab: WorkbenchTab) => void;
+  /**
+   * Resolves whether the host's current URL addresses the membership surface.
+   *
+   * The membership entry is not a sidebar tab: opening it replaces the rendered
+   * tab body with the membership catalog page (page id
+   * `app.agents.membership.catalog`). A host that gives every rail entry its own
+   * path implements this so a reload, a deep link, and Back/Forward reopen the
+   * same page; a host that does not keeps the historical in-memory behaviour.
+   */
+  resolveMembershipFromLocation?: () => boolean;
+  /** Pushes the host's path for the membership surface. */
+  navigateToMembership?: () => void;
 }
 
 let navigationPort: AgentsWorkbenchNavigationPort | null = null;
@@ -127,6 +145,38 @@ export function navigateWorkbenchTab(tab: WorkbenchTab): boolean {
     return false;
   }
   navigateToTab(tab);
+  return true;
+}
+
+/**
+ * Whether the host's current URL addresses the membership surface.
+ *
+ * The default is `false`, which keeps the standalone in-memory behaviour for a
+ * host that never bound a router port.
+ */
+export function resolveWorkbenchMembershipFromUrl(): boolean {
+  const resolveMembership = navigationPort?.resolveMembershipFromLocation;
+  if (!resolveMembership) {
+    return false;
+  }
+  return resolveMembership() === true;
+}
+
+/**
+ * Opens the membership surface through the host router.
+ *
+ * Mirrors {@link navigateWorkbenchTab}: the host pushes its own path and
+ * re-renders the workbench from the new location, so the membership page is a
+ * real history entry (Back returns to the surface that was open before).
+ *
+ * @returns `true` when the host router took ownership of the activation.
+ */
+export function navigateWorkbenchMembership(): boolean {
+  const navigateToMembership = navigationPort?.navigateToMembership;
+  if (!navigateToMembership) {
+    return false;
+  }
+  navigateToMembership();
   return true;
 }
 

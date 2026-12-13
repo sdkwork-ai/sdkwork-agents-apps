@@ -65,6 +65,21 @@ export function getAgentsPcIamRuntime(): SdkworkIamRuntimeAuthRuntimeLike {
   return composition.runtime as unknown as SdkworkIamRuntimeAuthRuntimeLike;
 }
 
+/**
+ * The composed appbase app client (IAM directory + auth sessions).
+ *
+ * The IAM runtime owns this client; exposing it lets domain adapters read the
+ * organization roster and start an organization-scoped session without
+ * constructing a second SDK client or a second token store. It is the same
+ * client the sign-in flow uses, so its requests carry the same credentials.
+ */
+export function getAgentsPcAppbaseAppClient(): SdkworkAppbasePcAuthRuntimeComposition['appbaseApp'] {
+  if (!composition) {
+    throw new Error('Agents PC IAM runtime has not been initialized.');
+  }
+  return composition.appbaseApp;
+}
+
 export async function hydrateAgentsPcIamSession(): Promise<void> {
   if (!composition) {
     throw new Error('Agents PC IAM runtime has not been initialized.');

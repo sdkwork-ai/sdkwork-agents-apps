@@ -17,15 +17,19 @@ import "@sdkwork/settings-mobile-react/styles.css";
 
 import { clearAppSdkSessionTokens } from "@sdkwork/agents-h5-core/session";
 import { translateAgentsSettingsText } from "@sdkwork/agents-h5-settings";
+import { normalizeAgentsShellLocale } from "@sdkwork/agents-h5-shell";
 
 import {
   applyAgentsH5ThemeMode,
   type AgentsH5ThemeMode,
 } from "../bootstrap/theme";
+import { setAgentsH5LocalePreference } from "../bootstrap/i18n";
 import {
   AGENTS_H5_SETTINGS_QUERY,
+  AGENTS_H5_SETTINGS_LANGUAGE_ID,
   createAgentsH5SettingsCatalog,
   createAgentsH5SettingsRuntime,
+  readAgentsH5PlatformSettingsValues,
 } from "./agentsSettings";
 
 /** Locales the platform settings message catalog resolves. */
@@ -88,9 +92,53 @@ export function AgentsSettingsCenter({
   );
 
   useEffect(() => {
-    void runtime.load();
-    return () => runtime.destroy();
-  }, [runtime]);
+    let disposed = false;
+    let seeded = false;
+    let switching = false;
+    const currentLocale = normalizeAgentsShellLocale(locale);
+    const handleSnapshot = () => {
+      if (disposed) {
+        return;
+      }
+      const snapshot = runtime.getSnapshot();
+      if (snapshot.status === "idle" || snapshot.status === "loading") {
+        return;
+      }
+      if (!seeded) {
+        // A first-time visitor has no stored language yet; mirror the locale
+        // the app actually booted with so the select shows the truth.
+        const storedLocale = readAgentsH5PlatformSettingsValues()[AGENTS_H5_SETTINGS_LANGUAGE_ID];
+        if (typeof storedLocale !== "string" || !storedLocale) {
+          runtime.update(AGENTS_H5_SETTINGS_LANGUAGE_ID, currentLocale);
+          void runtime.save([AGENTS_H5_SETTINGS_LANGUAGE_ID]);
+        }
+        seeded = true;
+        return;
+      }
+      const nextLocale = snapshot.values[AGENTS_H5_SETTINGS_LANGUAGE_ID];
+      if (
+        switching ||
+        typeof nextLocale !== "string" ||
+        normalizeAgentsShellLocale(nextLocale) === currentLocale
+      ) {
+        return;
+      }
+      switching = true;
+      // Persist before reloading: boot reads the local preference.
+      setAgentsH5LocalePreference(nextLocale);
+      void runtime
+        .save([AGENTS_H5_SETTINGS_LANGUAGE_ID])
+        .finally(() => globalThis.location?.reload());
+    };
+    const unsubscribe = runtime.subscribe(handleSnapshot);
+    // The runtime auto-loads on construction; seed once it is ready.
+    handleSnapshot();
+    return () => {
+      disposed = true;
+      unsubscribe();
+      runtime.destroy();
+    };
+  }, [locale, runtime]);
 
   useEffect(() => {
     const syncTheme = () => {

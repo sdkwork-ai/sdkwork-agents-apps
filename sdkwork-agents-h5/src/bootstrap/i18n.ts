@@ -67,6 +67,9 @@ import { configureAgentsShellLocale, normalizeAgentsShellLocale } from "@sdkwork
 /** Local preference key; a stored value wins over `navigator.language`. */
 export const AGENTS_H5_LOCALE_STORAGE_KEY = "sdkwork_agents_h5_locale";
 
+/** Platform setting that owns the interface language (`APP_IDENTITY_SETTINGS_COMPOSITION_SPEC.md`). */
+export const AGENTS_H5_SETTINGS_LANGUAGE_ID = "language.locale";
+
 /** Reads the browser language; the single locale source for this root. */
 export function detectAgentsH5Locale(): string {
   try {
@@ -124,4 +127,11 @@ export function configureAgentsH5Locale(tag: string = detectAgentsH5Locale()): v
   configureAgentsSettingsLocale(locale);
   // The pre-existing mobile agent views use the short tag form.
   configureAgentH5Locale((tag.toLowerCase().startsWith("en") ? "en" : "zh") satisfies AgentH5Locale);
+
+  // Hosts that embed this root read the projected locale from `<html lang>`
+  // (`agentAdminCopy` in the PC family does the same). Keep it authoritative so
+  // every package and any host-side copy table agree on one language.
+  if (typeof document !== "undefined") {
+    document.documentElement.lang = locale;
+  }
 }

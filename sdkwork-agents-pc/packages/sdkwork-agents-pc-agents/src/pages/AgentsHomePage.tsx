@@ -7,7 +7,6 @@ import {
   RefreshCw,
   Search,
   Server,
-  Sparkles,
   Trash2,
   Users,
 } from 'lucide-react';
@@ -19,6 +18,7 @@ import { agentService, type AgentConfig } from '../services/AgentService';
 import { agentCategoryLabel } from '../services/agentTaxonomy';
 import type { AgentKind } from '../services/agentRuntimeCatalog';
 import { CreateAgentView } from './CreateAgentView';
+import { t } from '../i18n';
 
 import {
   AGENT_MARKET_CATEGORIES,
@@ -43,25 +43,31 @@ const EMPTY_CATALOG: AgentCatalogState = {
 };
 
 const AGENT_ACCENTS = [
-  'from-[#4080FF] to-blue-600',
-  'from-violet-400 to-fuchsia-600',
-  'from-emerald-400 to-teal-600',
-  'from-amber-400 to-orange-600',
+  'bg-[#165DFF]',
+  'bg-[#7C3AED]',
+  'bg-[#00B42A]',
+  'bg-[#FF7D00]',
 ] as const;
 
 const KIND_FILTERS = [
-  { id: 'all', label: '全部类型' },
-  { id: 'conversation', label: '对话类智能体' },
-  { id: 'local-execution', label: '本地执行智能体' },
+  { id: 'all', labelKey: 'agents.catalog.home.kind.all' },
+  { id: 'conversation', labelKey: 'agents.catalog.home.kind.conversation' },
+  { id: 'local-execution', labelKey: 'agents.catalog.home.kind.localExecution' },
 ] as const;
 
-const AGENT_STATUS_LABELS: Record<string, string> = {
-  draft: '草稿',
-  active: '已启用',
-  disabled: '已停用',
-  archived: '已归档',
-  deleted: '已删除',
+const AGENT_STATUS_LABEL_KEYS: Record<string, string> = {
+  draft: 'agents.catalog.home.status.draft',
+  active: 'agents.catalog.home.status.active',
+  disabled: 'agents.catalog.home.status.disabled',
+  archived: 'agents.catalog.home.status.archived',
+  deleted: 'agents.catalog.home.status.deleted',
 };
+
+/** Localized status chip; an unknown status still renders as the raw value. */
+function agentStatusLabel(status: string): string {
+  const key = AGENT_STATUS_LABEL_KEYS[status];
+  return key ? t(key) : status;
+}
 
 function AgentAvatar({ agent, index }: { agent: AgentConfig; index: number }) {
   if (agent.avatar) {
@@ -144,7 +150,7 @@ export function AgentsHomePage({
       }));
     } catch (loadError) {
       console.error('Failed to load agent catalog.', loadError);
-      setError('Agent 列表暂时无法加载，请检查登录状态或服务连接。');
+      setError(t('agents.catalog.home.loadError'));
     } finally {
       append ? setLoadingMore(false) : setLoading(false);
     }
@@ -199,7 +205,7 @@ export function AgentsHomePage({
     })()
       .catch((loadError) => {
         console.error('Failed to load the full agent catalog for filtering.', loadError);
-        setError('筛选需要加载完整列表，当前只显示了已加载的 Agent。');
+        setError(t('agents.catalog.home.filterLoadError'));
       })
       .finally(() => setLoadingMore(false));
   }, [
@@ -214,7 +220,10 @@ export function AgentsHomePage({
   ]);
 
   const handleDelete = async (agent: AgentConfig) => {
-    if (!agent.id || !window.confirm(`确定删除 Agent「${agent.name}」吗？`)) {
+    if (
+      !agent.id
+      || !window.confirm(t('agents.catalog.home.deleteConfirm', { name: agent.name }))
+    ) {
       return;
     }
 
@@ -226,7 +235,7 @@ export function AgentsHomePage({
       }));
     } catch (deleteError) {
       console.error('Failed to delete agent.', deleteError);
-      setError('删除 Agent 失败，请稍后重试。');
+      setError(t('agents.catalog.home.deleteError'));
     }
   };
 
@@ -299,39 +308,18 @@ export function AgentsHomePage({
   }
 
   return (
-    <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-white dark:bg-[#111113] text-slate-900 dark:text-zinc-100">
+    <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-white dark:bg-[#151517] text-slate-900 dark:text-zinc-100">
       <ToastContainer />
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(circle_at_20%_0%,rgba(22,93,255,0.11),transparent_56%)]" />
-
-      <header className="relative z-10 flex shrink-0 flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-7 sm:py-5">
-        <div>
-          <div className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase text-[#4080FF]">
-            <Sparkles size={14} />
-            Agent Studio
-          </div>
-          <h1 className="text-2xl font-semibold">Agent 工作台</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-zinc-500">发现、创建并配置你的智能 Agent。</p>
-        </div>
-        <button
-          className="flex items-center gap-2 rounded-xl bg-[#165DFF] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#4080FF] active:bg-[#0E42D2]"
-          onClick={createAgent}
-          type="button"
-        >
-          <Plus size={17} />
-          创建 Agent
-        </button>
-      </header>
 
       <div className="sdkwork-agents-home-layout relative z-10 flex min-h-0 flex-1 flex-col md:flex-row">
         <aside className="sdkwork-agents-home-sidebar flex w-full shrink-0 bg-black/10 p-3 md:w-56 md:flex-col md:p-4">
-          <p className="hidden px-3 pb-2 pt-1 text-[11px] font-semibold uppercase text-slate-400 dark:text-zinc-600 md:block">Agent 列表</p>
           <button
             className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition ${scope === 'market' ? 'bg-slate-900/[0.07] dark:bg-white/[0.07] text-slate-900 dark:text-white' : 'text-slate-500 dark:text-zinc-500 hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.04] hover:text-slate-700 dark:hover:text-zinc-300'}`}
             onClick={() => setScope('market')}
             type="button"
           >
             <Compass className={scope === 'market' ? 'text-[#4080FF]' : ''} size={18} />
-            发现 Agent
+            {t('agents.catalog.home.discover')}
           </button>
           <button
             className={`ml-1 flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition md:ml-0 md:mt-1 ${scope === 'mine' ? 'bg-slate-900/[0.07] dark:bg-white/[0.07] text-slate-900 dark:text-white' : 'text-slate-500 dark:text-zinc-500 hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.04] hover:text-slate-700 dark:hover:text-zinc-300'}`}
@@ -339,33 +327,34 @@ export function AgentsHomePage({
             type="button"
           >
             <Bot className={scope === 'mine' ? 'text-[#4080FF]' : ''} size={18} />
-            我的 Agent
+            {t('agents.catalog.home.mine')}
           </button>
-            <div className="mt-auto hidden rounded-xl bg-slate-900/[0.025] dark:bg-white/[0.025] p-3 text-xs leading-5 text-slate-500 dark:text-zinc-500 md:block">
-            Agent 能力由 SDKWork Agents App SDK 提供，配置保存后可在各客户端复用。
-          </div>
         </aside>
 
         <main className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-5 sm:px-7 sm:py-6">
-          <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <h2 className="text-lg font-semibold">{scope === 'market' ? '发现 Agent' : '我的 Agent'}</h2>
-              <p className="mt-1 text-sm text-slate-500 dark:text-zinc-500">{scope === 'market' ? '浏览可用的 Agent 能力。' : '管理你创建的 Agent。'}</p>
-            </div>
-            <label className="relative block w-full max-w-sm">
+          <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <label className="relative block w-full sm:max-w-sm">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-zinc-600" size={16} />
               <input
                 className="w-full rounded-xl bg-slate-100 dark:bg-black/20 py-2.5 pl-10 pr-4 text-sm text-slate-800 dark:text-zinc-200 outline-none transition placeholder:text-slate-400 dark:placeholder:text-zinc-700 focus:bg-slate-50 dark:focus:bg-black/30"
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="搜索 Agent"
+                placeholder={t('agents.catalog.home.searchPlaceholder')}
                 type="search"
                 value={query}
               />
             </label>
+            <button
+              className="flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#165DFF] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#4080FF] active:bg-[#0E42D2] sm:ml-auto"
+              onClick={createAgent}
+              type="button"
+            >
+              <Plus size={17} />
+              {t('agents.catalog.home.createAgent')}
+            </button>
           </div>
 
           {scope === 'market' && (
-            <div aria-label="Agent 市场分类" className="mb-6 flex gap-2 overflow-x-auto pb-1" role="group">
+            <div aria-label={t('agents.catalog.home.marketFilterLabel')} className="mb-6 flex gap-2 overflow-x-auto pb-1" role="group">
               {AGENT_MARKET_CATEGORIES.map((category) => (
                 <button
                   aria-pressed={marketCategory === category.id}
@@ -380,16 +369,16 @@ export function AgentsHomePage({
             </div>
           )}
 
-          <div aria-label="Agent 类型" className="mb-6 flex gap-2 overflow-x-auto pb-1" role="group">
+          <div aria-label={t('agents.catalog.home.kindFilterLabel')} className="mb-6 flex gap-2 overflow-x-auto pb-1" role="group">
             {KIND_FILTERS.map((filter) => (
               <button
                 aria-pressed={kindFilter === filter.id}
-                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition ${kindFilter === filter.id ? 'bg-[#00B42A]/[0.12] text-[#00A32A] dark:text-[#3ddc6b]' : 'bg-slate-900/[0.025] dark:bg-white/[0.025] text-slate-500 dark:text-zinc-500 hover:text-slate-700 dark:hover:text-zinc-300'}`}
+                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition ${kindFilter === filter.id ? 'bg-[#00B42A]/[0.12] text-[#00A32A] dark:text-[#23C343]' : 'bg-slate-900/[0.025] dark:bg-white/[0.025] text-slate-500 dark:text-zinc-500 hover:text-slate-700 dark:hover:text-zinc-300'}`}
                 key={filter.id}
                 onClick={() => setKindFilter(filter.id)}
                 type="button"
               >
-                {filter.label}
+                {t(filter.labelKey)}
               </button>
             ))}
           </div>
@@ -398,7 +387,7 @@ export function AgentsHomePage({
             <div className="mb-5 flex flex-col items-start justify-between gap-2 rounded-xl bg-rose-500/10 px-4 py-3 text-sm text-rose-200 sm:flex-row sm:items-center">
               <span>{error}</span>
               <button className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-semibold hover:text-slate-900 dark:hover:text-white" onClick={() => void loadPage(1, false)} type="button">
-                <RefreshCw size={14} /> 重试
+                <RefreshCw size={14} /> {t('agents.catalog.home.retry')}
               </button>
             </div>
           )}
@@ -410,23 +399,23 @@ export function AgentsHomePage({
           ) : visibleAgents.length === 0 ? (
             <div className="flex min-h-72 flex-col items-center justify-center rounded-2xl bg-slate-900/[0.02] dark:bg-white/[0.02] text-center">
               <Bot className="mb-4 text-slate-400 dark:text-zinc-700" size={38} />
-              <p className="font-medium text-slate-700 dark:text-zinc-300">没有找到 Agent</p>
-              <p className="mt-1 text-sm text-slate-400 dark:text-zinc-600">{scope === 'mine' ? '创建第一个 Agent，开始配置专属能力。' : '尝试调整搜索关键词。'}</p>
+              <p className="font-medium text-slate-700 dark:text-zinc-300">{t('agents.catalog.home.emptyTitle')}</p>
+              <p className="mt-1 text-sm text-slate-400 dark:text-zinc-600">{scope === 'mine' ? t('agents.catalog.home.emptyMine') : t('agents.catalog.home.emptyMarket')}</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
               {visibleAgents.map((agent, index) => (
-                <article className="group flex min-h-52 flex-col rounded-2xl bg-white/95 dark:bg-[#19191c]/90 p-5 transition hover:-translate-y-0.5 hover:bg-slate-50 dark:hover:bg-[#1d1d20]" key={agent.id ?? `${agent.name}-${index}`}>
+                <article className="group flex min-h-52 flex-col rounded-2xl bg-white/95 dark:bg-[#151517]/90 p-5 transition hover:-translate-y-0.5 hover:bg-slate-50 dark:hover:bg-[#1B1B1E]" key={agent.id ?? `${agent.name}-${index}`}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="h-12 w-12 overflow-hidden rounded-xl text-white">
                       <AgentAvatar agent={agent} index={index} />
                     </div>
                     {scope === 'mine' && agent.id && (
                       <div className="flex opacity-0 transition group-hover:opacity-100">
-                        <button aria-label={`编辑 ${agent.name}`} className="rounded-lg p-2 text-slate-500 dark:text-zinc-500 hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.06] hover:text-[#4080FF]" onClick={() => editAgent(agent)} type="button">
+                        <button aria-label={t('agents.catalog.home.editAgent', { name: agent.name })} className="rounded-lg p-2 text-slate-500 dark:text-zinc-500 hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.06] hover:text-[#4080FF]" onClick={() => editAgent(agent)} type="button">
                           <Edit3 size={15} />
                         </button>
-                        <button aria-label={`删除 ${agent.name}`} className="rounded-lg p-2 text-slate-500 dark:text-zinc-500 hover:bg-rose-500/10 hover:text-rose-300" onClick={() => void handleDelete(agent)} type="button">
+                        <button aria-label={t('agents.catalog.home.removeAgent', { name: agent.name })} className="rounded-lg p-2 text-slate-500 dark:text-zinc-500 hover:bg-rose-500/10 hover:text-rose-300" onClick={() => void handleDelete(agent)} type="button">
                           <Trash2 size={15} />
                         </button>
                       </div>
@@ -434,7 +423,7 @@ export function AgentsHomePage({
                   </div>
                   <h3 className="mt-4 truncate font-semibold text-slate-900 dark:text-zinc-100">{agent.name}</h3>
                   <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10px] font-medium">
-                    <span className={`rounded-full px-2 py-0.5 ${agent.agentKind === 'local-execution' ? 'bg-[#00B42A]/[0.12] text-[#00A32A] dark:text-[#3ddc6b]' : 'bg-[#4080FF]/[0.10] text-[#4080FF]'}`}>
+                    <span className={`rounded-full px-2 py-0.5 ${agent.agentKind === 'local-execution' ? 'bg-[#00B42A]/[0.12] text-[#00A32A] dark:text-[#23C343]' : 'bg-[#4080FF]/[0.10] text-[#4080FF]'}`}>
                       {agentKindLabel(agent.agentKind)}
                     </span>
                     {agent.categoryId ? (
@@ -449,17 +438,17 @@ export function AgentsHomePage({
                     ) : null}
                     {agent.status && agent.status !== 'active' ? (
                       <span className="rounded-full bg-amber-500/[0.14] px-2 py-0.5 text-amber-600 dark:text-amber-400">
-                        {AGENT_STATUS_LABELS[agent.status] ?? agent.status}
+                        {agentStatusLabel(agent.status)}
                       </span>
                     ) : null}
                   </div>
-                  <p className="mt-2 line-clamp-2 flex-1 text-sm leading-6 text-slate-500 dark:text-zinc-500">{agent.description || '尚未添加描述'}</p>
+                  <p className="mt-2 line-clamp-2 flex-1 text-sm leading-6 text-slate-500 dark:text-zinc-500">{agent.description || t('agents.catalog.home.noDescription')}</p>
                     <div className="mt-4 flex items-center justify-between pt-4 text-xs text-slate-400 dark:text-zinc-600">
                     <span className="flex items-center gap-1.5"><Users size={13} /> {agent.users || '0'}</span>
                     {agent.id ? (
                       <div className="flex items-center gap-3">
-                        {!hideConversation && agent.agentKind !== 'local-execution' && <button className="flex items-center gap-1 text-slate-500 dark:text-zinc-400 hover:text-[#4080FF]" onClick={() => setChatAgent(agent)} type="button">对话 <ChevronRight size={13} /></button>}
-                        {scope === 'mine' && <button className="flex items-center gap-1 text-slate-500 dark:text-zinc-400 hover:text-[#4080FF]" onClick={() => editAgent(agent)} type="button">{agent.agentKind === 'local-execution' ? '更新安装包' : '配置'} <ChevronRight size={13} /></button>}
+                        {!hideConversation && agent.agentKind !== 'local-execution' && <button className="flex items-center gap-1 text-slate-500 dark:text-zinc-400 hover:text-[#4080FF]" onClick={() => setChatAgent(agent)} type="button">{t('agents.catalog.home.chat')} <ChevronRight size={13} /></button>}
+                        {scope === 'mine' && <button className="flex items-center gap-1 text-slate-500 dark:text-zinc-400 hover:text-[#4080FF]" onClick={() => editAgent(agent)} type="button">{agent.agentKind === 'local-execution' ? t('agents.catalog.home.updatePackage') : t('agents.catalog.home.configure')} <ChevronRight size={13} /></button>}
                       </div>
                     ) : (
                       <span>{agent.author || 'SDKWork'}</span>
@@ -473,7 +462,7 @@ export function AgentsHomePage({
           {catalog.hasMore && !loading && (
             <div className="flex justify-center py-8">
               <button className="rounded-xl bg-slate-900/[0.03] dark:bg-white/[0.03] px-5 py-2.5 text-sm text-slate-500 dark:text-zinc-400 transition hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.06] hover:text-slate-900 dark:hover:text-white disabled:opacity-50" disabled={loadingMore} onClick={() => void loadPage(catalog.page + 1, true)} type="button">
-                {loadingMore ? '加载中…' : '加载更多'}
+                {loadingMore ? t('agents.catalog.home.loading') : t('agents.catalog.home.loadMore')}
               </button>
             </div>
           )}

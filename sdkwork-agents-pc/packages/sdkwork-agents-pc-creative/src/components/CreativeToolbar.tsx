@@ -1,6 +1,7 @@
 import React from 'react';
 import { FolderOpen } from 'lucide-react';
 import { formatCreativeTime } from '../presentation';
+import { translateCreativeText } from '../i18n';
 
 interface CreativeToolbarProps {
   title: string;
@@ -28,7 +29,7 @@ export const CreativeToolbar: React.FC<CreativeToolbarProps> = ({
 }) => {
   const updated = formatCreativeTime(lastUpdatedAt);
   return (
-    <div className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-[var(--ag-color-border,#E5EDF9)] px-6 dark:border-[#262626]">
+    <div className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-[var(--ag-color-border,#E5EDF9)] px-6 dark:border-[#26262A]">
       <h1
         className="max-w-[min(48%,420px)] truncate text-[14px] font-medium text-[var(--ag-color-text-primary,#0A1B3D)] dark:text-gray-100"
         title={title}
@@ -38,11 +39,13 @@ export const CreativeToolbar: React.FC<CreativeToolbarProps> = ({
 
       <div className="flex shrink-0 items-center gap-3 text-[11px] text-[var(--ag-color-text-secondary,#5B6B88)]">
         <span>
-          {turnCount > 0 ? `${turnCount} 轮创作` : '还没有生成记录'}
+          {turnCount > 0
+            ? translateCreativeText('agents.creative.toolbar.turns', { count: turnCount })
+            : translateCreativeText('agents.creative.toolbar.noTurns')}
         </span>
         {updated && (
           <span className="hidden sm:inline text-[var(--ag-color-text-tertiary,#8A97AD)]">
-            更新于 {updated}
+            {translateCreativeText('agents.creative.toolbar.updatedAt', { time: updated })}
           </span>
         )}
         <button
@@ -51,7 +54,7 @@ export const CreativeToolbar: React.FC<CreativeToolbarProps> = ({
           className="flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--ag-color-primary,#165DFF)] transition-colors hover:bg-[var(--ag-color-primary-subtle,#E8F0FF)] hover:text-[var(--ag-color-primary-hover,#4080FF)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4080FF]"
         >
           <FolderOpen size={13} />
-          资产库
+          {translateCreativeText('agents.creative.toolbar.assets')}
         </button>
       </div>
     </div>

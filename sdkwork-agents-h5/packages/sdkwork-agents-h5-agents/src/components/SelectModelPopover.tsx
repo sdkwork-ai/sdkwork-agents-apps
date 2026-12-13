@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom';
 
 import type { ModelCatalogItem } from '../services/RuntimeCatalogService';
 import { engineKeyToVendorLabel, modelCatalogVendorIcon } from '../services/RuntimeCatalogService';
+import { t } from '../copy/mobileAgentTexts';
 
 export interface SelectModelPopoverProps {
   isOpen: boolean;
@@ -100,7 +101,7 @@ export const SelectModelPopover: React.FC<SelectModelPopoverProps> = ({
       >
         <div className="w-[150px] bg-[var(--color-input-bg,#EAF1FB)] flex flex-col p-2 shrink-0 overflow-y-auto custom-scrollbar gap-1">
           {vendors.length === 0 ? (
-            <div className="px-3 py-2 text-[12px] text-[var(--color-text-secondary,#5B6B88)]">无可用引擎</div>
+              <div className="px-3 py-2 text-[12px] text-[var(--color-text-secondary,#5B6B88)]">{t('agents.mobile.model.none')}</div>
           ) : (
             vendors.map((vendor) => (
               <button
@@ -132,7 +133,7 @@ export const SelectModelPopover: React.FC<SelectModelPopoverProps> = ({
             <div className="relative">
               <input
                 type="text"
-                placeholder="搜索运行时模型..."
+                placeholder={t('agents.mobile.model.search')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full bg-[var(--color-input-bg,#EAF1FB)] rounded-lg pl-8 pr-3 py-1.5 text-[13px] text-[var(--color-text-primary,#0A1B3D)] outline-none transition-colors"
@@ -143,11 +144,11 @@ export const SelectModelPopover: React.FC<SelectModelPopoverProps> = ({
 
           <div className="flex-1 overflow-y-auto custom-scrollbar p-3">
             {loading ? (
-              <div className="text-[var(--color-text-secondary,#5B6B88)] text-[13px] text-center py-10">正在加载模型目录...</div>
+                <div className="text-[var(--color-text-secondary,#5B6B88)] text-[13px] text-center py-10">{t('agents.mobile.model.loading')}</div>
             ) : filteredModels.length === 0 ? (
               <div className="text-[var(--color-text-secondary,#5B6B88)] text-[13px] text-center py-10 flex flex-col items-center justify-center">
                 <Cpu size={24} className="mb-2 text-[var(--color-icon-default,#5B6B88)] opacity-50" />
-                未配置可用的 agent-engine 模型
+                {t('agents.mobile.model.empty')}
               </div>
             ) : (
               <div className="space-y-2">

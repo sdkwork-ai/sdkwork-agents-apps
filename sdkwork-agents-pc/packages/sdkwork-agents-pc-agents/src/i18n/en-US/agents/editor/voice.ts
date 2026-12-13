@@ -1,0 +1,22 @@
+/** Voice picker modal (en-US). */
+export const agentsPcEditorVoiceEnUs = {
+  "agents.editor.voice.title": "Choose a voice",
+  "agents.editor.voice.subtitle": "Pick the right voice model for your agent, with multi-dimensional categories and professional cloned voices.",
+  "agents.editor.voice.searchPlaceholder": "Search voices...",
+  "agents.editor.voice.category.all": "All",
+  "agents.editor.voice.category.market": "Marketplace",
+  "agents.editor.voice.category.custom": "Cloned",
+  "agents.editor.voice.loading": "Syncing the voice model marketplace...",
+  "agents.editor.voice.empty": "No voice matches these filters",
+  "agents.editor.voice.me": "Me",
+  "agents.editor.voice.previewUnavailable": "This voice has no preview audio yet",
+  "agents.editor.voice.previewFailed": "The preview audio could not be played",
+  "agents.editor.voice.loadFailed": "The voice catalog could not be loaded. Check the Voice SDK configuration.",
+  "agents.editor.voice.loadingMore": "Loading...",
+  "agents.editor.voice.loadMore": "Load more",
+  "agents.editor.voice.selectedPrefix": "Selected ",
+  "agents.editor.voice.selectedSuffix": " voices",
+  "agents.editor.voice.multiSelectHint": "(multi-select supported)",
+  "agents.editor.voice.cancel": "Cancel",
+  "agents.editor.voice.confirm": "Confirm",
+} as const;

@@ -31,7 +31,7 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({
       <div className="flex justify-between items-start">
         <div>
           <h3 className="text-lg font-bold text-gray-900 dark:text-white tracking-tight">{t('sessions')}</h3>
-          <p className="text-xs text-gray-500 mt-1">{t('sessionsSubtitle')}</p>
+          <p className="text-xs text-gray-500 mt-1 dark:text-[#B4B7BE]">{t('sessionsSubtitle')}</p>
         </div>
         {sessions.length > 1 && (
           <button
@@ -43,7 +43,7 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({
         )}
       </div>
 
-        <div className="rounded-2xl dark: overflow-hidden bg-gray-50/10 dark:bg-[#1a1a1a]/5">
+        <div className="rounded-2xl dark: overflow-hidden bg-gray-50/10 dark:bg-[#1B1B1E]/5">
         {sessions.map((session) => (
           <div key={session.id} className="p-4 flex items-center justify-between hover:bg-gray-50/50 dark:hover:bg-zinc-900/30 transition-colors">
             <div className="flex items-center gap-4.5">
@@ -58,11 +58,11 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({
                       {t('statusActive')}
                     </span>
                   ) : (
-                    <span className="text-[10px] text-gray-400 font-mono">ID: {session.id}</span>
+                    <span className="text-[10px] text-gray-400 font-mono dark:text-[#8A8E96]">ID: {session.id}</span>
                   )}
                 </div>
                 <p className="text-[11px] text-gray-500/90 mt-0.5 font-mono">
-                  {session.browser} • {session.ip} • <span className="font-sans font-medium text-gray-400">{session.location}</span>
+                  {session.browser} • {session.ip} • <span className="font-sans font-medium text-gray-400 dark:text-[#8A8E96]">{session.location}</span>
                 </p>
               </div>
               </div>
@@ -73,7 +73,7 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({
                   setSessions(prev => prev.filter(s => s.id !== session.id));
                   triggerToast(t('sessionDisconnected'));
                 }}
-                className="px-3 py-1.5 text-gray-500 hover:text-red-500 rounded-xl text-[10px] font-bold transition-all bg-white dark:bg-zinc-900"
+                className="px-3 py-1.5 text-gray-500 hover:text-red-500 rounded-xl text-[10px] font-bold transition-all bg-white dark:bg-zinc-900 dark:text-[#B4B7BE]"
               >
                 {t('revokeAccess')}
               </button>

@@ -23,8 +23,8 @@ import { RoleMultiSelect } from './components/RoleMultiSelect.tsx';
 import { ConfirmModal, SurfaceDrawer } from './components/SurfaceOverlay.tsx';
 
 const INPUT_CLASS =
-  'w-full rounded-md border border-zinc-700 bg-zinc-800/60 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-60';
-const LABEL_TEXT_CLASS = 'text-xs font-medium text-zinc-400';
+  'w-full rounded-md border border-zinc-700 bg-zinc-800/60 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-60 dark:placeholder:text-[#B4B7BE]';
+const LABEL_TEXT_CLASS = 'text-xs font-medium text-zinc-400 dark:text-[#8A8E96]';
 const SECONDARY_BUTTON_CLASS =
   'rounded-md border border-zinc-700 bg-zinc-800/60 px-3 py-1.5 text-sm text-zinc-200 hover:bg-zinc-700/60 disabled:opacity-60';
 const PRIMARY_BUTTON_CLASS =
@@ -71,7 +71,7 @@ function Field({
     <label className={layout === 'stacked' ? 'admin-field--stacked' : 'admin-field--inline'}>
       <span className={LABEL_TEXT_CLASS}>{label}</span>
       {children}
-      {hint ? <span className="text-xs text-zinc-500">{hint}</span> : null}
+      {hint ? <span className="text-xs text-zinc-500 dark:text-[#B4B7BE]">{hint}</span> : null}
     </label>
   );
 }
@@ -257,7 +257,7 @@ export function ExpertsFeaturedPage({
           ) : shelves.length === 0 ? (
             <div className="admin-list-state">
               <p>{copy.table.empty}</p>
-              <p className="text-xs text-zinc-500">{copy.table.emptyHint}</p>
+              <p className="text-xs text-zinc-500 dark:text-[#B4B7BE]">{copy.table.emptyHint}</p>
               {/* The tab strip owns the create action, but the empty state keeps
                   its own trigger so the action stays reachable from the spot
                   that explains there is nothing to curate yet. */}
@@ -638,12 +638,12 @@ function ExpertFeaturedShelfDrawer({ record, candidates, copy, onClose, onSubmit
         <div className="grid gap-2">
           <div className="flex items-baseline justify-between gap-2">
             <span className={LABEL_TEXT_CLASS}>{copy.drawer.members}</span>
-            <span className="text-xs text-zinc-500">
+            <span className="text-xs text-zinc-500 dark:text-[#B4B7BE]">
               {draft.kind === 'item' ? copy.drawer.itemMemberHint : copy.drawer.membersHint}
             </span>
           </div>
           {draft.members.length === 0 ? (
-            <p className="rounded-md border border-dashed border-zinc-700 px-3 py-4 text-sm text-zinc-500">
+            <p className="rounded-md border border-dashed border-zinc-700 px-3 py-4 text-sm text-zinc-500 dark:text-[#B4B7BE]">
               {copy.drawer.noMembers}
             </p>
           ) : (
@@ -658,7 +658,7 @@ function ExpertFeaturedShelfDrawer({ record, candidates, copy, onClose, onSubmit
                       <p className="truncate text-sm font-medium text-zinc-100">
                         {nameById.get(member.itemKey) ?? member.itemKey}
                       </p>
-                      <p className="truncate font-mono text-xs text-zinc-500">{member.itemKey}</p>
+                      <p className="truncate font-mono text-xs text-zinc-500 dark:text-[#B4B7BE]">{member.itemKey}</p>
                     </div>
                     <div className="flex flex-wrap gap-1">
                       <button
@@ -716,7 +716,7 @@ function ExpertFeaturedShelfDrawer({ record, candidates, copy, onClose, onSubmit
                       disabled={submitting}
                     />
                   </div>
-                  <label className="flex items-center gap-2 text-xs text-zinc-400">
+                  <label className="flex items-center gap-2 text-xs text-zinc-400 dark:text-[#8A8E96]">
                     <input
                       type="checkbox"
                       checked={member.installWithCollection}
@@ -748,7 +748,7 @@ function ExpertFeaturedShelfDrawer({ record, candidates, copy, onClose, onSubmit
           </div>
           <div className="max-h-72 overflow-y-auto rounded-md border border-zinc-800">
             {visibleCandidates.length === 0 ? (
-              <p className="px-3 py-4 text-sm text-zinc-500">{copy.drawer.noCandidates}</p>
+              <p className="px-3 py-4 text-sm text-zinc-500 dark:text-[#B4B7BE]">{copy.drawer.noCandidates}</p>
             ) : (
               <ul className="divide-y divide-zinc-800">
                 {visibleCandidates.map((expert) => {
@@ -757,7 +757,7 @@ function ExpertFeaturedShelfDrawer({ record, candidates, copy, onClose, onSubmit
                     <li key={expert.agentId} className="flex items-center justify-between gap-3 px-3 py-2">
                       <div className="min-w-0">
                         <p className="truncate text-sm text-zinc-200">{expert.name}</p>
-                        <p className="truncate font-mono text-xs text-zinc-500">
+                        <p className="truncate font-mono text-xs text-zinc-500 dark:text-[#B4B7BE]">
                           {expert.agentId}
                         </p>
                       </div>

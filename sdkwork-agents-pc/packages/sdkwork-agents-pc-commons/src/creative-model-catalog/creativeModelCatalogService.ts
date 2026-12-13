@@ -18,7 +18,9 @@ import {
   REMOTE_SYNC_MODALITIES,
   STATIC_CREATIVE_MODELS,
   STATIC_DEFAULT_MODEL_IDS,
+  localizeCreativeModelDefinition,
 } from './staticCreativeModelCatalog';
+import { translateCreativeModelCatalogText } from '../i18n/registry';
 
 const REMOTE_LAYER_STORAGE_KEY = 'sdkwork_creative_model_catalog_remote_v4';
 const SELECTED_MODELS_STORAGE_KEY = 'sdkwork_creative_selected_models_v1';
@@ -174,7 +176,12 @@ function toRemoteDefinition(
     id: item.model,
     modality,
     label: item.displayName || item.model,
-    desc: item.description || item.capabilityIntro || `由 ${item.vendorCode} 提供的模型`,
+    desc: item.description
+      || item.capabilityIntro
+      || translateCreativeModelCatalogText(
+        'agents.creative.model.fallbackDescription',
+        { vendor: item.vendorCode },
+      ),
     lifecycle: toLifecycle(item.releaseStage, item.shelfState),
     replacementModelId: item.replacementModel || null,
     vendorCode: item.vendorCode,
@@ -314,7 +321,12 @@ export class CreativeModelCatalogService {
    *   (the persisted layer is replaced on every sync snapshot).
    */
   private mergeModality(modality: CreativeModelModality): CreativeModelDefinition[] {
-    const staticDefinitions = STATIC_CREATIVE_MODELS[modality].map((definition) => ({ ...definition }));
+    // The shallow clone detaches the lazy display getters, so re-attach them:
+    // the merged catalog is cached per modality and must still follow a locale
+    // change instead of freezing the language it was first read in.
+    const staticDefinitions = STATIC_CREATIVE_MODELS[modality].map((definition) => (
+      localizeCreativeModelDefinition({ ...definition })
+    ));
     const staticIndex = new Map(staticDefinitions.map((definition) => [definition.id, definition]));
     const remoteEntries = this.remoteLayer.entries[modality] ?? [];
     const merged: CreativeModelDefinition[] = staticDefinitions;

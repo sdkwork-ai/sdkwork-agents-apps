@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { X, Search, Check, Wrench } from 'lucide-react';
 import { cn } from '@sdkwork/agents-h5-commons';
 import { loadAgentEngineToolItems, loadMcpCatalogPage } from '../services/RuntimeCatalogService';
+import { t } from '../copy/mobileAgentTexts';
 
 export interface ToolItem {
   id: string;
@@ -75,7 +76,9 @@ export const SelectToolsModal: React.FC<SelectToolsModalProps> = ({
       }
     } catch (loadError) {
       console.error('Failed to load tools catalog:', loadError);
-      setError(loadError instanceof Error ? loadError.message : '无法加载工具目录');
+      setError(
+        loadError instanceof Error ? loadError.message : t('agents.mobile.select.toolsLoadingFailed'),
+      );
       if (!append) {
         setTools([]);
         setHasMore(false);
@@ -147,8 +150,8 @@ export const SelectToolsModal: React.FC<SelectToolsModalProps> = ({
           >
             <div className="flex items-center justify-between p-6 bg-[var(--color-surface-color,#FFFFFF)] shrink-0">
               <div>
-                <h2 className="text-xl font-bold text-[var(--color-text-primary,#0A1B3D)] mb-1">选择工具与 MCP</h2>
-                <p className="text-xs text-[var(--color-text-secondary,#5B6B88)]">为智能体配置外部交互能力，增强处理真实世界任务的效率。</p>
+                <h2 className="text-xl font-bold text-[var(--color-text-primary,#0A1B3D)] mb-1">{t('agents.mobile.select.toolsTitle')}</h2>
+                <p className="text-xs text-[var(--color-text-secondary,#5B6B88)]">{t('agents.mobile.select.toolsDesc')}</p>
               </div>
               <button
                 onClick={onClose}
@@ -164,7 +167,7 @@ export const SelectToolsModal: React.FC<SelectToolsModalProps> = ({
                   <div className="relative">
                     <input
                       type="text"
-                      placeholder="搜索工具..."
+                      placeholder={t('agents.mobile.select.toolsSearch')}
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       className="w-full bg-[var(--color-surface-color,#FFFFFF)] rounded-xl pl-9 pr-3 py-2.5 text-sm text-[var(--color-text-primary,#0A1B3D)] outline-none transition-colors"
@@ -175,12 +178,12 @@ export const SelectToolsModal: React.FC<SelectToolsModalProps> = ({
 
                 <div className="flex-1 overflow-y-auto custom-scrollbar px-4 space-y-6">
                   <div>
-                    <h3 className="text-[11px] font-semibold text-[var(--color-text-secondary,#5B6B88)] uppercase tracking-wider mb-2 px-4">工具类型</h3>
+                    <h3 className="text-[11px] font-semibold text-[var(--color-text-secondary,#5B6B88)] uppercase tracking-wider mb-2 px-4">{t('agents.mobile.select.toolsType')}</h3>
                     <div className="space-y-1.5">
                       {[
-                        { id: 'official' as const, name: '官方预置工具' },
-                        { id: 'mcp' as const, name: '第三方 MCP' },
-                        { id: 'custom' as const, name: '自建 API (Custom)' },
+                        { id: 'official' as const, labelKey: 'agents.mobile.select.officialTools' },
+                        { id: 'mcp' as const, labelKey: 'agents.mobile.select.mcp' },
+                        { id: 'custom' as const, labelKey: 'agents.mobile.select.customApi' },
                       ].map(tab => (
                         <button
                           key={tab.id}
@@ -192,7 +195,7 @@ export const SelectToolsModal: React.FC<SelectToolsModalProps> = ({
                               : "text-[var(--color-text-secondary,#5B6B88)] hover:bg-[var(--color-surface-muted,#EAF1FB)] hover:text-[var(--color-text-primary,#0A1B3D)]"
                           )}
                         >
-                          {tab.name}
+                          {t(tab.labelKey)}
                         </button>
                       ))}
                     </div>
@@ -204,7 +207,7 @@ export const SelectToolsModal: React.FC<SelectToolsModalProps> = ({
                 {loading ? (
                   <div className="text-[var(--color-text-secondary,#5B6B88)] text-sm text-center py-32 flex flex-col items-center justify-center gap-3">
                     <div className="ag-spinner ag-spinner-lg" />
-                    正在加载工具目录...
+                    {t('agents.mobile.select.toolsLoading')}
                   </div>
                 ) : error ? (
                   <div className="text-center py-32 flex flex-col items-center justify-center gap-4">
@@ -214,18 +217,18 @@ export const SelectToolsModal: React.FC<SelectToolsModalProps> = ({
                       onClick={() => void loadTools(activeTab, 1, false, activeTab === 'mcp' ? debouncedQuery : '')}
                       className="px-4 py-2 rounded-xl text-sm bg-[var(--color-surface-muted,#EAF1FB)] hover:bg-[var(--color-surface-strong,#DCE8F9)] text-[var(--color-text-primary,#0A1B3D)]"
                     >
-                      重试
+                      {t('agents.mobile.select.retry')}
                     </button>
                   </div>
                 ) : activeTab === 'custom' ? (
                   <div className="text-[var(--color-text-secondary,#5B6B88)] text-sm text-center py-32 flex flex-col items-center justify-center">
                     <Wrench size={32} className="mb-4 text-[var(--color-icon-default,#5B6B88)] opacity-50" />
-                    请通过 MCP Marketplace 接入自建工具服务，完成后可在第三方 MCP 列表选择
+                    {t('agents.mobile.select.toolsCustomHint')}
                   </div>
                 ) : visibleItems.length === 0 ? (
                   <div className="text-[var(--color-text-secondary,#5B6B88)] text-sm text-center py-32 flex flex-col items-center justify-center">
                     <Wrench size={32} className="mb-4 text-[var(--color-icon-default,#5B6B88)] opacity-50" />
-                    没有找到匹配的项
+                    {t('agents.mobile.select.toolsEmpty')}
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pb-20">
@@ -278,7 +281,7 @@ export const SelectToolsModal: React.FC<SelectToolsModalProps> = ({
                       onClick={() => void loadTools('mcp', page + 1, true, debouncedQuery)}
                       className="px-5 py-2.5 rounded-xl text-sm font-medium bg-[var(--color-surface-muted,#EAF1FB)] hover:bg-[var(--color-surface-strong,#DCE8F9)] text-[var(--color-text-primary,#0A1B3D)] transition-colors disabled:opacity-50"
                     >
-                      {loadingMore ? '加载中...' : '加载更多'}
+                      {loadingMore ? t('agents.mobile.select.loading') : t('agents.mobile.select.loadMore')}
                     </button>
                   </div>
                 )}
@@ -287,14 +290,14 @@ export const SelectToolsModal: React.FC<SelectToolsModalProps> = ({
 
             <div className="p-5 bg-[var(--color-surface-color,#FFFFFF)] flex items-center justify-between shrink-0">
               <div className="text-sm text-[var(--color-text-secondary,#5B6B88)]">
-                已选中 <span className="text-[var(--color-success,#00B42A)] font-semibold">{currentSelection.length}</span> 项
+                {t('agents.mobile.select.toolsSelected', { count: String(currentSelection.length) })}
               </div>
               <div className="flex items-center gap-3">
                 <button
                   onClick={onClose}
                   className="px-5 py-2.5 rounded-xl text-sm font-medium text-[var(--color-text-primary,#0A1B3D)] hover:bg-[var(--color-surface-strong,#DCE8F9)] transition-colors"
                 >
-                  取消
+                  {t('agents.mobile.select.cancel')}
                 </button>
                 <button
                   onClick={() => {
@@ -306,7 +309,7 @@ export const SelectToolsModal: React.FC<SelectToolsModalProps> = ({
                   }}
                   className="px-6 py-2.5 rounded-xl text-sm font-medium bg-[var(--color-primary,#165DFF)] hover:bg-[var(--color-primary-hover,#4080FF)] text-white transition-all"
                 >
-                  确认启用
+                  {t('agents.mobile.select.toolsConfirm')}
                 </button>
               </div>
             </div>

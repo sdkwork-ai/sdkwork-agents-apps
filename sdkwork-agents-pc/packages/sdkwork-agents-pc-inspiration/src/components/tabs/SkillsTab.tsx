@@ -2,6 +2,7 @@ import React from 'react';
 import { Plus } from 'lucide-react';
 
 import type { SkillCategory } from '../../types';
+import { translateInspirationText as t } from '../../i18n';
 
 interface SkillsTabProps {
   filteredSkills: SkillCategory[];
@@ -12,7 +13,7 @@ export const SkillsTab: React.FC<SkillsTabProps> = ({ filteredSkills }) => {
     <div className="space-y-12">
       {filteredSkills.length === 0 ? (
             <div className="text-center py-20 text-[var(--ag-color-text-tertiary,#8A97AD)] text-sm">
-              没有找到符合条件的创意技能
+              {t('agents.inspiration.skills.empty')}
             </div>
           ) : (
             filteredSkills.map(category => (
@@ -52,10 +53,10 @@ export const SkillsTab: React.FC<SkillsTabProps> = ({ filteredSkills }) => {
                           <div className="flex items-center gap-1 text-[11px] text-[var(--ag-color-text-tertiary,#8A97AD)]">
                             <span>❤️ {skill.likes}</span>
                             <span className="text-[var(--ag-color-surface-strong,#DCE8F9)]">•</span>
-                            <span className="truncate max-w-[90px]">来自 · {skill.author}</span>
+                            <span className="truncate max-w-[90px]">{t('agents.inspiration.skills.fromAuthor', { author: skill.author })}</span>
                           </div>
                           <span className="text-[10px] text-[var(--ag-color-text-secondary,#5B6B88)] bg-[var(--ag-color-surface-muted,#EAF1FB)] group-hover:bg-[var(--ag-color-primary-subtle,#E8F0FF)] group-hover:text-[var(--ag-color-primary,#165DFF)] px-2 py-0.5 rounded-full transition-colors">
-                            使用
+                            {t('agents.inspiration.skills.use')}
                           </span>
                         </div>
                       </div>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Play } from 'lucide-react';
 import type { CreativeMediaItem } from '../types';
+import { translateCreativeText } from '../i18n';
 
 interface CreativeMediaTileProps {
   item: CreativeMediaItem;
@@ -51,7 +52,7 @@ export const CreativeMediaTile: React.FC<CreativeMediaTileProps> = ({
         />
         <span className="pointer-events-none absolute left-2 top-2 flex items-center gap-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">
           <Play size={9} fill="currentColor" />
-          视频
+          {translateCreativeText('agents.creative.media.video')}
         </span>
       </div>
     );
@@ -62,20 +63,20 @@ export const CreativeMediaTile: React.FC<CreativeMediaTileProps> = ({
       <button
         type="button"
         onClick={() => onPreview(index)}
-        title="查看大图"
-        aria-label={`查看第 ${index + 1} 张生成图片`}
+        title={translateCreativeText('agents.creative.media.viewImage')}
+        aria-label={translateCreativeText('agents.creative.media.viewImageAria', { index: index + 1 })}
         className={`${frame} group/tile block cursor-pointer text-left transition-transform duration-300 hover:scale-[1.005] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4080FF]`}
       >
         <img
           src={item.url}
-          alt={`生成结果 ${index + 1}`}
+          alt={translateCreativeText('agents.creative.media.resultAlt', { index: index + 1 })}
           loading="lazy"
           referrerPolicy="no-referrer"
           className={`${mediaClass} transition-transform duration-500 group-hover/tile:scale-[1.02]`}
         />
-        <span className="pointer-events-none absolute inset-0 flex items-end bg-gradient-to-t from-black/45 via-transparent to-transparent p-2 opacity-0 transition-opacity group-hover/tile:opacity-100">
+        <span className="pointer-events-none absolute inset-0 flex items-end bg-black/45 p-2 opacity-0 transition-opacity group-hover/tile:opacity-100">
           <span className="rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">
-            查看大图
+            {translateCreativeText('agents.creative.media.viewImage')}
           </span>
         </span>
       </button>
@@ -84,7 +85,9 @@ export const CreativeMediaTile: React.FC<CreativeMediaTileProps> = ({
 
   return (
     <div className={`${frame} flex items-center justify-center`}>
-      <span className="text-xs text-[var(--ag-color-text-tertiary,#8A97AD)]">不支持的媒体类型</span>
+      <span className="text-xs text-[var(--ag-color-text-tertiary,#8A97AD)]">
+        {translateCreativeText('agents.creative.media.unsupported')}
+      </span>
     </div>
   );
 };

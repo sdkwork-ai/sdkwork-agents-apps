@@ -88,8 +88,8 @@ export const MessageInput: React.FC<MessageInputProps> = ({
   onCancelReply,
   onHistoryClick,
 }) => {
-  const resolvedPlaceholder = placeholder ?? '输入消息...';
-  const agentTypingPlaceholder = '智能体正在输入...';
+  const resolvedPlaceholder = placeholder ?? t('chat.messageInput.defaultPlaceholder');
+  const agentTypingPlaceholder = t('chat.messageInput.agentTypingPlaceholder');
   const [height, setHeight] = useState(defaultHeight);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [activeEmojiTab, setActiveEmojiTab] = useState('emoji');

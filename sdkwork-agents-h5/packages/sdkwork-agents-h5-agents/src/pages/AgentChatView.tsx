@@ -13,6 +13,7 @@ import {
   agentsH5DriveUploadService,
   type AgentsH5DriveMediaResource,
 } from "@sdkwork/agents-h5-core/sdk/driveUploadService";
+import { t } from "../copy/mobileAgentTexts";
 
 type ComposerAttachmentKind = "file" | "image" | "video" | "voice";
 
@@ -132,7 +133,7 @@ function ChatMessageBody({ message }: { message: ChatMessage }) {
             <img
               key={resource.id}
               src={resource.url}
-              alt={resource.fileName ?? "图片附件"}
+              alt={resource.fileName ?? t("agents.mobile.chat.imageAttachment")}
               className="max-h-64 w-auto max-w-full rounded-xl"
               loading="lazy"
             />
@@ -147,7 +148,7 @@ function ChatMessageBody({ message }: { message: ChatMessage }) {
           return resource.url ? (
             <audio key={resource.id} src={resource.url} controls className="w-full" />
           ) : (
-            <div key={resource.id} className="text-xs opacity-70">语音消息</div>
+            <div key={resource.id} className="text-xs opacity-70">{t("agents.mobile.chat.voiceMessage")}</div>
           );
         }
         return (
@@ -168,9 +169,11 @@ export const AgentChatView: React.FC<AgentChatViewProps> = ({
   onBack,
 }) => {
   const visualViewportHeight = useVisualViewportHeight();
-  const [agentName, setAgentName] = useState(initialAgentName ?? "智能体");
+  const [agentName, setAgentName] = useState(
+    initialAgentName ?? t("agents.mobile.chat.agentFallback"),
+  );
   const [welcomeMessage, setWelcomeMessage] = useState(
-    initialWelcomeMessage ?? "你好，我是你的智能助手，有什么可以帮你的？",
+    initialWelcomeMessage ?? t("agents.mobile.chat.welcomeFallback"),
   );
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -189,7 +192,7 @@ export const AgentChatView: React.FC<AgentChatViewProps> = ({
     const bootstrap = async () => {
       setBootstrapping(true);
       try {
-        let sessionTitle = initialAgentName ?? "Chat";
+        let sessionTitle = initialAgentName ?? t("agents.mobile.chat.sessionFallback");
         if (!initialAgentName || !initialWelcomeMessage) {
           const agent = await agentService.getAgent(agentId);
           if (agent && !cancelled) {
@@ -215,7 +218,7 @@ export const AgentChatView: React.FC<AgentChatViewProps> = ({
         }
       } catch {
         if (!cancelled) {
-          toast("无法启动聊天会话，请检查登录与后端连接", "error");
+          toast(t("agents.mobile.chat.startFailed"), "error");
         }
       } finally {
         if (!cancelled) {
@@ -265,7 +268,7 @@ export const AgentChatView: React.FC<AgentChatViewProps> = ({
         container.scrollTop = container.scrollHeight - previousScrollHeight + previousScrollTop;
       });
     } catch {
-      toast("无法加载更早的消息", "error");
+      toast(t("agents.mobile.chat.loadOlderFailed"), "error");
     } finally {
       setLoadingOlder(false);
     }
@@ -303,7 +306,7 @@ export const AgentChatView: React.FC<AgentChatViewProps> = ({
       } catch (uploadError) {
         const detail = uploadError instanceof Error && uploadError.message.trim()
           ? uploadError.message
-          : "附件上传失败，请重试";
+          : t("agents.mobile.chat.attachmentUploadFailed");
         toast(detail, "error");
         return;
       }
@@ -335,7 +338,7 @@ export const AgentChatView: React.FC<AgentChatViewProps> = ({
       const detail = sendError instanceof Error && sendError.message.trim()
         ? sendError.message
         : '';
-      toast(detail || "发送失败：后端未返回有效回复", "error");
+      toast(detail || t("agents.mobile.chat.sendFailed"), "error");
     } finally {
       setIsTyping(false);
     }
@@ -384,7 +387,7 @@ export const AgentChatView: React.FC<AgentChatViewProps> = ({
           <Avatar src={createDefaultAvatar("agent")} size="md" fallback="A" />
           <div>
             <h2 className="text-sm font-semibold text-[var(--color-text-main,#0A1B3D)]">{agentName}</h2>
-            <p className="text-xs text-[var(--color-text-sub,#5B6B88)]">生产会话 · sessions API</p>
+            <p className="text-xs text-[var(--color-text-sub,#5B6B88)]">{t("agents.mobile.chat.sessionsCaption")}</p>
           </div>
         </div>
       </div>
@@ -395,12 +398,14 @@ export const AgentChatView: React.FC<AgentChatViewProps> = ({
         className="custom-scrollbar min-h-0 flex-1 overflow-y-auto px-4 py-4"
       >
         {bootstrapping ? (
-          <div className="py-8 text-center text-sm text-[var(--color-text-sub,#5B6B88)]">正在创建会话...</div>
+          <div className="py-8 text-center text-sm text-[var(--color-text-sub,#5B6B88)]">{t("agents.mobile.chat.creatingSession")}</div>
         ) : (
           <div className="mx-auto flex max-w-3xl flex-col gap-4">
             {hasOlderMessages ? (
               <div className="py-2 text-center text-xs text-[var(--color-text-sub,#5B6B88)]">
-                {loadingOlder ? "正在加载更早的消息..." : "向上滚动加载更早的消息"}
+                {loadingOlder
+                  ? t("agents.mobile.chat.loadingOlder")
+                  : t("agents.mobile.chat.scrollForOlder")}
               </div>
             ) : null}
             {visibleMessages.map((message) => {
@@ -435,7 +440,7 @@ export const AgentChatView: React.FC<AgentChatViewProps> = ({
               );
             })}
             {isTyping ? (
-              <div className="text-sm text-[var(--color-text-sub,#5B6B88)]">智能体正在回复...</div>
+              <div className="text-sm text-[var(--color-text-sub,#5B6B88)]">{t("agents.mobile.chat.agentTyping")}</div>
             ) : null}
             <div ref={messagesEndRef} />
           </div>
@@ -446,7 +451,7 @@ export const AgentChatView: React.FC<AgentChatViewProps> = ({
       <div className="shrink-0 bg-[var(--color-glass-bg,#FFFFFF)] px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         <MessageInput
           onSend={handleSend}
-          placeholder="输入消息，使用生产 sessions/messages API..."
+          placeholder={t("agents.mobile.chat.inputPlaceholder")}
           disabled={bootstrapping || !sessionId}
           isTyping={isTyping}
           resizable={false}

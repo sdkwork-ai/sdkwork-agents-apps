@@ -18,7 +18,7 @@ import { useAgentAdminCopy } from '../agentAdminCopy';
 const SECONDARY_BUTTON_CLASS =
   'rounded-md border border-zinc-700 bg-zinc-800/60 px-3 py-1.5 text-sm text-zinc-200 hover:bg-zinc-700/60 disabled:opacity-60';
 const FIELD_CLASS =
-  'w-full rounded-md border border-zinc-700 bg-zinc-800/60 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-60';
+  'w-full rounded-md border border-zinc-700 bg-zinc-800/60 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-60 dark:placeholder:text-[#B4B7BE]';
 
 export interface AgentPackageFieldProps {
   agentKind: AgentKind;
@@ -124,12 +124,12 @@ export function AgentPackageField({
 
   return (
     <fieldset className="grid gap-3 rounded-lg border border-zinc-700 bg-zinc-800/40 p-3">
-      <legend className="px-1 text-xs font-medium uppercase tracking-wide text-zinc-400">
+      <legend className="px-1 text-xs font-medium uppercase tracking-wide text-zinc-400 dark:text-[#8A8E96]">
         {copy.package.legend}
       </legend>
-      <p className="text-xs text-zinc-500">{copy.package.hint}</p>
+      <p className="text-xs text-zinc-500 dark:text-[#B4B7BE]">{copy.package.hint}</p>
       <label className="grid gap-1.5 text-sm">
-        <span className="text-xs font-medium text-zinc-400">{copy.package.kind}</span>
+        <span className="text-xs font-medium text-zinc-400 dark:text-[#8A8E96]">{copy.package.kind}</span>
         <select
           className={FIELD_CLASS}
           value={agentKind}
@@ -144,7 +144,7 @@ export function AgentPackageField({
       {isLocal ? (
         <>
           <label className="grid gap-1.5 text-sm">
-            <span className="text-xs font-medium text-zinc-400">{copy.package.engine}</span>
+            <span className="text-xs font-medium text-zinc-400 dark:text-[#8A8E96]">{copy.package.engine}</span>
             <select
               className={FIELD_CLASS}
               value={engineId}
@@ -169,12 +169,12 @@ export function AgentPackageField({
                 : ` · ${copy.package.notUploaded}`}
             </div>
             {distribution?.checksum ? (
-              <div className="mt-1 break-all font-mono text-[11px] text-zinc-500">
+              <div className="mt-1 break-all font-mono text-[11px] text-zinc-500 dark:text-[#B4B7BE]">
                 {copy.package.checksum(distribution.checksum)}
               </div>
             ) : null}
             {distribution?.driveUri ? (
-              <div className="mt-1 break-all font-mono text-[11px] text-zinc-500">
+              <div className="mt-1 break-all font-mono text-[11px] text-zinc-500 dark:text-[#B4B7BE]">
                 {distribution.driveUri}
               </div>
             ) : null}
@@ -200,7 +200,7 @@ export function AgentPackageField({
                 {uploading ? copy.package.uploading : copy.package.upload}
               </button>
               {file ? (
-                <span className="text-xs text-zinc-400">{file.name}</span>
+                <span className="text-xs text-zinc-400 dark:text-[#8A8E96]">{file.name}</span>
               ) : null}
             </div>
           </div>

@@ -621,7 +621,7 @@ export const ChatView = ({
         })
         .catch((error) => {
           console.error(`Chat file Drive upload failed for ${file.name}`, error);
-          window.alert(`${file.name} 上传失败，请重试`);
+          window.alert(t('uploadFailed', { name: file.name }));
         });
         });
   };

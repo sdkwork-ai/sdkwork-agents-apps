@@ -26,15 +26,18 @@ import {
   type AgentAvatarSubmission,
   type AgentBasicsDraft,
 } from './agentCreationModel';
+import { t } from './i18n';
 
-const AVATAR_UPLOAD_COPY = {
-  pickImage: '上传头像',
-  replaceImage: '更换头像',
-  removeImage: '移除',
-  retryUpload: '重试',
-  uploading: '上传中',
-  uploadFailed: '上传失败',
-} as const;
+function resolveAvatarUploadCopy() {
+  return {
+    pickImage: t('agents.authoring.basicInfo.avatar.pickImage'),
+    replaceImage: t('agents.authoring.basicInfo.avatar.replaceImage'),
+    removeImage: t('agents.authoring.basicInfo.avatar.removeImage'),
+    retryUpload: t('agents.authoring.basicInfo.avatar.retryUpload'),
+    uploading: t('agents.authoring.basicInfo.avatar.uploading'),
+    uploadFailed: t('agents.authoring.basicInfo.avatar.uploadFailed'),
+  };
+}
 
 export interface AgentBasicInfoDialogProps {
   open: boolean;
@@ -68,8 +71,8 @@ export function AgentBasicInfoDialog({
   initialAvatar = '',
   categories = AGENT_CATEGORY_TAXONOMY,
   localEngines = LOCAL_AGENT_ENGINES,
-  title = '创建智能体',
-  submitLabel = '下一步',
+  title = t('agents.authoring.basicInfo.defaultTitle'),
+  submitLabel = t('agents.authoring.basicInfo.submit'),
   submitting = false,
   errorMessage,
   onSubmit,
@@ -152,11 +155,11 @@ export function AgentBasicInfoDialog({
 
   const submit = async (): Promise<void> => {
     if (!name.trim()) {
-      setValidationError('请输入智能体名称');
+      setValidationError(t('agents.authoring.basicInfo.nameRequired'));
       return;
     }
     if (!effectiveCategoryId) {
-      setValidationError('请选择行业分类');
+      setValidationError(t('agents.authoring.basicInfo.categoryRequired'));
       return;
     }
     setValidationError('');
@@ -192,7 +195,7 @@ export function AgentBasicInfoDialog({
             onClick={onClose}
             type="button"
           >
-            取消
+            {t('agents.authoring.basicInfo.cancel')}
           </button>
           <button
             className="px-4 py-2 rounded bg-[#165DFF] hover:bg-[#4080FF] active:bg-[#0E42D2] text-white transition-colors text-sm disabled:opacity-50 disabled:cursor-not-allowed"
@@ -200,7 +203,7 @@ export function AgentBasicInfoDialog({
             onClick={() => void submit()}
             type="button"
           >
-            {submitting ? '处理中...' : submitLabel}
+            {submitting ? t('agents.authoring.basicInfo.submitting') : submitLabel}
           </button>
         </>
       }
@@ -209,7 +212,7 @@ export function AgentBasicInfoDialog({
         <div className="flex flex-col items-center justify-center">
           <DriveUploadImage
             controller={avatarController}
-            copy={AVATAR_UPLOAD_COPY}
+            copy={resolveAvatarUploadCopy()}
             onChange={(value) => {
               avatarTouchedRef.current = true;
               setAvatarValue(value);
@@ -223,34 +226,34 @@ export function AgentBasicInfoDialog({
 
         <div>
           <label className="block text-sm text-slate-500 dark:text-gray-400 mb-1.5" htmlFor="agent-basic-name">
-            智能体名称 <span className="text-red-500">*</span>
+            {t('agents.authoring.basicInfo.nameLabel')} <span className="text-red-500">*</span>
           </label>
           <input
-            className="w-full bg-slate-50 dark:bg-[#181818] rounded-lg py-2.5 px-3 text-sm text-slate-800 dark:text-gray-200 outline-none"
+            className="w-full bg-slate-50 dark:bg-[#151517] rounded-lg py-2.5 px-3 text-sm text-slate-800 dark:text-gray-200 outline-none"
             id="agent-basic-name"
             onChange={(event) => setName(event.target.value)}
-            placeholder="例如：合同审阅助手、数据周报分析师"
+            placeholder={t('agents.authoring.basicInfo.namePlaceholder')}
             value={name}
           />
         </div>
 
         <div>
-          <span className="block text-sm text-slate-500 dark:text-gray-400 mb-1.5">智能体类型</span>
+          <span className="block text-sm text-slate-500 dark:text-gray-400 mb-1.5">{t('agents.authoring.basicInfo.kindLabel')}</span>
           <div className="grid grid-cols-2 gap-3">
             <button
               className={`p-3 rounded-lg text-left transition-all flex items-start gap-3 border ${
                 !isLocal
                   ? 'bg-[#165DFF]/10 border-[#165DFF]/40'
-                  : 'bg-slate-50 dark:bg-[#181818] border-transparent'
+                  : 'bg-slate-50 dark:bg-[#151517] border-transparent'
               }`}
               onClick={() => setAgentKind('conversation')}
               type="button"
             >
               <Bot className={isLocal ? 'mt-0.5 text-slate-500' : 'mt-0.5 text-[#165DFF]'} size={18} />
               <span>
-                <span className="block text-sm font-medium text-slate-800 dark:text-gray-200">对话类智能体</span>
+                <span className="block text-sm font-medium text-slate-800 dark:text-gray-200">{t('agents.authoring.basicInfo.kind.conversation')}</span>
                 <span className="mt-0.5 block text-[11px] leading-tight text-slate-500 dark:text-gray-500">
-                  在托管运行时中对话，配置提示词、模型与知识库
+                  {t('agents.authoring.basicInfo.kind.conversationDesc')}
                 </span>
               </span>
             </button>
@@ -258,16 +261,16 @@ export function AgentBasicInfoDialog({
               className={`p-3 rounded-lg text-left transition-all flex items-start gap-3 border ${
                 isLocal
                   ? 'bg-[#00B42A]/10 border-[#00B42A]/40'
-                  : 'bg-slate-50 dark:bg-[#181818] border-transparent'
+                  : 'bg-slate-50 dark:bg-[#151517] border-transparent'
               }`}
               onClick={() => setAgentKind('local-execution')}
               type="button"
             >
               <Package className={isLocal ? 'mt-0.5 text-[#00B42A]' : 'mt-0.5 text-slate-500'} size={18} />
               <span>
-                <span className="block text-sm font-medium text-slate-800 dark:text-gray-200">本地执行智能体</span>
+                <span className="block text-sm font-medium text-slate-800 dark:text-gray-200">{t('agents.authoring.basicInfo.kind.local')}</span>
                 <span className="mt-0.5 block text-[11px] leading-tight text-slate-500 dark:text-gray-500">
-                  上传 zip 安装包，由本地 Harness 运行时驱动
+                  {t('agents.authoring.basicInfo.kind.localDesc')}
                 </span>
               </span>
             </button>
@@ -276,9 +279,9 @@ export function AgentBasicInfoDialog({
 
         {isLocal ? (
           <div>
-            <span className="block text-sm text-slate-500 dark:text-gray-400 mb-1.5">本地运行时引擎</span>
+            <span className="block text-sm text-slate-500 dark:text-gray-400 mb-1.5">{t('agents.authoring.basicInfo.engineLabel')}</span>
             <select
-              className="w-full bg-slate-50 dark:bg-[#181818] rounded-lg py-2.5 px-3 text-sm text-slate-800 dark:text-gray-200 outline-none"
+              className="w-full bg-slate-50 dark:bg-[#151517] rounded-lg py-2.5 px-3 text-sm text-slate-800 dark:text-gray-200 outline-none"
               onChange={(event) => setRuntimeEngine(event.target.value)}
               value={runtimeEngine}
             >
@@ -289,21 +292,21 @@ export function AgentBasicInfoDialog({
               ))}
             </select>
             <p className="mt-1.5 text-[11px] text-slate-500 dark:text-gray-500">
-              本地智能体统一使用 <code>harness.agent.runtime.v1</code> 运行协议，安装包在下一步上传。
+              {t('agents.authoring.basicInfo.runtimeHintPrefix')} <code>harness.agent.runtime.v1</code> {t('agents.authoring.basicInfo.runtimeHintSuffix')}
             </p>
           </div>
         ) : (
           <div>
             <label className="block text-sm text-slate-500 dark:text-gray-400 mb-1.5" htmlFor="agent-basic-category">
-              行业分类 <span className="text-red-500">*</span>
+              {t('agents.authoring.basicInfo.categoryLabel')} <span className="text-red-500">*</span>
             </label>
             <select
-              className="w-full bg-slate-50 dark:bg-[#181818] rounded-lg py-2.5 px-3 text-sm text-slate-800 dark:text-gray-200 outline-none"
+              className="w-full bg-slate-50 dark:bg-[#151517] rounded-lg py-2.5 px-3 text-sm text-slate-800 dark:text-gray-200 outline-none"
               id="agent-basic-category"
               onChange={(event) => setCategoryId(event.target.value)}
               value={categoryId}
             >
-              <option value="">请选择行业分类</option>
+              <option value="">{t('agents.authoring.basicInfo.categoryPlaceholder')}</option>
               {categories.map((parent) => (
                 <optgroup key={parent.code} label={parent.label}>
                   {parent.children.map((child) => (
@@ -315,20 +318,20 @@ export function AgentBasicInfoDialog({
               ))}
             </select>
             <p className="mt-1.5 text-[11px] text-slate-500 dark:text-gray-500">
-              分类来自平台的两级行业目录，智能体归入叶子分类，便于按行业检索与治理。
+              {t('agents.authoring.basicInfo.categoryHint')}
             </p>
           </div>
         )}
 
         <div>
           <label className="block text-sm text-slate-500 dark:text-gray-400 mb-1.5" htmlFor="agent-basic-description">
-            简介
+            {t('agents.authoring.basicInfo.descriptionLabel')}
           </label>
           <textarea
-            className="w-full bg-slate-50 dark:bg-[#181818] rounded-lg py-2.5 px-3 text-sm text-slate-800 dark:text-gray-200 outline-none h-20 resize-none custom-scrollbar"
+            className="w-full bg-slate-50 dark:bg-[#151517] rounded-lg py-2.5 px-3 text-sm text-slate-800 dark:text-gray-200 outline-none h-20 resize-none custom-scrollbar"
             id="agent-basic-description"
             onChange={(event) => setDescription(event.target.value)}
-            placeholder="一句话描述它能解决什么问题"
+            placeholder={t('agents.authoring.basicInfo.descriptionPlaceholder')}
             value={description}
           />
         </div>

@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { X, Star, MoreHorizontal, Info, ChevronUp, ChevronDown, Download, Play, Edit3, Image, Sparkles, Move, Compass, Crop, Wand2, Scissors, Video, HelpCircle } from 'lucide-react';
 import { cn } from '@sdkwork/agents-pc-commons';
 
+import { t } from '../i18n';
+
 export interface AssetItem {
   id: string;
   imageUrl: string;
@@ -71,7 +73,7 @@ export const AssetDetailModal: React.FC<AssetDetailModalProps> = ({
     || currentItem.imageUrl;
 
   return (
-    <div id="asset-detail-modal-root" className="fixed inset-0 z-50 flex bg-zinc-100 dark:bg-[#0a0a0c] animate-in fade-in duration-200">
+    <div id="asset-detail-modal-root" className="fixed inset-0 z-50 flex bg-zinc-100 dark:bg-[#151517] animate-in fade-in duration-200">
       {/* Top Close Button on the left side */}
       <button
         id="close-preview-btn"
@@ -105,7 +107,7 @@ export const AssetDetailModal: React.FC<AssetDetailModalProps> = ({
             {/* AI Generated tag overlay top-left */}
             <div className="absolute top-4 left-4 z-10 px-3 py-1.5 rounded-lg bg-zinc-900/60 backdrop-blur-md text-white/90 text-xs font-semibold tracking-wide flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-              AI 生成
+              {t('agents.assets.detail.badge.aiGenerated')}
             </div>
 
             {/* Main Visual Asset (supports Image / Video preview) */}
@@ -124,7 +126,7 @@ export const AssetDetailModal: React.FC<AssetDetailModalProps> = ({
               <iframe
                 src={currentDisplayUrl}
                 title={currentItem.prompt}
-                className="h-[80vh] w-[70vw] max-w-full rounded-2xl bg-white"
+                className="h-[80vh] w-[70vw] max-w-full rounded-2xl bg-white dark:bg-[#1B1B1E]"
               />
             ) : (
               <img
@@ -147,9 +149,9 @@ export const AssetDetailModal: React.FC<AssetDetailModalProps> = ({
                 "p-2.5 rounded-lg transition-all duration-200",
                 hasPrev
                 ? "bg-zinc-100 hover:bg-zinc-200 text-zinc-700 hover:text-zinc-900 dark:bg-zinc-900/80 dark:hover:bg-zinc-800 dark:text-zinc-300 dark:hover:text-white"
-                : "bg-zinc-950/40 text-zinc-600 cursor-not-allowed"
+                : "bg-zinc-950/40 text-zinc-600 cursor-not-allowed dark:text-[#B4B7BE]"
               )}
-              title="上一个"
+              title={t('agents.assets.detail.nav.prev')}
             >
               <ChevronUp size={20} />
             </button>
@@ -161,9 +163,9 @@ export const AssetDetailModal: React.FC<AssetDetailModalProps> = ({
                 "p-2.5 rounded-lg transition-all duration-200",
                 hasNext
                 ? "bg-zinc-100 hover:bg-zinc-200 text-zinc-700 hover:text-zinc-900 dark:bg-zinc-900/80 dark:hover:bg-zinc-800 dark:text-zinc-300 dark:hover:text-white"
-                : "bg-zinc-950/40 text-zinc-600 cursor-not-allowed"
+                : "bg-zinc-950/40 text-zinc-600 cursor-not-allowed dark:text-[#B4B7BE]"
               )}
-              title="下一个"
+              title={t('agents.assets.detail.nav.next')}
             >
               <ChevronDown size={20} />
             </button>
@@ -171,15 +173,15 @@ export const AssetDetailModal: React.FC<AssetDetailModalProps> = ({
           </div>
 
         {/* Right Side - Premium Details Sidebar */}
-        <div className="w-[380px] shrink-0 flex flex-col h-full bg-white dark:bg-[#121214] z-50 select-none">
+        <div className="w-[380px] shrink-0 flex flex-col h-full bg-white dark:bg-[#151517] z-50 select-none">
           {/* Scrollable controls panel */}
           <div className="flex-1 overflow-y-auto px-5 py-6 space-y-6 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-white/10 [&::-webkit-scrollbar-track]:bg-transparent">
 
             {/* Row 1: Primary Action & Tools */}
             <div className="flex items-center justify-between gap-2.5">
-              <button className="flex-1 h-10 px-4 bg-zinc-100 hover:bg-zinc-200 text-zinc-800 dark:bg-[#333333] dark:hover:bg-[#3a3a3a] dark:text-zinc-100 rounded-xl text-sm font-medium transition-all flex items-center justify-center gap-2">
+              <button className="flex-1 h-10 px-4 bg-zinc-100 hover:bg-zinc-200 text-zinc-800 dark:bg-[#26262A] dark:hover:bg-[#26262A] dark:text-zinc-100 rounded-xl text-sm font-medium transition-all flex items-center justify-center gap-2">
                 <Download size={15} />
-                下载
+                {t('agents.assets.detail.action.download')}
               </button>
 
               <button
@@ -188,13 +190,13 @@ export const AssetDetailModal: React.FC<AssetDetailModalProps> = ({
                   "w-10 h-10 rounded-xl flex items-center justify-center transition-all",
                   isFavorite
                   ? "bg-amber-500/10 text-amber-400"
-                  : "bg-zinc-100 text-zinc-500 hover:text-zinc-800 hover:bg-zinc-200 dark:bg-[#2f2f2f] dark:text-zinc-400 dark:hover:text-white dark:hover:bg-[#333333]"
+                  : "bg-zinc-100 text-zinc-500 hover:text-zinc-800 hover:bg-zinc-200 dark:bg-[#26262A] dark:text-zinc-400 dark:hover:text-white dark:hover:bg-[#26262A]"
                 )}
               >
                 <Star size={16} fill={isFavorite ? "currentColor" : "none"} />
               </button>
 
-                <button className="w-10 h-10 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-500 hover:text-zinc-800 dark:bg-[#2f2f2f] dark:hover:bg-[#333333] dark:text-zinc-400 dark:hover:text-white flex items-center justify-center transition-all">
+                <button className="w-10 h-10 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-500 hover:text-zinc-800 dark:bg-[#26262A] dark:hover:bg-[#26262A] dark:text-zinc-400 dark:hover:text-white flex items-center justify-center transition-all">
                 <MoreHorizontal size={16} />
               </button>
             </div>
@@ -226,7 +228,7 @@ export const AssetDetailModal: React.FC<AssetDetailModalProps> = ({
 
             {/* Row 3: Prompts Details Text */}
             <div className="space-y-2.5">
-              <h4 className="text-zinc-400 text-xs font-semibold tracking-wider">图片提示词</h4>
+              <h4 className="text-zinc-400 text-xs font-semibold tracking-wider dark:text-[#8A8E96]">{t('agents.assets.detail.prompt.title')}</h4>
                 <div className="p-3.5 bg-zinc-50 rounded-xl dark:bg-zinc-900/50">
                   <p className="text-zinc-700 dark:text-zinc-200 text-sm leading-relaxed break-words whitespace-pre-wrap select-text">
                   {currentItem.prompt}
@@ -235,15 +237,15 @@ export const AssetDetailModal: React.FC<AssetDetailModalProps> = ({
               </div>
 
             {/* Row 4: Tag indicators */}
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-zinc-500 font-medium bg-zinc-50 p-2.5 rounded-lg dark:bg-zinc-900/20">
-              <span className="text-zinc-400">图片 {currentItem.model}</span>
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-zinc-500 font-medium bg-zinc-50 p-2.5 rounded-lg dark:bg-zinc-900/20 dark:text-[#B4B7BE]">
+              <span className="text-zinc-400 dark:text-[#8A8E96]">{t('agents.assets.detail.meta.model', { model: currentItem.model })}</span>
               <span className="w-1 h-1 rounded-full bg-zinc-700"></span>
               <span>{currentItem.aspectRatio}</span>
               <span className="w-1 h-1 rounded-full bg-zinc-700"></span>
               <span>{currentItem.resolution}</span>
               <span className="w-1 h-1 rounded-full bg-zinc-700"></span>
               <button className="flex items-center gap-0.5 text-blue-400/90 hover:text-blue-400 transition-colors">
-                详细信息 <Info size={11} className="inline" />
+                {t('agents.assets.detail.meta.details')} <Info size={11} className="inline" />
               </button>
             </div>
 
@@ -252,23 +254,23 @@ export const AssetDetailModal: React.FC<AssetDetailModalProps> = ({
               <button className="w-full h-10 px-4 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800/80 dark:text-zinc-200 rounded-xl text-xs font-medium transition-all flex items-center justify-between">
                 <span className="flex items-center gap-2">
                   <Play size={14} className="text-blue-400" />
-                  生成视频
+                  {t('agents.assets.detail.action.generateVideo')}
                 </span>
-                  <span className="text-[10px] text-zinc-500 bg-black/[0.06] dark:bg-white/5 px-1.5 py-0.5 rounded">快速</span>
+                  <span className="text-[10px] text-zinc-500 bg-black/[0.06] dark:bg-white/5 px-1.5 py-0.5 rounded dark:text-[#B4B7BE]">{t('agents.assets.detail.action.quick')}</span>
               </button>
 
                 <button className="w-full h-10 px-4 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800/80 dark:text-zinc-200 rounded-xl text-xs font-medium transition-all flex items-center justify-between">
                 <span className="flex items-center gap-2">
                   <Edit3 size={14} className="text-indigo-400" />
-                  去画布编辑
+                  {t('agents.assets.detail.action.editInCanvas')}
                 </span>
-                <span className="text-[10px] text-zinc-400 font-bold">&gt;</span>
+                <span className="text-[10px] text-zinc-400 font-bold dark:text-[#8A8E96]">&gt;</span>
               </button>
 
                 <button className="w-full h-10 px-4 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800/80 dark:text-zinc-200 rounded-xl text-xs font-medium transition-all flex items-center justify-between">
                 <span className="flex items-center gap-2">
                   <Image size={14} className="text-amber-400" />
-                  用作参考图
+                  {t('agents.assets.detail.action.useAsReference')}
                 </span>
               </button>
             </div>
@@ -278,50 +280,50 @@ export const AssetDetailModal: React.FC<AssetDetailModalProps> = ({
               <div className="grid grid-cols-2 gap-1.5">
                 <button className="h-9 px-3 bg-zinc-100 hover:bg-zinc-200 text-zinc-600 dark:bg-zinc-900 dark:hover:bg-zinc-800/80 dark:text-zinc-300 rounded-xl text-xs transition-all flex items-center gap-2 text-left">
                   <Sparkles size={13} className="text-emerald-400 shrink-0" />
-                  <span className="truncate">智能超清</span>
+                  <span className="truncate">{t('agents.assets.detail.tool.upscaleSmart')}</span>
                 </button>
 
                   <button className="h-9 px-3 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800/80 dark:text-zinc-300 rounded-xl text-xs transition-all flex items-center justify-between text-left relative overflow-hidden">
                   <span className="flex items-center gap-2 truncate">
                     <Move size={13} className="text-blue-400 shrink-0" />
-                    <span className="truncate">多角度</span>
+                    <span className="truncate">{t('agents.assets.detail.tool.multiAngle')}</span>
                   </span>
                   <span className="text-[8px] bg-sky-500 text-white px-1 rounded-full scale-90 origin-right">New</span>
                 </button>
 
                   <button className="h-9 px-3 bg-zinc-100 hover:bg-zinc-200 text-zinc-600 dark:bg-zinc-900 dark:hover:bg-zinc-800/80 dark:text-zinc-300 rounded-xl text-xs transition-all flex items-center gap-2 text-left">
                   <Compass size={13} className="text-amber-400 shrink-0" />
-                  <span className="truncate">超清</span>
+                  <span className="truncate">{t('agents.assets.detail.tool.upscale')}</span>
                 </button>
 
                   <button className="h-9 px-3 bg-zinc-100 hover:bg-zinc-200 text-zinc-600 dark:bg-zinc-900 dark:hover:bg-zinc-800/80 dark:text-zinc-300 rounded-xl text-xs transition-all flex items-center gap-2 text-left">
                   <Wand2 size={13} className="text-purple-400 shrink-0" />
-                  <span className="truncate">智能改图</span>
+                  <span className="truncate">{t('agents.assets.detail.tool.smartEdit')}</span>
                 </button>
 
                   <button className="h-9 px-3 bg-zinc-100 hover:bg-zinc-200 text-zinc-600 dark:bg-zinc-900 dark:hover:bg-zinc-800/80 dark:text-zinc-300 rounded-xl text-xs transition-all flex items-center gap-2 text-left">
                   <Sparkles size={13} className="text-rose-400 shrink-0" />
-                  <span className="truncate">细节修复</span>
+                  <span className="truncate">{t('agents.assets.detail.tool.repair')}</span>
                 </button>
 
                   <button className="h-9 px-3 bg-zinc-100 hover:bg-zinc-200 text-zinc-600 dark:bg-zinc-900 dark:hover:bg-zinc-800/80 dark:text-zinc-300 rounded-xl text-xs transition-all flex items-center gap-2 text-left">
                   <Crop size={13} className="text-teal-400 shrink-0" />
-                  <span className="truncate">局部重绘</span>
+                  <span className="truncate">{t('agents.assets.detail.tool.inpaint')}</span>
                 </button>
 
                   <button className="h-9 px-3 bg-zinc-100 hover:bg-zinc-200 text-zinc-600 dark:bg-zinc-900 dark:hover:bg-zinc-800/80 dark:text-zinc-300 rounded-xl text-xs transition-all flex items-center gap-2 text-left">
                   <Move size={13} className="text-orange-400 shrink-0" />
-                  <span className="truncate">扩图</span>
+                  <span className="truncate">{t('agents.assets.detail.tool.expand')}</span>
                 </button>
 
                   <button className="h-9 px-3 bg-zinc-100 hover:bg-zinc-200 text-zinc-600 dark:bg-zinc-900 dark:hover:bg-zinc-800/80 dark:text-zinc-300 rounded-xl text-xs transition-all flex items-center gap-2 text-left">
                   <Scissors size={13} className="text-pink-400 shrink-0" />
-                  <span className="truncate">消除笔</span>
+                  <span className="truncate">{t('agents.assets.detail.tool.erase')}</span>
                 </button>
 
                   <button className="h-9 px-3 col-span-2 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800/80 dark:text-zinc-300 rounded-xl text-xs transition-all flex items-center gap-2">
                   <Video size={13} className="text-sky-400 shrink-0" />
-                  <span>对口型</span>
+                  <span>{t('agents.assets.detail.tool.lipsync')}</span>
                 </button>
               </div>
               </div>
@@ -329,18 +331,18 @@ export const AssetDetailModal: React.FC<AssetDetailModalProps> = ({
             {/* Row 7: System Workflow items */}
             <div className="space-y-1.5 pt-2">
               <button className="w-full h-10 px-4 bg-zinc-50 hover:bg-zinc-100 text-zinc-600 dark:bg-zinc-900/50 dark:hover:bg-zinc-800/80 dark:text-zinc-300 rounded-xl text-xs font-medium transition-all flex items-center justify-between">
-                <span>重新编辑</span>
-                <span className="text-[10px] text-zinc-500">&gt;</span>
+                <span>{t('agents.assets.detail.action.reEdit')}</span>
+                <span className="text-[10px] text-zinc-500 dark:text-[#B4B7BE]">&gt;</span>
               </button>
 
                 <button className="w-full h-10 px-4 bg-zinc-50 hover:bg-zinc-100 text-zinc-600 dark:bg-zinc-900/50 dark:hover:bg-zinc-800/80 dark:text-zinc-300 rounded-xl text-xs font-medium transition-all flex items-center justify-between">
-                <span>再次生成</span>
-                <span className="text-[10px] text-zinc-500">&gt;</span>
+                <span>{t('agents.assets.detail.action.regenerate')}</span>
+                <span className="text-[10px] text-zinc-500 dark:text-[#B4B7BE]">&gt;</span>
               </button>
 
                 <button className="w-full h-10 px-4 bg-zinc-50 hover:bg-zinc-100 text-zinc-600 dark:bg-zinc-900/50 dark:hover:bg-zinc-800/80 dark:text-zinc-300 rounded-xl text-xs font-medium transition-all flex items-center justify-between">
-                <span>在生成页面定位</span>
-                <span className="text-[10px] text-zinc-500">&gt;</span>
+                <span>{t('agents.assets.detail.action.locate')}</span>
+                <span className="text-[10px] text-zinc-500 dark:text-[#B4B7BE]">&gt;</span>
               </button>
             </div>
 

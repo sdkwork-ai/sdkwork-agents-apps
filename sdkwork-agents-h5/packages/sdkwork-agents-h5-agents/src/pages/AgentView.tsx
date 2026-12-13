@@ -14,6 +14,7 @@ import { cn } from '@sdkwork/agents-h5-commons';
 import { agentService } from '../services/AgentService';
 import type { AgentConfig } from '../services/AgentService';
 import { toast } from '../components/Toast';
+import { t } from '../copy/mobileAgentTexts';
 
 export interface Agent {
   id: string;
@@ -36,7 +37,8 @@ interface AgentViewProps {
 /** One catalog category plus the backend tokens it also covers. */
 interface AgentCategory {
   readonly id: string;
-  readonly name: string;
+  /** Copy key; the label is resolved in the active locale at render time. */
+  readonly labelKey: string;
   readonly aliases?: readonly string[];
 }
 
@@ -48,12 +50,12 @@ interface AgentCategory {
  * after the catalog token was renamed.
  */
 const AGENT_CATEGORIES: readonly AgentCategory[] = [
-  { id: 'all', name: '全部智能体' },
-  { id: 'tech', name: '技术开发', aliases: ['coding'] },
-  { id: 'writing', name: '文案创作', aliases: ['create'] },
-  { id: 'design', name: 'UI/UX 设计', aliases: ['drawing'] },
-  { id: 'office', name: '效率办公', aliases: ['work'] },
-  { id: 'device', name: '硬件管理' },
+  { id: 'all', labelKey: 'agents.mobile.catalog.category.all' },
+  { id: 'tech', labelKey: 'agents.mobile.catalog.category.tech', aliases: ['coding'] },
+  { id: 'writing', labelKey: 'agents.mobile.catalog.category.writing', aliases: ['create'] },
+  { id: 'design', labelKey: 'agents.mobile.catalog.category.design', aliases: ['drawing'] },
+  { id: 'office', labelKey: 'agents.mobile.catalog.category.office', aliases: ['work'] },
+  { id: 'device', labelKey: 'agents.mobile.catalog.category.device' },
 ];
 
 const PAGE_SIZE = 20;
@@ -103,7 +105,7 @@ export const AgentView: React.FC<AgentViewProps> = ({ onStartChat, onCreateAgent
       setMarketHasMore(result.pageInfo.hasMore);
       setMarketPage(page);
     } catch {
-      toast('加载智能体失败', 'error');
+      toast(t('agents.mobile.toast.loadFailed'), 'error');
     } finally {
       if (page === 1) {
         setLoading(false);
@@ -147,7 +149,7 @@ export const AgentView: React.FC<AgentViewProps> = ({ onStartChat, onCreateAgent
     desc: config.description,
     icon: getIcon(config.iconName),
     color: config.color || 'bg-[var(--color-primary,#165DFF)]',
-    author: config.author || '我',
+    author: config.author || t('agents.mobile.catalog.self'),
     users: config.users || '0',
     avatar: config.avatar,
     welcomeMessage: config.welcomeMessage,
@@ -176,7 +178,7 @@ export const AgentView: React.FC<AgentViewProps> = ({ onStartChat, onCreateAgent
       <div
         ref={tabStripRef}
         role="tablist"
-        aria-label="智能体分类"
+        aria-label={t('agents.mobile.catalog.categories')}
         className="shrink-0 overflow-x-auto px-4 pt-1"
         style={{ scrollbarWidth: 'none' }}
       >
@@ -198,7 +200,7 @@ export const AgentView: React.FC<AgentViewProps> = ({ onStartChat, onCreateAgent
                     : 'font-medium text-[var(--color-text-secondary,#5B6B88)]',
                 )}
               >
-                {category.name}
+                {t(category.labelKey)}
                 {active ? (
                   <span
                     aria-hidden
@@ -222,8 +224,8 @@ export const AgentView: React.FC<AgentViewProps> = ({ onStartChat, onCreateAgent
             />
             <input
               type="search"
-              aria-label="搜索智能体"
-              placeholder="搜索能力、名称或描述..."
+              aria-label={t('agents.mobile.market.search.placeholder')}
+              placeholder={t('agents.mobile.catalog.searchPlaceholder')}
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               className="h-10 w-full rounded-full bg-[var(--color-surface-color,#FFFFFF)] pl-10 pr-4 text-[14px] text-[var(--color-text-primary,#0A1B3D)] outline-none placeholder:text-[var(--color-text-tertiary,#8A97AD)]"
@@ -254,12 +256,14 @@ export const AgentView: React.FC<AgentViewProps> = ({ onStartChat, onCreateAgent
                 />
               </div>
               <h3 className="mb-1 text-[16px] font-semibold text-[var(--color-text-primary,#0A1B3D)]">
-                {searchQuery.trim() ? '没有找到相关智能体' : '暂无智能体'}
+                {searchQuery.trim()
+                  ? t('agents.mobile.market.search.empty')
+                  : t('agents.mobile.market.empty.title')}
               </h3>
               <p className="mb-6 max-w-[240px] text-[13px] leading-relaxed text-[var(--color-text-secondary,#5B6B88)]">
                 {searchQuery.trim()
-                  ? '换个关键词试试，或清空搜索查看全部智能体。'
-                  : '发现智能体生态，先从创建一个智能体开始。'}
+                  ? t('agents.mobile.catalog.emptySearchDesc')
+                  : t('agents.mobile.market.empty.desc')}
               </p>
               {onCreateAgent && !searchQuery.trim() ? (
                 <button
@@ -267,7 +271,7 @@ export const AgentView: React.FC<AgentViewProps> = ({ onStartChat, onCreateAgent
                   onClick={onCreateAgent}
                   className="h-10 rounded-full bg-[var(--color-primary,#165DFF)] px-7 text-[14px] font-medium text-white transition-transform active:scale-95"
                 >
-                  创建智能体
+                  {t('agents.mobile.market.create')}
                 </button>
               ) : null}
             </div>
@@ -300,7 +304,7 @@ export const AgentView: React.FC<AgentViewProps> = ({ onStartChat, onCreateAgent
                           {agent.name}
                         </h3>
                         <p className="mt-0.5 truncate text-[12px] text-[var(--color-text-secondary,#5B6B88)]">
-                          {agent.author} · {agent.users} 次使用
+                          {agent.author} · {t('agents.mobile.catalog.usageCount', { count: agent.users ?? '0' })}
                         </p>
                       </div>
                       <div className="flex h-7 w-7 shrink-0 items-center justify-center self-center rounded-full bg-[var(--color-primary-subtle,#E8F0FF)] text-[var(--color-primary,#165DFF)]">
@@ -324,7 +328,9 @@ export const AgentView: React.FC<AgentViewProps> = ({ onStartChat, onCreateAgent
                 disabled={loadingMoreMarket}
                 onClick={() => void loadMarketPage(marketPage + 1, true)}
               >
-                {loadingMoreMarket ? '加载中...' : '加载更多智能体'}
+                {loadingMoreMarket
+                  ? t('agents.mobile.loadingMore')
+                  : t('agents.mobile.catalog.loadMore')}
               </button>
             </div>
           ) : null}

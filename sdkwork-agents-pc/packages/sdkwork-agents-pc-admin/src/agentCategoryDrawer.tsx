@@ -377,7 +377,7 @@ export function AgentCategoryDrawer({
       <div
         aria-labelledby="agent-category-drawer-title"
         aria-modal="true"
-        className="absolute inset-y-0 right-0 flex w-full max-w-xl flex-col border-l border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-[#17191f]"
+        className="absolute inset-y-0 right-0 flex w-full max-w-xl flex-col border-l border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-[#151517]"
         ref={panelRef}
         role="dialog"
       >
@@ -858,9 +858,9 @@ function Field({
 
 function inputClassName(hasError: boolean, extra = ''): string {
   return [
-    'w-full rounded-md border bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition-colors',
+    'w-full rounded-md border bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition-colors dark:bg-[#1B1B1E] dark:text-[#F2F3F5]',
     'placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20',
-    'disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500',
+    'disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 dark:disabled:bg-[#202024] dark:disabled:text-[#B4B7BE]',
     'dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-600 dark:disabled:bg-zinc-800/60 dark:disabled:text-zinc-500',
     hasError
       ? 'border-red-400 focus:border-red-500 focus:ring-red-500/20 dark:border-red-500/60'

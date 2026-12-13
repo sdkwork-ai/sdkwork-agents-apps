@@ -12,6 +12,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { CircleStop, Mic, Upload } from 'lucide-react';
 import { ModalWrapper, cn, toast } from '@sdkwork/agents-pc-commons';
 
+import { formatAssetsNumber, t } from '../../i18n';
 import {
   speakerConsentStatement,
   speakerLibraryService,
@@ -135,7 +136,7 @@ export const CloneVoiceDialog: React.FC<CloneVoiceDialogProps> = ({
         if (elapsedRef.current >= MAX_SAMPLE_SECONDS) stopRecording();
       }, 1000);
     } catch {
-      setError('无法访问麦克风，请检查浏览器权限，或改用本地文件上传');
+      setError(t('agents.assets.voice.error.micDenied'));
     }
   };
 
@@ -151,11 +152,11 @@ export const CloneVoiceDialog: React.FC<CloneVoiceDialogProps> = ({
     if (!file) return;
     setError(null);
     if (!file.type.startsWith('audio/')) {
-      setError('请选择音频文件（MP3 / WAV / M4A / WebM）');
+      setError(t('agents.assets.voice.error.audioType'));
       return;
     }
     if (file.size > MAX_SAMPLE_BYTES) {
-      setError('音频文件超过 16 MiB，请先裁剪到 30 秒以内的清晰人声');
+      setError(t('agents.assets.voice.error.fileTooLarge'));
       return;
     }
     const duration = await readAudioDurationSeconds(file);
@@ -167,19 +168,23 @@ export const CloneVoiceDialog: React.FC<CloneVoiceDialogProps> = ({
     const trimmedName = name.trim();
     const trimmedSigner = signerName.trim();
     if (trimmedName === '') {
-      setError('请填写发音人名称');
+      setError(t('agents.assets.voice.error.nameRequired'));
       return;
     }
     if (audioFile === null) {
-      setError(mode === 'recording' ? '请先录制参考音频' : '请先选择本地音频文件');
+      setError(mode === 'recording'
+        ? t('agents.assets.voice.error.sampleRequiredRecording')
+        : t('agents.assets.voice.error.sampleRequiredUpload'));
       return;
     }
     if (durationSeconds !== undefined && durationSeconds < MIN_SAMPLE_SECONDS) {
-      setError(`参考音频至少 ${MIN_SAMPLE_SECONDS} 秒，请重新录制或选择更长的文件`);
+      setError(t('agents.assets.voice.error.sampleTooShort', {
+        seconds: formatAssetsNumber(MIN_SAMPLE_SECONDS),
+      }));
       return;
     }
     if (!consentAccepted || trimmedSigner === '') {
-      setError('需要填写授权人姓名并勾选声音授权确认');
+      setError(t('agents.assets.voice.error.consentRequired'));
       return;
     }
     setSubmitting(true);
@@ -198,11 +203,13 @@ export const CloneVoiceDialog: React.FC<CloneVoiceDialogProps> = ({
           acceptedAt: new Date().toISOString(),
         },
       });
-      toast('声音克隆已提交，训练完成后即可使用', 'success');
+      toast(t('agents.assets.voice.toast.submitted'), 'success');
       onCloned(result);
       onClose();
     } catch (submitError) {
-      const message = submitError instanceof Error ? submitError.message : '声音克隆提交失败';
+      const message = submitError instanceof Error
+        ? submitError.message
+        : t('agents.assets.voice.error.submitFailed');
       setError(message);
       toast(message, 'error');
     } finally {
@@ -214,7 +221,7 @@ export const CloneVoiceDialog: React.FC<CloneVoiceDialogProps> = ({
     <ModalWrapper
       isOpen={isOpen}
       onClose={onClose}
-      title="克隆声音"
+      title={t('agents.assets.voice.dialog.title')}
       width="w-[680px]"
       footer={(
         <div className="flex items-center justify-end gap-2">
@@ -223,7 +230,7 @@ export const CloneVoiceDialog: React.FC<CloneVoiceDialogProps> = ({
             onClick={onClose}
             className="rounded-ag-md px-3 py-1.5 text-xs font-medium text-[var(--ag-color-text-secondary,#5B6B88)] hover:bg-[var(--ag-color-surface-muted,#EAF1FB)]"
           >
-            取消
+            {t('agents.assets.voice.dialog.cancel')}
           </button>
           <button
             type="button"
@@ -231,7 +238,9 @@ export const CloneVoiceDialog: React.FC<CloneVoiceDialogProps> = ({
             onClick={() => void handleSubmit()}
             className="rounded-ag-md bg-[var(--ag-color-primary,#165DFF)] px-3 py-1.5 text-xs font-medium text-white hover:bg-[var(--ag-color-primary-hover,#4080FF)] disabled:opacity-60"
           >
-            {submitting ? '提交中…' : '开始克隆'}
+            {submitting
+              ? t('agents.assets.voice.dialog.submitting')
+              : t('agents.assets.voice.dialog.submit')}
           </button>
         </div>
       )}
@@ -256,7 +265,9 @@ export const CloneVoiceDialog: React.FC<CloneVoiceDialogProps> = ({
               )}
             >
               {candidate === 'recording' ? <Mic size={13} /> : <Upload size={13} />}
-              {candidate === 'recording' ? '现场录制' : '本地文件上传'}
+              {candidate === 'recording'
+                ? t('agents.assets.voice.mode.recording')
+                : t('agents.assets.voice.mode.upload')}
             </button>
           ))}
         </div>
@@ -269,20 +280,20 @@ export const CloneVoiceDialog: React.FC<CloneVoiceDialogProps> = ({
 
         <div className="grid grid-cols-2 gap-3">
           <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-[var(--ag-color-text-secondary,#5B6B88)]">发音人名称</span>
+            <span className="text-xs font-medium text-[var(--ag-color-text-secondary,#5B6B88)]">{t('agents.assets.voice.name')}</span>
             <input
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="例如：旁白 · 沉稳男声"
+              placeholder={t('agents.assets.voice.namePlaceholder')}
               className="rounded-ag-md bg-[var(--ag-color-surface-muted,#EAF1FB)] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[var(--ag-color-primary,#165DFF)]/30"
             />
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-[var(--ag-color-text-secondary,#5B6B88)]">用途说明</span>
+            <span className="text-xs font-medium text-[var(--ag-color-text-secondary,#5B6B88)]">{t('agents.assets.voice.description')}</span>
             <input
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              placeholder="例如：纪录片旁白"
+              placeholder={t('agents.assets.voice.descriptionPlaceholder')}
               className="rounded-ag-md bg-[var(--ag-color-surface-muted,#EAF1FB)] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[var(--ag-color-primary,#165DFF)]/30"
             />
           </label>
@@ -290,7 +301,10 @@ export const CloneVoiceDialog: React.FC<CloneVoiceDialogProps> = ({
 
         <section className="flex flex-col gap-2 rounded-ag-md bg-[var(--ag-color-surface-muted,#EAF1FB)] p-3">
           <p className="text-xs font-medium text-[var(--ag-color-text-secondary,#5B6B88)]">
-            参考音频（{MIN_SAMPLE_SECONDS}–{MAX_SAMPLE_SECONDS} 秒清晰人声，无背景音乐）
+            {t('agents.assets.voice.sample.title', {
+              min: formatAssetsNumber(MIN_SAMPLE_SECONDS),
+              max: formatAssetsNumber(MAX_SAMPLE_SECONDS),
+            })}
           </p>
           {mode === 'recording' ? (
             <div className="flex items-center gap-3">
@@ -305,16 +319,18 @@ export const CloneVoiceDialog: React.FC<CloneVoiceDialogProps> = ({
                 )}
               >
                 {recording ? <CircleStop size={14} /> : <Mic size={14} />}
-                {recording ? '停止录制' : '开始录制'}
+                {recording
+                  ? t('agents.assets.voice.sample.stop')
+                  : t('agents.assets.voice.sample.start')}
               </button>
               <span className="font-mono text-sm text-[var(--ag-color-text-primary,#0A1B3D)]">
                 {String(Math.floor(elapsed / 60)).padStart(2, '0')}:{String(elapsed % 60).padStart(2, '0')}
               </span>
               {audioFile !== null ? (
-                <span className="text-xs text-[var(--ag-color-success,#00B42A)]">已录制，可提交</span>
+                <span className="text-xs text-[var(--ag-color-success,#00B42A)]">{t('agents.assets.voice.sample.ready')}</span>
               ) : (
                 <span className="text-xs text-[var(--ag-color-text-tertiary,#8A97AD)]">
-                  点击开始，朗读一段自然语句
+                  {t('agents.assets.voice.sample.hint')}
                 </span>
               )}
             </div>
@@ -322,29 +338,31 @@ export const CloneVoiceDialog: React.FC<CloneVoiceDialogProps> = ({
             <div className="flex items-center gap-3">
               <label className="flex cursor-pointer items-center gap-1.5 rounded-ag-md bg-[var(--ag-color-primary,#165DFF)] px-3 py-2 text-xs font-medium text-white hover:bg-[var(--ag-color-primary-hover,#4080FF)]">
                 <Upload size={14} />
-                选择音频文件
+                {t('agents.assets.voice.sample.pickFile')}
                 <input type="file" accept="audio/*" hidden onChange={(event) => void handlePickFile(event)} />
               </label>
               <span className="truncate text-xs text-[var(--ag-color-text-secondary,#5B6B88)]">
                 {audioFile === null
-                  ? '支持 MP3 / WAV / M4A / WebM，≤ 16 MiB'
-                  : `${audioFile.name}${durationSeconds === undefined ? '' : ` · ${durationSeconds.toFixed(1)}s`}`}
+                  ? t('agents.assets.voice.sample.fileHint')
+                  : `${audioFile.name}${durationSeconds === undefined
+                    ? ''
+                    : ` · ${formatAssetsNumber(durationSeconds, { maximumFractionDigits: 1 })}s`}`}
               </span>
             </div>
           )}
         </section>
 
         <section className="flex flex-col gap-2 rounded-ag-md border border-[var(--ag-color-surface-strong,#DCE8F9)] p-3">
-          <p className="text-xs font-medium text-[var(--ag-color-text-primary,#0A1B3D)]">声音授权确认</p>
+          <p className="text-xs font-medium text-[var(--ag-color-text-primary,#0A1B3D)]">{t('agents.assets.voice.consent.title')}</p>
           <p className="text-[11px] leading-relaxed text-[var(--ag-color-text-secondary,#5B6B88)]">
             {speakerConsentStatement()}
           </p>
           <label className="flex flex-col gap-1.5">
-            <span className="text-xs text-[var(--ag-color-text-secondary,#5B6B88)]">授权人姓名</span>
+            <span className="text-xs text-[var(--ag-color-text-secondary,#5B6B88)]">{t('agents.assets.voice.consent.signer')}</span>
             <input
               value={signerName}
               onChange={(event) => setSignerName(event.target.value)}
-              placeholder="与身份证件一致的姓名"
+              placeholder={t('agents.assets.voice.consent.signerPlaceholder')}
               className="rounded-ag-md bg-[var(--ag-color-surface-muted,#EAF1FB)] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[var(--ag-color-primary,#165DFF)]/30"
             />
           </label>
@@ -355,7 +373,7 @@ export const CloneVoiceDialog: React.FC<CloneVoiceDialogProps> = ({
               onChange={(event) => setConsentAccepted(event.target.checked)}
               className="mt-0.5"
             />
-            <span>我确认上述授权声明，并知悉克隆声音仅可用于合法用途。</span>
+            <span>{t('agents.assets.voice.consent.accept')}</span>
           </label>
         </section>
       </div>

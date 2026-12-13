@@ -90,5 +90,11 @@
   "expires": "有效期至",
   "usageEmptyTitle": "用量统计即将上线",
   "usageEmptyDescription": "Token、消息与图片额度由平台计费服务提供，接入会员服务后将在此展示真实用量。",
-  "appearanceManagedInSettings": "主题、语言与账户设置统一在设置中心管理"
+  "appearanceManagedInSettings": "主题、语言与账户设置统一在设置中心管理",
+  "centerTitle": "设置",
+  "centerDescription": "管理账户、偏好与应用行为。",
+  "centerClose": "关闭",
+  "sessionTitle": "会话",
+  "sessionDescription": "当前设备上的登录会话",
+  "sessionSignOut": "退出登录"
 }

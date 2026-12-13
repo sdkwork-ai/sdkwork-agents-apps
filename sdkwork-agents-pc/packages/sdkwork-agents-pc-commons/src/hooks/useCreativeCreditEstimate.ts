@@ -11,6 +11,7 @@ import {
   resolveCreativeDispatch,
   wireAspectRatio,
 } from '../creative-model-catalog';
+import { translateAgentsPcCreativeText } from '../i18n/registry';
 import type { CreativeInputSettings } from './useCreativeInputBox';
 
 export interface CreativeCreditEstimateInput {
@@ -50,14 +51,19 @@ function formatPointsLabel(pointsTotal: string): string {
   return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
 }
 
-const METER_UNIT_LABELS: Record<string, string> = {
-  second: '秒',
-  minute: '分钟',
-  character: '字符',
-  item: '个',
-  megapixel: '百万像素',
-  pixel: '像素',
+const METER_UNIT_KEYS: Record<string, string> = {
+  second: 'agents.creative.estimate.unit.second',
+  minute: 'agents.creative.estimate.unit.minute',
+  character: 'agents.creative.estimate.unit.character',
+  item: 'agents.creative.estimate.unit.item',
+  megapixel: 'agents.creative.estimate.unit.megapixel',
+  pixel: 'agents.creative.estimate.unit.pixel',
 };
+
+function meterUnitLabel(unit: string): string {
+  const key = METER_UNIT_KEYS[unit];
+  return key ? translateAgentsPcCreativeText(key) : unit;
+}
 
 /**
  * Real-time credit estimate for the creative composer.
@@ -154,7 +160,9 @@ export function useCreativeCreditEstimate(
             setState({
               status: 'unavailable',
               pointsLabel: '—',
-              detail: estimate.unpricedReason ?? '该命令暂无可用的积分报价',
+              detail:
+                estimate.unpricedReason ??
+                translateAgentsPcCreativeText('agents.creative.estimate.unpriced'),
               estimate,
             });
             return;
@@ -162,15 +170,25 @@ export function useCreativeCreditEstimate(
           const singleUnit = estimate.lines.some((line) => line.quantityBasis === 'single_unit');
           const breakdown = estimate.lines
             .map((line) => {
-              const unitLabel = METER_UNIT_LABELS[line.quantityUnit] ?? line.quantityUnit;
+              const unitLabel = meterUnitLabel(line.quantityUnit);
               const tierSuffix = line.tierCode ? ` (${line.tierCode})` : '';
-              return `${line.meterCode} ×${line.quantity} ${unitLabel}${tierSuffix} = ${line.points} 积分`;
+              return translateAgentsPcCreativeText('agents.creative.estimate.line', {
+                meter: line.meterCode,
+                quantity: line.quantity,
+                unit: unitLabel,
+                tier: tierSuffix,
+                points: line.points,
+              });
             })
             .join('\n');
           setState({
             status: 'ready',
             pointsLabel: singleUnit ? `≥ ${formatPointsLabel(estimate.pointsTotal)}` : formatPointsLabel(estimate.pointsTotal),
-            detail: breakdown || `本次预计消耗 ${estimate.pointsTotal} 积分，实际以结算为准`,
+            detail:
+              breakdown ||
+              translateAgentsPcCreativeText('agents.creative.estimate.total', {
+                points: estimate.pointsTotal,
+              }),
             estimate,
           });
         })
@@ -180,7 +198,7 @@ export function useCreativeCreditEstimate(
           setState({
             status: 'unavailable',
             pointsLabel: '—',
-            detail: '积分估算服务暂不可用',
+            detail: translateAgentsPcCreativeText('agents.creative.estimate.unavailable'),
             estimate: null,
           });
         });

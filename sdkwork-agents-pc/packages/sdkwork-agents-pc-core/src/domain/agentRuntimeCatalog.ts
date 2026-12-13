@@ -14,6 +14,8 @@
  * agents without a provider-specific API field.
  */
 
+import { translateAgentsPcCoreText } from '../i18n';
+
 export type AgentKind = 'conversation' | 'local-execution';
 
 /** Agent manifest runtime descriptor (`manifest.runtime`). */
@@ -76,7 +78,9 @@ export const LOCAL_AGENT_ENGINES: readonly LocalAgentEngine[] = [
   {
     id: 'openclaw',
     label: 'OpenClaw',
-    description: '自主执行多步桌面任务的本地智能体。',
+    get description() {
+      return translateAgentsPcCoreText('agents.core.agentEngine.openclaw.description');
+    },
     implementationKind: 'process-adapter',
     archiveRef: 'archive.sdkwork.openclaw',
     entrypoint: 'openclaw/manifest.json',
@@ -84,7 +88,9 @@ export const LOCAL_AGENT_ENGINES: readonly LocalAgentEngine[] = [
   {
     id: 'workbuddy',
     label: 'WorkBuddy',
-    description: '操作本地文件、表格与桌面应用的工作助理。',
+    get description() {
+      return translateAgentsPcCoreText('agents.core.agentEngine.workbuddy.description');
+    },
     implementationKind: 'process-adapter',
     archiveRef: 'archive.sdkwork.workbuddy',
     entrypoint: 'workbuddy/manifest.json',
@@ -92,7 +98,9 @@ export const LOCAL_AGENT_ENGINES: readonly LocalAgentEngine[] = [
   {
     id: 'codex',
     label: 'Codex CLI',
-    description: '在本地仓库中读写代码并验证变更。',
+    get description() {
+      return translateAgentsPcCoreText('agents.core.agentEngine.codex.description');
+    },
     implementationKind: 'protocol-adapter',
     archiveRef: 'archive.sdkwork.codex-cli',
     entrypoint: 'codex/manifest.json',
@@ -100,7 +108,9 @@ export const LOCAL_AGENT_ENGINES: readonly LocalAgentEngine[] = [
   {
     id: 'claude-code',
     label: 'Claude Code',
-    description: '以本地 CLI 理解代码库并执行改动。',
+    get description() {
+      return translateAgentsPcCoreText('agents.core.agentEngine.claude-code.description');
+    },
     implementationKind: 'protocol-adapter',
     archiveRef: 'archive.sdkwork.claude-code',
     entrypoint: 'claude-code/manifest.json',
@@ -108,7 +118,9 @@ export const LOCAL_AGENT_ENGINES: readonly LocalAgentEngine[] = [
   {
     id: 'gemini-cli',
     label: 'Gemini CLI',
-    description: '在本地终端完成检索与多步骤任务。',
+    get description() {
+      return translateAgentsPcCoreText('agents.core.agentEngine.gemini-cli.description');
+    },
     implementationKind: 'protocol-adapter',
     archiveRef: 'archive.sdkwork.gemini-cli',
     entrypoint: 'gemini-cli/manifest.json',
@@ -116,7 +128,9 @@ export const LOCAL_AGENT_ENGINES: readonly LocalAgentEngine[] = [
   {
     id: 'opencode',
     label: 'OpenCode',
-    description: '连接本地模型与仓库的开源编码智能体。',
+    get description() {
+      return translateAgentsPcCoreText('agents.core.agentEngine.opencode.description');
+    },
     implementationKind: 'protocol-adapter',
     archiveRef: 'archive.sdkwork.opencode',
     entrypoint: 'opencode/manifest.json',
@@ -124,7 +138,9 @@ export const LOCAL_AGENT_ENGINES: readonly LocalAgentEngine[] = [
   {
     id: 'hermes',
     label: 'Hermes',
-    description: '面向长任务的本地自治智能体，支持断点续跑。',
+    get description() {
+      return translateAgentsPcCoreText('agents.core.agentEngine.hermes.description');
+    },
     implementationKind: 'process-adapter',
     archiveRef: 'archive.sdkwork.hermes-agent',
     entrypoint: 'hermes/manifest.json',

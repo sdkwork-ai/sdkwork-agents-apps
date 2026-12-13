@@ -146,7 +146,7 @@ await ChatService.streamChat({
         initial={{ opacity: 0, scale: 0.97, y: 15 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.97, y: 15 }}
-        className="bg-white dark:bg-[#1e1e1e] rounded-3xl w-full max-w-4xl h-[700px] overflow-hidden flex flex-col max-h-[92vh]"
+        className="bg-white dark:bg-[#1B1B1E] rounded-3xl w-full max-w-4xl h-[700px] overflow-hidden flex flex-col max-h-[92vh]"
       >
         {/* Header bar */}
         <div className="px-6 py-5 flex justify-between items-center bg-gray-50/50 dark:bg-zinc-900/45 shrink-0">
@@ -197,7 +197,7 @@ await ChatService.streamChat({
             </div>
 
           {/* Right workspace panels */}
-          <div className="flex-1 overflow-y-auto p-8 relative bg-white dark:bg-[#1d1d1d]">
+          <div className="flex-1 overflow-y-auto p-8 relative bg-white dark:bg-[#1B1B1E]">
 
             {activeTab === 'profile' && (
               <ProfileTab

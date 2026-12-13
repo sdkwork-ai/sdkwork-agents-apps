@@ -5,6 +5,7 @@
  * source of library data; these types are the presentation projection of one
  * `assetType` library plus the tab model that hosts the libraries.
  */
+import { t } from './i18n';
 
 /** Every tab the assets surface can render. */
 export type AssetsTabId =
@@ -42,7 +43,7 @@ export interface LibraryAsset {
 /** A tab descriptor: id plus the Chinese label rendered in the header. */
 export interface AssetsTabDescriptor {
   id: AssetsTabId;
-  label: string;
+  readonly label: string;
 }
 
 /**
@@ -50,13 +51,13 @@ export interface AssetsTabDescriptor {
  * the four libraries, then the pre-existing workbench tabs.
  */
 export const ASSETS_TABS: readonly AssetsTabDescriptor[] = [
-  { id: 'history', label: '生成历史' },
-  { id: 'voice', label: '我的发音人' },
-  { id: 'character', label: '我的角色' },
-  { id: 'prop', label: '道具' },
-  { id: 'scene', label: '场景' },
-  { id: 'subject', label: '主体' },
-  { id: 'canvas', label: '画布' },
+  { id: 'history', get label(): string { return t('agents.assets.tab.history'); } },
+  { id: 'voice', get label(): string { return t('agents.assets.tab.voice'); } },
+  { id: 'character', get label(): string { return t('agents.assets.tab.character'); } },
+  { id: 'prop', get label(): string { return t('agents.assets.tab.prop'); } },
+  { id: 'scene', get label(): string { return t('agents.assets.tab.scene'); } },
+  { id: 'subject', get label(): string { return t('agents.assets.tab.subject'); } },
+  { id: 'canvas', get label(): string { return t('agents.assets.tab.canvas'); } },
 ];
 
 /** Libraries that create and edit catalog entities rather than media. */

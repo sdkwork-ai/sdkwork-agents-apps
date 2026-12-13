@@ -8,6 +8,8 @@
 import React from 'react';
 import { Inbox, Loader2, TriangleAlert } from 'lucide-react';
 
+import { t } from '../../i18n';
+
 export interface LibraryEmptyStateProps {
   title: string;
   hint: string;
@@ -40,7 +42,9 @@ export const LibraryEmptyState: React.FC<LibraryEmptyStateProps> = ({
 );
 
 /** @returns a centered loading surface while a library page loads. */
-export const LibraryLoadingState: React.FC<{ label?: string }> = ({ label = '加载中…' }) => (
+export const LibraryLoadingState: React.FC<{ label?: string }> = ({
+  label = t('agents.assets.library.states.loading'),
+}) => (
   <div className="flex flex-1 items-center justify-center gap-2 py-16 text-sm text-[var(--ag-color-text-secondary,#5B6B88)]">
     <Loader2 size={16} className="animate-spin" />
     <span>{label}</span>
@@ -63,7 +67,7 @@ export const LibraryErrorState: React.FC<LibraryErrorStateProps> = ({ message, o
         onClick={onRetry}
         className="mt-1 text-xs font-medium underline underline-offset-2"
       >
-        重试
+        {t('agents.assets.library.states.retry')}
       </button>
     </div>
   </div>

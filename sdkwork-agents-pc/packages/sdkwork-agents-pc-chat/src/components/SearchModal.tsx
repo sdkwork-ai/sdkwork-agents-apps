@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, MessageCircle } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { ChatSession } from '@sdkwork/agents-pc-chat';
-import { cn } from '@sdkwork/agents-pc-commons';
+import { cn, getAgentsPcI18nLocale } from '@sdkwork/agents-pc-commons';
 
 interface SearchModalProps {
   isOpen: boolean;
@@ -11,8 +12,9 @@ interface SearchModalProps {
 }
 
 export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose, sessions, onSelectSession }) => {
+  const { t } = useTranslation('chat');
   const [query, setQuery] = useState('');
-  const [activeTab, setActiveTab] = useState('全部');
+  const [activeTab, setActiveTab] = useState('all');
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -28,9 +30,13 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose, sessi
     const date = new Date(timestamp);
     const now = new Date();
     if (date.toDateString() === now.toDateString()) {
-      return 'Today';
+      return t('searchModal.today');
     }
-    return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
+    return new Intl.DateTimeFormat(getAgentsPcI18nLocale(), {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    }).format(date);
   };
 
   const filteredSessions = query.trim() === ''
@@ -41,7 +47,13 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose, sessi
         return titleMatch || contentMatch;
       });
 
-  const TABS = ['全部', '聊天', '图片', '文档', '项目'];
+  const TABS = [
+    { id: 'all', label: t('searchModal.tabAll') },
+    { id: 'chat', label: t('searchModal.tabChats') },
+    { id: 'image', label: t('searchModal.tabImages') },
+    { id: 'doc', label: t('searchModal.tabDocs') },
+    { id: 'project', label: t('searchModal.tabProjects') },
+  ];
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center pt-[15vh] bg-black/60 backdrop-blur-sm animate-in fade-in duration-200" onClick={onClose}>
@@ -56,22 +68,27 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose, sessi
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="搜索..."
-            className="flex-1 bg-transparent text-white text-[17px] font-medium outline-none placeholder:text-zinc-400"
+            placeholder={t('searchModal.placeholder')}
+            className="flex-1 bg-transparent text-white text-[17px] font-medium outline-none placeholder:text-zinc-400 dark:placeholder:text-[#8A8E96]"
           />
           <div className="flex items-center ml-2 shrink-0 h-6">
             {query && (
               <>
                 <button
                   onClick={() => setQuery('')}
-                  className="text-[14px] text-zinc-400 hover:text-white transition-colors"
+                  className="text-[14px] text-zinc-400 hover:text-white transition-colors dark:text-[#8A8E96]"
                 >
-                  清除
+                  {t('searchModal.clear')}
                 </button>
                 <div className="w-[1px] h-4 bg-zinc-700 mx-3" />
               </>
             )}
-            <button onClick={onClose} className="text-zinc-400 hover:text-white transition-colors">
+            <button
+              aria-label={t('close')}
+              className="text-zinc-400 hover:text-white transition-colors dark:text-[#8A8E96]"
+              onClick={onClose}
+              title={t('close')}
+            >
               <X size={20} />
             </button>
           </div>
@@ -81,7 +98,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose, sessi
         <div className="flex-1 overflow-y-auto px-3 pb-3 custom-scrollbar flex flex-col">
           {query.trim() === '' ? (
             <div className="space-y-1">
-              <div className="text-[13px] text-zinc-400 px-3 py-3 font-medium">最近聊天</div>
+              <div className="text-[13px] text-zinc-400 px-3 py-3 font-medium dark:text-[#8A8E96]">{t('searchModal.recentChats')}</div>
               {sessions.slice(0, 10).map(session => (
                 <button
                   key={session.id}
@@ -91,7 +108,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose, sessi
                     onClose();
                   }}
                 >
-                  <MessageCircle size={18} className="text-zinc-400 shrink-0" />
+                  <MessageCircle size={18} className="text-zinc-400 shrink-0 dark:text-[#8A8E96]" />
                   <span className="text-[15px] truncate flex-1">{session.title}</span>
                 </button>
               ))}
@@ -102,16 +119,16 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose, sessi
               <div className="flex items-center gap-1 px-1 mb-2">
                 {TABS.map(tab => (
                   <button
-                    key={tab}
-                    onClick={() => setActiveTab(tab)}
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
                     className={cn(
                       "px-4 py-1.5 rounded-full text-[14px] font-medium transition-colors",
-                      activeTab === tab
+                      activeTab === tab.id
                         ? "bg-white/10 text-white"
-                        : "text-zinc-400 hover:text-zinc-300 hover:bg-white/5"
+                        : "text-zinc-400 hover:text-zinc-300 hover:bg-white/5 dark:text-[#8A8E96]"
                     )}
                   >
-                    {tab}
+                    {tab.label}
                   </button>
                 ))}
               </div>
@@ -138,24 +155,24 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose, sessi
                           onClose();
                         }}
                       >
-                        <MessageCircle size={20} className="text-zinc-400 shrink-0 mt-0.5" />
+                        <MessageCircle size={20} className="text-zinc-400 shrink-0 mt-0.5 dark:text-[#8A8E96]" />
                         <div className="flex-1 min-w-0 pr-4">
                           <div className="text-[16px] font-medium truncate mb-1">
                             {session.title}
                           </div>
-                          <div className="text-[14px] text-zinc-400 truncate">
+                          <div className="text-[14px] text-zinc-400 truncate dark:text-[#8A8E96]">
                             {snippet}
                           </div>
                           </div>
-                        <div className="text-[13px] text-zinc-400 shrink-0 mt-1 whitespace-nowrap">
+                        <div className="text-[13px] text-zinc-400 shrink-0 mt-1 whitespace-nowrap dark:text-[#8A8E96]">
                           {formatDate(session.updatedAt)}
                         </div>
                       </button>
                     );
                   })
                 ) : (
-                  <div className="py-12 text-center text-zinc-500 text-[14px]">
-                    没有找到匹配的内容
+                  <div className="py-12 text-center text-zinc-500 text-[14px] dark:text-[#B4B7BE]">
+                    {t('searchModal.noResults')}
                   </div>
                 )}
               </div>

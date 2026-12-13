@@ -4,9 +4,93 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SDKWork Agents</title>
+    <!--
+      Boot anti-flash (`THEME_DARKMODE_SPEC.md` section 3.3). The mode root is
+      painted before the first frame from the persisted preference, so a dark
+      user never sees the light canvas while the bundle boots. The platform
+      settings envelope is authoritative; the application cache key is the
+      fallback. The values and keys MUST stay identical to
+      `src/settings/agentsSettings.ts` and `src/theme/ThemeContext.tsx`.
+    -->
+    <script>
+      (function () {
+        try {
+          var THEME_CACHE_KEY = 'sdkwork-agents-theme';
+          var SETTINGS_KEY = 'sdkwork.settings.v1:sdkwork-agents:user:-:-:default';
+          var preference = null;
+          try {
+            var raw = window.localStorage.getItem(SETTINGS_KEY);
+            if (raw) {
+              var parsed = JSON.parse(raw);
+              var value = parsed && parsed.values ? parsed.values['appearance.theme'] : null;
+              if (value === 'light' || value === 'dark' || value === 'system') {
+                preference = value;
+              }
+            }
+          } catch (error) {
+            preference = null;
+          }
+          if (!preference) {
+            var cached = window.localStorage.getItem(THEME_CACHE_KEY);
+            preference = cached === 'light' || cached === 'dark' || cached === 'system' ? cached : 'system';
+          }
+          var resolved = preference;
+          if (resolved === 'system') {
+            resolved = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          }
+          var root = document.documentElement;
+          root.classList.remove('light', 'dark');
+          root.classList.add(resolved);
+          root.dataset.sdkColorMode = resolved;
+          root.dataset.agColorMode = resolved;
+          root.style.colorScheme = resolved;
+        } catch (error) {
+          // A blocked storage surface keeps the CSS light default.
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <!--
+      Project the persisted interface language before the bundle imports any
+      module. Package copy tables and lazy getters read `<html lang>` at import
+      and render time (`I18N_SPEC.md` section 7); without this first paint the
+      provider's effect would arrive after those modules already resolved their
+      language. Keys and fallbacks match `src/i18n/runtime.ts`.
+    -->
+    <script>
+      (function () {
+        try {
+          var SETTINGS_KEY = 'sdkwork.settings.v1:sdkwork-agents:user:-:-:default';
+          var locale = null;
+          try {
+            var raw = window.localStorage.getItem(SETTINGS_KEY);
+            var parsed = raw ? JSON.parse(raw) : null;
+            var stored = parsed && parsed.values ? parsed.values['language.locale'] : null;
+            if (stored === 'en-US' || stored === 'zh-CN') {
+              locale = stored;
+            }
+          } catch (error) {
+            locale = null;
+          }
+          if (!locale) {
+            var explicit = window.localStorage.getItem('user_explicit_lang');
+            if (explicit === 'en-US' || explicit === 'zh-CN') {
+              locale = explicit;
+            }
+          }
+          if (!locale) {
+            locale = (window.navigator.language || '').toLowerCase().indexOf('zh') === 0
+              ? 'zh-CN'
+              : 'en-US';
+          }
+          document.documentElement.lang = locale;
+        } catch (error) {
+          document.documentElement.lang = 'en-US';
+        }
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -4,6 +4,7 @@ import { cn } from '@sdkwork/agents-pc-commons';
 import { agentService } from '../services/AgentService';
 import type { AgentConfig } from '../services/AgentService';
 import { toast } from '../components/Toast';
+import { t } from '../i18n';
 
 export interface Agent {
   id: string;
@@ -37,12 +38,12 @@ export const AgentView: React.FC<AgentViewProps> = ({ onStartChat, onCreateAgent
   const [searchQuery, setSearchQuery] = useState('');
 
   const categories = [
-    { id: 'all', name: '全部智能体' },
-    { id: 'tech', name: '技术开发' },
-    { id: 'writing', name: '文案创作' },
-    { id: 'design', name: 'UI/UX 设计' },
-    { id: 'office', name: '效率办公' },
-    { id: 'device', name: '硬件管理' }
+    { id: 'all', name: t('agents.catalog.view.categories.all') },
+    { id: 'tech', name: t('agents.catalog.view.categories.tech') },
+    { id: 'writing', name: t('agents.catalog.view.categories.writing') },
+    { id: 'design', name: t('agents.catalog.view.categories.design') },
+    { id: 'office', name: t('agents.catalog.view.categories.office') },
+    { id: 'device', name: t('agents.catalog.view.categories.device') }
   ];
   const [selectedMarketCategory, setSelectedMarketCategory] = useState<string>('all');
 
@@ -62,7 +63,7 @@ export const AgentView: React.FC<AgentViewProps> = ({ onStartChat, onCreateAgent
       setMarketHasMore(result.pageInfo.hasMore);
       setMarketPage(page);
     } catch {
-      toast('加载智能体失败', 'error');
+      toast(t('agents.catalog.view.loadFailed'), 'error');
     } finally {
       if (page === 1) {
         setLoading(false);
@@ -84,7 +85,7 @@ export const AgentView: React.FC<AgentViewProps> = ({ onStartChat, onCreateAgent
       setMyHasMore(result.pageInfo.hasMore);
       setMyPage(page);
     } catch {
-      toast('加载智能体失败', 'error');
+      toast(t('agents.catalog.view.loadFailed'), 'error');
     } finally {
       if (page === 1) {
         setLoading(false);
@@ -128,7 +129,7 @@ export const AgentView: React.FC<AgentViewProps> = ({ onStartChat, onCreateAgent
     desc: config.description,
     icon: getIcon(config.iconName),
     color: config.color || 'bg-blue-500',
-    author: config.author || '我',
+    author: config.author || t('agents.catalog.view.me'),
     users: config.users || '0',
     avatar: config.avatar,
     welcomeMessage: config.welcomeMessage,
@@ -140,13 +141,13 @@ export const AgentView: React.FC<AgentViewProps> = ({ onStartChat, onCreateAgent
 
   const handleDeleteAgent = async (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
-    if (window.confirm('确定要删除这个智能体吗？')) {
+    if (window.confirm(t('agents.catalog.view.deleteConfirm'))) {
       try {
         await agentService.deleteAgent(id);
         setMyAgents(prev => prev.filter(a => a.id !== id));
-        toast('删除成功', 'success');
+        toast(t('agents.catalog.view.deleteSuccess'), 'success');
       } catch (error) {
-        toast('删除失败', 'error');
+        toast(t('agents.catalog.view.deleteFailed'), 'error');
       }
       }
   };
@@ -156,7 +157,7 @@ export const AgentView: React.FC<AgentViewProps> = ({ onStartChat, onCreateAgent
       {/* Left Category List */}
       <div className="flex w-[280px] shrink-0 flex-col bg-[#202020] min-h-0">
         <div className="flex-1 overflow-y-auto custom-scrollbar py-2">
-          <div className="px-4 py-2 text-xs text-gray-500 font-medium tracking-wide">发现</div>
+          <div className="px-4 py-2 text-xs text-gray-500 font-medium tracking-wide dark:text-[#B4B7BE]">{t('agents.catalog.view.discoverSection')}</div>
           <div
             onClick={() => setActiveCategory('market')}
             className={cn(
@@ -164,15 +165,15 @@ export const AgentView: React.FC<AgentViewProps> = ({ onStartChat, onCreateAgent
               activeCategory === 'market' && "bg-blue-600/10 text-blue-400"
             )}
           >
-            <div className={cn("w-[28px] h-[28px] flex items-center justify-center shrink-0 mr-3", activeCategory === 'market' ? 'text-blue-500' : 'text-gray-400')}>
+            <div className={cn("w-[28px] h-[28px] flex items-center justify-center shrink-0 mr-3", activeCategory === 'market' ? 'text-blue-500' : 'text-gray-400 dark:text-[#8A8E96]')}>
               <Compass size={18} />
             </div>
-            <span className={cn("text-[14px]", activeCategory === 'market' ? 'font-semibold text-blue-400' : 'text-gray-300 font-medium')}>发现智能体</span>
+            <span className={cn("text-[14px]", activeCategory === 'market' ? 'font-semibold text-blue-400' : 'text-gray-300 font-medium')}>{t('agents.catalog.view.discoverTitle')}</span>
           </div>
 
-          <div className="px-4 py-2 mt-6 text-xs text-gray-500 font-medium tracking-wide">我的智能体</div>
+          <div className="px-4 py-2 mt-6 text-xs text-gray-500 font-medium tracking-wide dark:text-[#B4B7BE]">{t('agents.catalog.view.mySection')}</div>
           {loading ? (
-            <div className="px-4 py-3 text-sm text-gray-500">加载中...</div>
+            <div className="px-4 py-3 text-sm text-gray-500 dark:text-[#B4B7BE]">{t('agents.catalog.view.loading')}</div>
           ) : myAgents.map(config => {
             const agent = mapToAgent(config);
             return (
@@ -189,16 +190,16 @@ export const AgentView: React.FC<AgentViewProps> = ({ onStartChat, onCreateAgent
                 </div>
                 <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                   <button
-                    className="p-1.5 text-gray-500 hover:text-blue-400 rounded transition-colors"
+                    className="p-1.5 text-gray-500 hover:text-blue-400 rounded transition-colors dark:text-[#B4B7BE]"
                     onClick={(e) => { e.stopPropagation(); onEditAgent && onEditAgent(agent.id); }}
-                    title="编辑"
+                    title={t('agents.catalog.view.edit')}
                   >
                     <Edit2 size={14} />
                   </button>
                   <button
-                    className="p-1.5 text-gray-500 hover:text-red-400 rounded transition-colors"
+                    className="p-1.5 text-gray-500 hover:text-red-400 rounded transition-colors dark:text-[#B4B7BE]"
                     onClick={(e) => handleDeleteAgent(e, agent.id)}
-                    title="删除"
+                    title={t('agents.catalog.view.delete')}
                   >
                     <Trash2 size={14} />
                   </button>
@@ -209,11 +210,11 @@ export const AgentView: React.FC<AgentViewProps> = ({ onStartChat, onCreateAgent
           {myHasMore && !loading && (
             <button
               type="button"
-              className="mx-4 my-2 rounded-lg px-3 py-2 text-xs text-gray-400 hover:text-white hover:bg-white/5"
+              className="mx-4 my-2 rounded-lg px-3 py-2 text-xs text-gray-400 hover:text-white hover:bg-white/5 dark:text-[#8A8E96]"
               disabled={loadingMoreMy}
               onClick={() => void loadMyPage(myPage + 1, true)}
             >
-              {loadingMoreMy ? '加载中...' : '加载更多'}
+              {loadingMoreMy ? t('agents.catalog.view.loading') : t('agents.catalog.view.loadMore')}
             </button>
           )}
         </div>
@@ -225,26 +226,26 @@ export const AgentView: React.FC<AgentViewProps> = ({ onStartChat, onCreateAgent
           <div className="flex flex-col gap-6 mb-8 shrink-0">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-2xl font-bold text-gray-100 mb-2">探索智能体生态体系</h2>
-                <p className="text-gray-500 text-sm">发掘领域专家与效率工具，全方位提升协作能力。</p>
+                <h2 className="text-2xl font-bold text-gray-100 mb-2">{t('agents.catalog.view.heroTitle')}</h2>
+                <p className="text-gray-500 text-sm dark:text-[#B4B7BE]">{t('agents.catalog.view.heroSubtitle')}</p>
               </div>
               <div className="flex items-center gap-4">
                 <div className="relative hidden md:block">
                   <input
                     type="text"
-                    placeholder="搜索能力、名称或描述..."
+                    placeholder={t('agents.catalog.view.searchPlaceholder')}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="w-72 bg-[#141414] rounded-xl pl-10 pr-4 py-2.5 text-sm text-gray-200 outline-none focus:bg-[#181818] transition-all"
                   />
-                  <Globe className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500" size={16} />
+                  <Globe className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 dark:text-[#B4B7BE]" size={16} />
                 </div>
                 <button
                   onClick={onCreateAgent}
                   className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl transition-colors text-sm font-semibold"
                 >
                   <Plus size={18} />
-                  创建新智能体
+                  {t('agents.catalog.view.createAgent')}
                 </button>
               </div>
               </div>
@@ -259,7 +260,7 @@ export const AgentView: React.FC<AgentViewProps> = ({ onStartChat, onCreateAgent
                     "px-4 py-1.5 rounded-full text-sm font-medium transition-colors whitespace-nowrap",
                     selectedMarketCategory === cat.id
                     ? "bg-blue-500/10 text-blue-400"
-                    : "bg-[#252528] text-gray-400 hover:bg-white/5 hover:text-gray-200"
+                    : "bg-[#252528] text-gray-400 hover:bg-white/5 hover:text-gray-200 dark:text-[#8A8E96]"
                   )}
                 >
                   {cat.name}
@@ -270,9 +271,9 @@ export const AgentView: React.FC<AgentViewProps> = ({ onStartChat, onCreateAgent
 
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6 pb-20">
             {loading ? (
-              <div className="text-gray-500 text-sm col-span-full py-20 text-center">正在加载智能体核心数据...</div>
+              <div className="text-gray-500 text-sm col-span-full py-20 text-center dark:text-[#B4B7BE]">{t('agents.catalog.view.loadingCore')}</div>
             ) : filteredMarketAgents.length === 0 ? (
-              <div className="text-gray-500 text-sm col-span-full py-20 text-center">未找到符合条件的智能体</div>
+              <div className="text-gray-500 text-sm col-span-full py-20 text-center dark:text-[#B4B7BE]">{t('agents.catalog.view.empty')}</div>
             ) : filteredMarketAgents.map(config => {
               const agent = mapToAgent(config);
               return (
@@ -288,15 +289,15 @@ export const AgentView: React.FC<AgentViewProps> = ({ onStartChat, onCreateAgent
                       {React.isValidElement(agent.icon) ? React.cloneElement(agent.icon as React.ReactElement<any>, { size: 28 }) : agent.icon}
                     </div>
                       <button className="px-4 py-1.5 rounded-lg bg-[#1e1e1e] hover:bg-blue-500 hover:text-white text-gray-300 text-xs font-semibold transition-all opacity-0 group-hover:opacity-100">
-                      唤醒对话
+                      {t('agents.catalog.view.wakeUp')}
                     </button>
                   </div>
                   <h3 className="text-lg font-bold text-gray-100 mb-2 group-hover:text-blue-400 transition-colors tracking-wide relative z-10">{agent.name}</h3>
-                  <p className="text-sm text-gray-400 line-clamp-3 mb-6 flex-1 leading-relaxed relative z-10">{agent.desc}</p>
+                  <p className="text-sm text-gray-400 line-clamp-3 mb-6 flex-1 leading-relaxed relative z-10 dark:text-[#8A8E96]">{agent.desc}</p>
 
-                    <div className="flex items-center justify-between text-xs text-gray-500 pt-4 mt-auto relative z-10">
+                    <div className="flex items-center justify-between text-xs text-gray-500 pt-4 mt-auto relative z-10 dark:text-[#B4B7BE]">
                     <span className="flex items-center gap-1.5 font-medium"><Bot size={14}/> {agent.author}</span>
-                      <span className="bg-[#181818] px-2.5 py-1 rounded-md text-gray-400 tracking-wider font-mono">{agent.users} USERS</span>
+                      <span className="bg-[#181818] px-2.5 py-1 rounded-md text-gray-400 tracking-wider font-mono dark:text-[#8A8E96]">{agent.users} USERS</span>
                   </div>
                   </div>
               );
@@ -310,7 +311,7 @@ export const AgentView: React.FC<AgentViewProps> = ({ onStartChat, onCreateAgent
                 disabled={loadingMoreMarket}
                 onClick={() => void loadMarketPage(marketPage + 1, true)}
               >
-                {loadingMoreMarket ? '加载中...' : '加载更多智能体'}
+                {loadingMoreMarket ? t('agents.catalog.view.loading') : t('agents.catalog.view.loadMoreMarket')}
               </button>
             </div>
           )}

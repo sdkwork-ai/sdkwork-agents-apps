@@ -1,0 +1,444 @@
+/**
+ * Agents implementation of the shared organization (team) subscription port.
+ *
+ * The shared `@sdkwork/membership-pc-subscription` catalog owns the team seat
+ * surface and every view model; a host only supplies the facts it alone can
+ * read (`SdkworkTeamSubscriptionPort`). This module is the Agents host adapter,
+ * the counterpart of the Cloud Router
+ * `cloudRouterTeamSubscriptionPort`:
+ *
+ * - membership owns the team subscription overview, the seat ledger, and the
+ *   team packages, read through the generated membership app SDK;
+ * - IAM owns the organization roster, the caller's own memberships, the
+ *   organization name, and the organization-scoped session switch, read through
+ *   the appbase app client the IAM runtime already composes;
+ * - the order service owns the checkout that pays for team seats, injected as
+ *   the shared membership checkout service.
+ *
+ * Keeping the adapter here (composition layer) means the membership feature
+ * package stays presentational, no feature package builds an SDK client, and
+ * there is no dependency edge back from the bootstrap into a feature package.
+ */
+
+import type { SdkworkAppbasePcAuthRuntimeComposition } from '@sdkwork/auth-runtime-pc-react';
+import type { SdkworkAppClient as GeneratedMembershipAppClient } from '@sdkwork/membership-app-sdk';
+import {
+  normalizeSdkworkTeamError,
+  parseOwnMemberships,
+  readSdkworkTeamPackageNumericId,
+  SdkworkTeamSubscriptionError,
+  type SdkworkTeamCheckoutInput,
+  type SdkworkTeamCheckoutPayment,
+  type SdkworkTeamOwnMembership,
+  type SdkworkTeamPackage,
+  type SdkworkTeamPackageGroup,
+  type SdkworkTeamRosterPage,
+  type SdkworkTeamRosterQuery,
+  type SdkworkTeamSeatAssignment,
+  type SdkworkTeamSeatAssignmentResult,
+  type SdkworkTeamSeatPolicyInput,
+  type SdkworkTeamSeatReconciliationResult,
+  type SdkworkTeamSubscriptionOverview,
+  type SdkworkTeamSubscriptionPort,
+} from '@sdkwork/membership-pc-subscription/catalog';
+import type {
+  SdkworkMembershipCheckoutPayment,
+  SdkworkMembershipCheckoutService,
+} from '@sdkwork/order-service';
+
+type AppbaseAppClient = SdkworkAppbasePcAuthRuntimeComposition['appbaseApp'];
+
+const TEAM_PACKAGE_PAGE_SIZE = 200;
+const TEAM_PACKAGE_MAX_PAGES = 5;
+/** IAM caps an organization roster page at 200 rows. */
+const TEAM_ROSTER_PAGE_SIZE = 200;
+const TEAM_SEAT_PAGE_SIZE = 100;
+const TEAM_SEAT_MAX_PAGES = 20;
+
+/** Everything the port needs from the composition layer. */
+export interface AgentsTeamSubscriptionPortDependencies {
+  /**
+   * Order-owned membership checkout, created once by the token-plan bootstrap.
+   *
+   * Absent in a host that did not bootstrap the order app service; the team
+   * surface then reports that checkout is unavailable instead of throwing a
+   * transport error.
+   */
+  checkoutService?: SdkworkMembershipCheckoutService;
+  /** Appbase app client (IAM directory + organization-scoped session switch). */
+  getAppbaseClient: () => AppbaseAppClient;
+  /** Generated membership app client (team subscription + seat endpoints). */
+  getMembershipClient: () => GeneratedMembershipAppClient;
+  /** Re-scopes the IAM session to one organization and republishes its tokens. */
+  switchOrganization: (organizationId: string) => Promise<void>;
+}
+
+function readTotalItems(pageInfo: { totalItems?: string } | undefined, fallback: number): number {
+  const parsed = Number.parseInt(pageInfo?.totalItems ?? '', 10);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+}
+
+function readOrganizationName(
+  record: Record<string, unknown>,
+  organizationId: string,
+): string | undefined {
+  const id = record.id ?? record.organizationId;
+  if (id !== organizationId) {
+    return undefined;
+  }
+  const name = [record.name, record.displayName]
+    .find((value): value is string => typeof value === 'string' && value.trim().length > 0);
+  return name?.trim();
+}
+
+function searchOrganizationName(
+  value: unknown,
+  organizationId: string,
+  depth: number,
+): string | undefined {
+  if (depth > 6 || value === null || typeof value !== 'object') {
+    return undefined;
+  }
+  if (Array.isArray(value)) {
+    for (const entry of value) {
+      const found = searchOrganizationName(entry, organizationId, depth + 1);
+      if (found) {
+        return found;
+      }
+    }
+    return undefined;
+  }
+  const record = value as Record<string, unknown>;
+  const direct = readOrganizationName(record, organizationId);
+  if (direct) {
+    return direct;
+  }
+  for (const entry of Object.values(record)) {
+    const found = searchOrganizationName(entry, organizationId, depth + 1);
+    if (found) {
+      return found;
+    }
+  }
+  return undefined;
+}
+
+/** Maps the order-owned checkout payment onto the shared team payment. */
+function toTeamCheckoutPayment(
+  payment: SdkworkMembershipCheckoutPayment,
+): SdkworkTeamCheckoutPayment {
+  return {
+    status: payment.status,
+    ...(payment.orderId ? { orderId: payment.orderId } : {}),
+    ...(payment.qrCode ? { qrCode: payment.qrCode } : {}),
+    ...(payment.cashierUrl ? { cashierUrl: payment.cashierUrl } : {}),
+    ...(payment.amountCny === undefined ? {} : { amountCny: payment.amountCny }),
+    ...(payment.expiresAt ? { expiresAt: payment.expiresAt } : {}),
+  };
+}
+
+/**
+ * Builds the Agents team subscription port.
+ *
+ * Every method normalizes its failure into a `SdkworkTeamSubscriptionError`, so
+ * the shared surface renders one localized message per backend reason instead
+ * of leaking a transport envelope.
+ */
+export function createAgentsTeamSubscriptionPort(
+  dependencies: AgentsTeamSubscriptionPortDependencies,
+): SdkworkTeamSubscriptionPort {
+  const { checkoutService, getAppbaseClient, getMembershipClient, switchOrganization } = dependencies;
+
+  function teamMemberships(): GeneratedMembershipAppClient['memberships'] {
+    return getMembershipClient().memberships;
+  }
+
+  function iamDirectory(): AppbaseAppClient['iam'] {
+    return getAppbaseClient().iam;
+  }
+
+  return {
+    async getOverview(): Promise<SdkworkTeamSubscriptionOverview> {
+      try {
+        return await teamMemberships().teamSubscription.retrieve();
+      } catch (error) {
+        throw normalizeSdkworkTeamError(error);
+      }
+    },
+
+    async listSeatAssignments(seatLimit: number): Promise<readonly SdkworkTeamSeatAssignment[]> {
+      try {
+        const memberships = teamMemberships();
+        const cap = Math.max(1, Math.trunc(seatLimit));
+        const collected: SdkworkTeamSeatAssignment[] = [];
+        for (let page = 1; page <= TEAM_SEAT_MAX_PAGES; page += 1) {
+          const result = await memberships.teamSeats.list({
+            page,
+            pageSize: TEAM_SEAT_PAGE_SIZE,
+          });
+          collected.push(...result.items);
+          if (result.pageInfo?.hasMore !== true || collected.length >= cap) {
+            break;
+          }
+        }
+        return collected.slice(0, cap);
+      } catch (error) {
+        throw normalizeSdkworkTeamError(error);
+      }
+    },
+
+    async listRosterPage(query: SdkworkTeamRosterQuery): Promise<SdkworkTeamRosterPage> {
+      try {
+        const result = await iamDirectory().organizations.members.list(query.organizationId, {
+          page: query.page,
+          pageSize: query.pageSize,
+          ...(query.q?.trim() ? { q: query.q.trim() } : {}),
+        });
+        return {
+          hasMore: result.pageInfo?.hasMore === true,
+          items: result.items,
+          page: result.pageInfo?.page ?? query.page,
+          pageSize: result.pageInfo?.pageSize ?? query.pageSize,
+          total: readTotalItems(result.pageInfo, result.items.length),
+        };
+      } catch (error) {
+        throw normalizeSdkworkTeamError(error);
+      }
+    },
+
+    async listOwnMemberships(): Promise<readonly SdkworkTeamOwnMembership[]> {
+      try {
+        const result = await iamDirectory().organizationMemberships.list({
+          pageSize: TEAM_ROSTER_PAGE_SIZE,
+        });
+        // The generated IAM item is a named interface; the shared membership
+        // parser accepts indexable records. Project each item into a plain record
+        // so the contract stays structural without a cast.
+        return parseOwnMemberships(result.items.map((membership) => ({ ...membership })));
+      } catch (error) {
+        throw normalizeSdkworkTeamError(error);
+      }
+    },
+
+    async listPackages(): Promise<readonly SdkworkTeamPackage[]> {
+      try {
+        const memberships = teamMemberships();
+        const packages: SdkworkTeamPackage[] = [];
+        for (let page = 1; page <= TEAM_PACKAGE_MAX_PAGES; page += 1) {
+          const result = await memberships.packages.list({
+            audience: 'team',
+            category: 'token',
+            page,
+            pageSize: TEAM_PACKAGE_PAGE_SIZE,
+          });
+          packages.push(...result.items);
+          if (!result.pageInfo.hasMore) {
+            break;
+          }
+        }
+        return packages;
+      } catch (error) {
+        throw normalizeSdkworkTeamError(error);
+      }
+    },
+
+    async listPackageGroups(): Promise<readonly SdkworkTeamPackageGroup[]> {
+      try {
+        const memberships = teamMemberships();
+        const groups: SdkworkTeamPackageGroup[] = [];
+        for (let page = 1; page <= TEAM_PACKAGE_MAX_PAGES; page += 1) {
+          const result = await memberships.packageGroups.list({
+            audience: 'team',
+            category: 'token',
+            page,
+            pageSize: TEAM_PACKAGE_PAGE_SIZE,
+          });
+          groups.push(...result.items);
+          if (!result.pageInfo.hasMore) {
+            break;
+          }
+        }
+        return groups;
+      } catch (error) {
+        throw normalizeSdkworkTeamError(error);
+      }
+    },
+
+    /**
+     * Displays the organization name when the caller may read it.
+     *
+     * Both IAM reads are permission-gated, so a failure is not fatal: the
+     * surface falls back to the organization id and never blocks the seat view.
+     */
+    async loadOrganizationName(organizationId: string): Promise<string | undefined> {
+      const directory = iamDirectory();
+      try {
+        const page = await directory.organizations.list({ pageSize: TEAM_ROSTER_PAGE_SIZE });
+        for (const item of page.items) {
+          const name = readOrganizationName(item, organizationId);
+          if (name) {
+            return name;
+          }
+        }
+      } catch {
+        // Fall through to the tree read; the surface has a display fallback.
+      }
+      try {
+        const tree = await directory.organizations.tree.retrieve();
+        return searchOrganizationName(tree, organizationId, 0);
+      } catch {
+        return undefined;
+      }
+    },
+
+    async assignSeat(userId: string): Promise<SdkworkTeamSeatAssignmentResult> {
+      try {
+        return await teamMemberships().teamSeats.create({ userId });
+      } catch (error) {
+        throw normalizeSdkworkTeamError(error);
+      }
+    },
+
+    async revokeSeat(userId: string): Promise<void> {
+      try {
+        await teamMemberships().teamSeats.delete(userId);
+      } catch (error) {
+        throw normalizeSdkworkTeamError(error);
+      }
+    },
+
+    async updateSeatPolicy(
+      input: SdkworkTeamSeatPolicyInput,
+    ): Promise<SdkworkTeamSubscriptionOverview> {
+      try {
+        return await teamMemberships().teamSeats.policy.update({
+          autoAssignSeat: input.autoAssignSeat,
+          seatPolicy: input.seatPolicy,
+        });
+      } catch (error) {
+        throw normalizeSdkworkTeamError(error);
+      }
+    },
+
+    /**
+     * Reconciles the seat ledger with the IAM-owned roster.
+     *
+     * IAM owns organization membership, so membership never decides on its own
+     * whether an assigned user left the organization: the endpoint asks the IAM
+     * directory port and revokes every assignment whose user is no longer an
+     * active member. `revokedCount` is 0 on a repeat call (idempotent).
+     */
+    async reconcileSeats(): Promise<SdkworkTeamSeatReconciliationResult> {
+      try {
+        return await teamMemberships().teamSeats.reconcile();
+      } catch (error) {
+        throw normalizeSdkworkTeamError(error);
+      }
+    },
+
+    /**
+     * Fills every free seat from the organization roster.
+     *
+     * The surface has no organization id to send on this call: the backend
+     * resolves the licensed organization from the authenticated
+     * organization-scoped principal, exactly like the other seat operations.
+     */
+    async allocateSeats(): Promise<readonly SdkworkTeamSeatAssignmentResult[]> {
+      try {
+        const result = await teamMemberships().teamSeats.allocate();
+        return result.items.map((item) => ({
+          userId: item.userId,
+          ...(item.membershipId ? { membershipId: item.membershipId } : {}),
+          seatNo: Number.parseInt(String(item.seatNo), 10) || 0,
+          ...(item.assignedAt ? { assignedAt: item.assignedAt } : {}),
+        }));
+      } catch (error) {
+        throw normalizeSdkworkTeamError(error);
+      }
+    },
+
+    /**
+     * Binds the caller's paid-but-unbound team subscription to an organization.
+     *
+     * A team subscription can be bought before any organization exists. The
+     * membership endpoint then answers the caller's unbound subscription and
+     * this call consumes it after IAM authorizes the caller's seat-management
+     * capability in the target organization.
+     */
+    async bindOrganization(organizationId: string): Promise<SdkworkTeamSubscriptionOverview> {
+      try {
+        return await teamMemberships().teamSubscription.bind({ organizationId });
+      } catch (error) {
+        throw normalizeSdkworkTeamError(error);
+      }
+    },
+
+    /**
+     * Starts the order-owned membership checkout for a team plan.
+     *
+     * `quantity` is the seat count of the requested action: the total seat count
+     * for a first `purchase`, or the number of ADDITIONAL seats for `add_seats`.
+     */
+    async startCheckout(input: SdkworkTeamCheckoutInput): Promise<SdkworkTeamCheckoutPayment> {
+      const checkout = checkoutService;
+      if (!checkout) {
+        throw new SdkworkTeamSubscriptionError(
+          'unknown',
+          'The membership checkout service is not available in this runtime.',
+        );
+      }
+      try {
+        const payment = await checkout.createCheckout({
+          action: input.action,
+          packageId: readSdkworkTeamPackageNumericId(input.packageId),
+          quantity: input.seats,
+          paymentMethod: 'WECHAT',
+          paymentProduct: 'mobile_cashier_h5',
+        });
+        return toTeamCheckoutPayment(payment);
+      } catch (error) {
+        throw normalizeSdkworkTeamError(error);
+      }
+    },
+
+    async getCheckoutStatus(orderId: string): Promise<SdkworkTeamCheckoutPayment> {
+      const checkout = checkoutService;
+      if (!checkout) {
+        throw new SdkworkTeamSubscriptionError(
+          'unknown',
+          'The membership checkout service is not available in this runtime.',
+        );
+      }
+      try {
+        const payment = await checkout.getCheckoutStatus(orderId);
+        return toTeamCheckoutPayment(payment);
+      } catch (error) {
+        throw normalizeSdkworkTeamError(error);
+      }
+    },
+
+    /**
+     * Switches the IAM session to another organization.
+     *
+     * Team endpoints resolve the organization from the authenticated principal,
+     * so the session must be organization-scoped before the overview and roster
+     * reads can succeed. A platform sign-in that cannot continue a challenge
+     * answers 400; the surface then asks the user for a fresh organization
+     * sign-in instead of silently dropping the session.
+     */
+    async switchOrganization(organizationId: string): Promise<void> {
+      try {
+        await switchOrganization(organizationId);
+      } catch (error) {
+        const normalized = normalizeSdkworkTeamError(error);
+        if (normalized.httpStatus === 400) {
+          throw new SdkworkTeamSubscriptionError(
+            'organization_sign_in_required',
+            normalized.message,
+            normalized.httpStatus,
+          );
+        }
+        throw normalized;
+      }
+    },
+  };
+}

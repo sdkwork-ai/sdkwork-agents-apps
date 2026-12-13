@@ -48,7 +48,7 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
           <button
             type="button"
             onClick={onBack}
-            className="p-1.5 mr-1 text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 rounded-md transition-colors hover:bg-gray-200/50 dark:hover:bg-[#2f2f2f]/50"
+            className="p-1.5 mr-1 text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 rounded-md transition-colors hover:bg-gray-200/50 dark:hover:bg-[#26262A]/50"
             title="Back"
             aria-label="Back"
           >
@@ -58,7 +58,7 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
         {!isSidebarOpen && !onBack ? (
           <button
             onClick={toggleSidebar}
-            className="p-1.5 mr-1 text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 rounded-md transition-colors hover:bg-gray-200/50 dark:hover:bg-[#2f2f2f]/50"
+            className="p-1.5 mr-1 text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 rounded-md transition-colors hover:bg-gray-200/50 dark:hover:bg-[#26262A]/50"
             title={t('openSidebar')}
           >
             <PanelLeftOpen size={18} />
@@ -85,7 +85,7 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
             />
             <button
               onClick={onManageCustomProvider}
-              className="p-1.5 text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 rounded-md transition-colors hover:bg-gray-200/50 dark:hover:bg-[#2f2f2f]/50"
+              className="p-1.5 text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 rounded-md transition-colors hover:bg-gray-200/50 dark:hover:bg-[#26262A]/50"
               title={t('customProvider')}
             >
               <Cable size={16} />
@@ -96,7 +96,7 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
       <div className="flex items-center gap-2 pointer-events-auto mt-2">
         <button
           onClick={onOpenSettings}
-          className="text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 transition-colors p-1.5 rounded-lg hover:bg-gray-200/50 dark:hover:bg-[#2f2f2f]/50"
+          className="text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 transition-colors p-1.5 rounded-lg hover:bg-gray-200/50 dark:hover:bg-[#26262A]/50"
           title={t('settings')}
         >
           <Settings size={18} />

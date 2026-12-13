@@ -792,7 +792,7 @@ function createMembershipPort(): MembershipPort {
           ? pointsHistoryResult.value.items.map((item) => ({
               id: String(item.id),
               changeType: item.changeType,
-              changeAmount: item.changeAmount,
+              changeAmount: item.changePoints,
               ...(item.createdAt ? { createdAt: item.createdAt } : {}),
               ...(item.remark ? { remark: item.remark } : {}),
             }))

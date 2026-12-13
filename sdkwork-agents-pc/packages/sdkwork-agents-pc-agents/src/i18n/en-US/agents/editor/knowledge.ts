@@ -1,0 +1,23 @@
+/** Knowledge base picker modal (en-US). */
+export const agentsPcEditorKnowledgeEnUs = {
+  "agents.editor.knowledge.title": "Link knowledge bases",
+  "agents.editor.knowledge.subtitle": "Choose the structured corpus to mount on the agent so its answers stay accurate and grounded.",
+  "agents.editor.knowledge.tab.all": "All spaces",
+  "agents.editor.knowledge.tab.personal": "Personal knowledge bases",
+  "agents.editor.knowledge.tab.team": "Team knowledge bases",
+  "agents.editor.knowledge.searchPlaceholder": "Search knowledge bases by name or description...",
+  "agents.editor.knowledge.totalPrefix": "Total ",
+  "agents.editor.knowledge.totalSuffix": " items",
+  "agents.editor.knowledge.loading": "Loading the knowledge base list...",
+  "agents.editor.knowledge.loadFailed": "The knowledge base list could not be loaded. Check the Knowledgebase SDK configuration.",
+  "agents.editor.knowledge.retry": "Retry",
+  "agents.editor.knowledge.empty": "No knowledge base matches these filters",
+  "agents.editor.knowledge.noDescription": "No description",
+  "agents.editor.knowledge.documentCountSuffix": " documents",
+  "agents.editor.knowledge.loadingMore": "Loading...",
+  "agents.editor.knowledge.loadMore": "Load more",
+  "agents.editor.knowledge.selectedPrefix": "Selected ",
+  "agents.editor.knowledge.selectedSuffix": " knowledge bases",
+  "agents.editor.knowledge.cancel": "Cancel",
+  "agents.editor.knowledge.confirm": "Mount",
+} as const;

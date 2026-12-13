@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { X, Search, Check, Database, FileText, Clock } from 'lucide-react';
 import { cn } from '@sdkwork/agents-h5-commons';
 import { knowledgeSelectionService, type KnowledgeBase } from '../services/KnowledgeSelectionService';
+import { getAgentH5Locale, t } from '../copy/mobileAgentTexts';
 
 export interface SelectKnowledgeModalProps {
   isOpen: boolean;
@@ -42,7 +43,9 @@ export const SelectKnowledgeModal: React.FC<SelectKnowledgeModalProps> = ({
     } catch (loadError) {
       console.error('Failed to load knowledge bases:', loadError);
       setError(
-        loadError instanceof Error ? loadError.message : '无法加载知识库列表，请检查 Knowledgebase SDK 配置',
+        loadError instanceof Error
+          ? loadError.message
+          : t('agents.mobile.select.knowledgeLoadingFailed'),
       );
       if (!append) {
         setKbs([]);
@@ -97,8 +100,8 @@ export const SelectKnowledgeModal: React.FC<SelectKnowledgeModalProps> = ({
             {/* Header */}
             <div className="flex items-center justify-between p-6 bg-[var(--color-surface-color,#FFFFFF)] shrink-0">
               <div>
-                <h2 className="text-xl font-bold text-[var(--color-text-primary,#0A1B3D)] mb-1">关联知识库</h2>
-                <p className="text-xs text-[var(--color-text-secondary,#5B6B88)]">选择要挂载到智能体的结构化语料，增强其生成质量和事实准确性。</p>
+                <h2 className="text-xl font-bold text-[var(--color-text-primary,#0A1B3D)] mb-1">{t('agents.mobile.select.knowledgeTitle')}</h2>
+                <p className="text-xs text-[var(--color-text-secondary,#5B6B88)]">{t('agents.mobile.select.knowledgeDesc')}</p>
               </div>
               <button
                 onClick={onClose}
@@ -113,9 +116,9 @@ export const SelectKnowledgeModal: React.FC<SelectKnowledgeModalProps> = ({
               <div className="w-[180px] bg-[var(--color-input-bg,#EAF1FB)] py-5 flex flex-col shrink-0">
                 <div className="px-4 space-y-1.5 flex-1">
                   {[
-                    { id: 'all', name: '全部空间' },
-                    { id: 'personal', name: '个人知识库' },
-                    { id: 'team', name: '团队知识库' },
+                    { id: 'all', labelKey: 'agents.mobile.select.allSpaces' },
+                    { id: 'personal', labelKey: 'agents.mobile.select.personalKnowledge' },
+                    { id: 'team', labelKey: 'agents.mobile.select.teamKnowledge' },
                   ].map(tab => (
                     <button
                       key={tab.id}
@@ -127,7 +130,7 @@ export const SelectKnowledgeModal: React.FC<SelectKnowledgeModalProps> = ({
                           : "text-[var(--color-text-secondary,#5B6B88)] hover:bg-[var(--color-surface-muted,#EAF1FB)] hover:text-[var(--color-text-primary,#0A1B3D)]"
                       )}
                     >
-                      {tab.name}
+                      {t(tab.labelKey)}
                     </button>
                   ))}
                 </div>
@@ -139,7 +142,7 @@ export const SelectKnowledgeModal: React.FC<SelectKnowledgeModalProps> = ({
                   <div className="relative w-72">
                     <input 
                       type="text" 
-                      placeholder="搜索知识库名称或描述..." 
+                      placeholder={t('agents.mobile.select.knowledgeSearch')} 
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       className="w-full bg-[var(--color-surface-color,#FFFFFF)] rounded-xl pl-10 pr-4 py-2.5 text-sm text-[var(--color-text-primary,#0A1B3D)] outline-none transition-colors"
@@ -147,14 +150,14 @@ export const SelectKnowledgeModal: React.FC<SelectKnowledgeModalProps> = ({
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-icon-default,#5B6B88)]" size={16} />
                   </div>
                   <div className="text-[13px] text-[var(--color-text-secondary,#5B6B88)] font-medium">
-                    共 {filteredKbs.length} 个项目
+                    {t('agents.mobile.select.knowledgeCount', { count: String(filteredKbs.length) })}
                   </div>
                 </div>
                 <div className="flex-1 overflow-y-auto custom-scrollbar p-6">
                   {loading ? (
                     <div className="text-[var(--color-text-secondary,#5B6B88)] text-sm text-center py-20 flex flex-col items-center justify-center gap-3">
                       <div className="ag-spinner ag-spinner-lg"></div>
-                      正在加载知识库列表...
+                      {t('agents.mobile.select.knowledgeLoading')}
                     </div>
                   ) : error ? (
                     <div className="text-[var(--color-text-secondary,#5B6B88)] text-sm text-center py-20 flex flex-col items-center justify-center gap-4">
@@ -164,13 +167,13 @@ export const SelectKnowledgeModal: React.FC<SelectKnowledgeModalProps> = ({
                         onClick={() => void loadKbs(undefined, false)}
                         className="px-4 py-2 rounded-lg bg-[var(--color-primary-subtle,#E8F0FF)] text-[var(--color-primary,#165DFF)] hover:bg-[var(--color-primary-hover,#4080FF)]/30 transition-colors"
                       >
-                        重试
+                        {t('agents.mobile.select.retry')}
                       </button>
                     </div>
                   ) : filteredKbs.length === 0 ? (
                     <div className="text-[var(--color-text-secondary,#5B6B88)] text-sm text-center py-32 flex flex-col items-center justify-center">
                       <Database size={32} className="mb-4 text-[var(--color-icon-default,#5B6B88)] opacity-50" />
-                      未找到符合条件的知识库
+                      {t('agents.mobile.select.knowledgeEmpty')}
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pb-20">
@@ -210,15 +213,15 @@ export const SelectKnowledgeModal: React.FC<SelectKnowledgeModalProps> = ({
                             </div>
                             
                             <p className="text-[13px] text-[var(--color-text-secondary,#5B6B88)] leading-relaxed mb-4 flex-1 line-clamp-2">
-                              {kb.description || '暂无描述'}
+                              {kb.description || t('agents.mobile.select.knowledgeNoDesc')}
                             </p>
                             
                             <div className="mt-auto pt-3 flex items-center justify-between text-xs text-[var(--color-text-secondary,#5B6B88)]">
                               <div className="flex items-center gap-1.5">
-                                <FileText size={14} /> {kb.count} 篇文档
+                                <FileText size={14} /> {t('agents.mobile.select.documents', { count: String(kb.count ?? 0) })}
                               </div>
                               <div className="flex items-center gap-1.5">
-                                <Clock size={14} /> {kb.updatedAt ? new Date(kb.updatedAt).toLocaleDateString() : '-'}
+                                <Clock size={14} /> {kb.updatedAt ? new Date(kb.updatedAt).toLocaleDateString(getAgentH5Locale() === 'en' ? 'en-US' : 'zh-CN') : '-'}
                               </div>
                             </div>
                           </div>
@@ -234,7 +237,7 @@ export const SelectKnowledgeModal: React.FC<SelectKnowledgeModalProps> = ({
                         onClick={() => void loadKbs(nextCursor, true)}
                         className="px-5 py-2.5 rounded-xl text-sm font-medium bg-[var(--color-surface-muted,#EAF1FB)] hover:bg-[var(--color-surface-strong,#DCE8F9)] text-[var(--color-text-primary,#0A1B3D)] transition-colors disabled:opacity-50"
                       >
-                        {loadingMore ? '加载中...' : '加载更多'}
+                        {loadingMore ? t('agents.mobile.select.loading') : t('agents.mobile.select.loadMore')}
                       </button>
                     </div>
                   )}
@@ -245,14 +248,14 @@ export const SelectKnowledgeModal: React.FC<SelectKnowledgeModalProps> = ({
             {/* Footer */}
             <div className="p-5 bg-[var(--color-surface-color,#FFFFFF)] flex items-center justify-between shrink-0">
               <div className="text-sm text-[var(--color-text-secondary,#5B6B88)]">
-                已选中 <span className="text-[var(--color-primary,#165DFF)] font-semibold">{currentSelection.length}</span> 个知识库
+                {t('agents.mobile.select.knowledgeSelected', { count: String(currentSelection.length) })}
               </div>
               <div className="flex items-center gap-3">
                 <button
                   onClick={onClose}
                   className="px-5 py-2.5 rounded-xl text-sm font-medium text-[var(--color-text-primary,#0A1B3D)] hover:bg-[var(--color-surface-strong,#DCE8F9)] transition-colors"
                 >
-                  取消
+                  {t('agents.mobile.select.cancel')}
                 </button>
                 <button
                   onClick={() => {
@@ -262,7 +265,7 @@ export const SelectKnowledgeModal: React.FC<SelectKnowledgeModalProps> = ({
                   }}
                   className="px-6 py-2.5 rounded-xl text-sm font-medium bg-[var(--color-primary,#165DFF)] hover:bg-[var(--color-primary-hover,#4080FF)] text-white transition-all font-semibold"
                 >
-                  确认挂载
+                  {t('agents.mobile.select.knowledgeConfirm')}
                 </button>
               </div>
             </div>

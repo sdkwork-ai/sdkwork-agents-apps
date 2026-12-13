@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { X, Search, Check, Layers } from 'lucide-react';
 import { cn } from '@sdkwork/agents-h5-commons';
 import { loadSkillCatalogPageByCategory } from '../services/SkillPresetCatalogService';
+import { t } from '../copy/mobileAgentTexts';
 
 export interface SkillItem {
   id: string;
@@ -63,7 +64,9 @@ export const SelectSkillsModal: React.FC<SelectSkillsModalProps> = ({
     } catch (loadError) {
       console.error('Failed to load skills catalog:', loadError);
       setError(
-        loadError instanceof Error ? loadError.message : '无法加载技能目录，请检查 Skills SDK 配置',
+        loadError instanceof Error
+          ? loadError.message
+          : t('agents.mobile.select.skillsLoadingFailed'),
       );
       if (!append) {
         setSkills([]);
@@ -124,8 +127,8 @@ export const SelectSkillsModal: React.FC<SelectSkillsModalProps> = ({
           >
             <div className="flex items-center justify-between p-6 bg-[var(--color-surface-color,#FFFFFF)] shrink-0">
               <div>
-                <h2 className="text-xl font-bold text-[var(--color-text-primary,#0A1B3D)] mb-1">选择 Agent Skills</h2>
-                <p className="text-xs text-[var(--color-text-secondary,#5B6B88)]">赋予智能体更高级的推理、反思和多维度协作能力。</p>
+                <h2 className="text-xl font-bold text-[var(--color-text-primary,#0A1B3D)] mb-1">{t('agents.mobile.select.skillsTitle')}</h2>
+                <p className="text-xs text-[var(--color-text-secondary,#5B6B88)]">{t('agents.mobile.select.skillsDesc')}</p>
               </div>
               <button
                 onClick={onClose}
@@ -141,7 +144,7 @@ export const SelectSkillsModal: React.FC<SelectSkillsModalProps> = ({
                   <div className="relative">
                     <input
                       type="text"
-                      placeholder="搜索心智..."
+                      placeholder={t('agents.mobile.select.skillsSearch')}
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       className="w-full bg-[var(--color-surface-color,#FFFFFF)] rounded-xl pl-9 pr-3 py-2.5 text-sm text-[var(--color-text-primary,#0A1B3D)] outline-none transition-colors"
@@ -152,11 +155,11 @@ export const SelectSkillsModal: React.FC<SelectSkillsModalProps> = ({
 
                 <div className="flex-1 overflow-y-auto custom-scrollbar px-4 space-y-6">
                   <div>
-                    <h3 className="text-[11px] font-semibold text-[var(--color-text-secondary,#5B6B88)] uppercase tracking-wider mb-2 px-4">技能类型</h3>
+                    <h3 className="text-[11px] font-semibold text-[var(--color-text-secondary,#5B6B88)] uppercase tracking-wider mb-2 px-4">{t('agents.mobile.select.skillsType')}</h3>
                     <div className="space-y-1.5">
                       {[
-                        { id: 'workflow' as const, name: '心智与工作流' },
-                        { id: 'preset' as const, name: '角色预设' },
+                        { id: 'workflow' as const, labelKey: 'agents.mobile.select.workflow' },
+                        { id: 'preset' as const, labelKey: 'agents.mobile.select.preset' },
                       ].map(tab => (
                         <button
                           key={tab.id}
@@ -168,7 +171,7 @@ export const SelectSkillsModal: React.FC<SelectSkillsModalProps> = ({
                               : "text-[var(--color-text-secondary,#5B6B88)] hover:bg-[var(--color-surface-muted,#EAF1FB)] hover:text-[var(--color-text-primary,#0A1B3D)]"
                           )}
                         >
-                          {tab.name}
+                          {t(tab.labelKey)}
                         </button>
                       ))}
                     </div>
@@ -180,7 +183,7 @@ export const SelectSkillsModal: React.FC<SelectSkillsModalProps> = ({
                 {loading ? (
                   <div className="text-[var(--color-text-secondary,#5B6B88)] text-sm text-center py-32 flex flex-col items-center justify-center gap-3">
                     <div className="ag-spinner ag-spinner-lg" />
-                    正在加载技能目录...
+                    {t('agents.mobile.select.skillsLoading')}
                   </div>
                 ) : error ? (
                   <div className="text-center py-32 flex flex-col items-center justify-center gap-4">
@@ -190,13 +193,13 @@ export const SelectSkillsModal: React.FC<SelectSkillsModalProps> = ({
                       onClick={() => void loadSkills(activeTab, 1, false, debouncedQuery)}
                       className="px-4 py-2 rounded-xl text-sm bg-[var(--color-surface-muted,#EAF1FB)] hover:bg-[var(--color-surface-strong,#DCE8F9)] text-[var(--color-text-primary,#0A1B3D)]"
                     >
-                      重试
+                      {t('agents.mobile.select.retry')}
                     </button>
                   </div>
                 ) : visibleItems.length === 0 ? (
                   <div className="text-[var(--color-text-secondary,#5B6B88)] text-sm text-center py-32 flex flex-col items-center justify-center">
                     <Layers size={32} className="mb-4 text-[var(--color-icon-default,#5B6B88)] opacity-50" />
-                    没有找到匹配的项
+                    {t('agents.mobile.select.toolsEmpty')}
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pb-20">
@@ -249,7 +252,7 @@ export const SelectSkillsModal: React.FC<SelectSkillsModalProps> = ({
                       onClick={() => void loadSkills(activeTab, page + 1, true, debouncedQuery)}
                       className="px-5 py-2.5 rounded-xl text-sm font-medium bg-[var(--color-surface-muted,#EAF1FB)] hover:bg-[var(--color-surface-strong,#DCE8F9)] text-[var(--color-text-primary,#0A1B3D)] transition-colors disabled:opacity-50"
                     >
-                      {loadingMore ? '加载中...' : '加载更多'}
+                      {loadingMore ? t('agents.mobile.select.loading') : t('agents.mobile.select.loadMore')}
                     </button>
                   </div>
                 )}
@@ -258,14 +261,14 @@ export const SelectSkillsModal: React.FC<SelectSkillsModalProps> = ({
 
             <div className="p-5 bg-[var(--color-surface-color,#FFFFFF)] flex items-center justify-between shrink-0">
               <div className="text-sm text-[var(--color-text-secondary,#5B6B88)]">
-                已启用 <span className="text-[var(--color-primary,#165DFF)] font-semibold">{currentSelection.length}</span> 项技能
+                {t('agents.mobile.select.skillsSelected', { count: String(currentSelection.length) })}
               </div>
               <div className="flex items-center gap-3">
                 <button
                   onClick={onClose}
                   className="px-5 py-2.5 rounded-xl text-sm font-medium text-[var(--color-text-primary,#0A1B3D)] hover:bg-[var(--color-surface-strong,#DCE8F9)] transition-colors"
                 >
-                  取消
+                  {t('agents.mobile.select.cancel')}
                 </button>
                 <button
                   onClick={() => {
@@ -277,7 +280,7 @@ export const SelectSkillsModal: React.FC<SelectSkillsModalProps> = ({
                   }}
                   className="px-6 py-2.5 rounded-xl text-sm font-medium bg-[var(--color-primary,#165DFF)] hover:bg-[var(--color-primary-hover,#4080FF)] text-white transition-all"
                 >
-                  确认启用
+                  {t('agents.mobile.select.skillsConfirm')}
                 </button>
               </div>
             </div>

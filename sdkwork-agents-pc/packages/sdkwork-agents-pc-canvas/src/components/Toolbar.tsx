@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { CanvasTool } from '../types';
 import { cn } from '@sdkwork/agents-pc-commons';
+import { t } from '../i18n';
 
 interface ToolbarProps {
   activeTool: CanvasTool;
@@ -145,7 +146,9 @@ export const Toolbar: React.FC<ToolbarProps> = ({
       >
         <ArrowLeftRight size={15} />
         <div className={getTooltipClass()}>
-          切换工具栏到{position === 'left' ? "右侧" : "左侧"}
+          {position === 'left'
+            ? t('agents.canvas.toolbar.switchToRight')
+            : t('agents.canvas.toolbar.switchToLeft')}
         </div>
       </button>
 
@@ -163,7 +166,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         >
           <MousePointer2 size={16} fill={activeTool === 'select' ? "currentColor" : "none"} />
           <div className={getTooltipClass()}>
-            选择工具 (V)
+            {t('agents.canvas.toolbar.selectTool')}
           </div>
         </button>
         <button
@@ -176,7 +179,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         >
           <Hand size={16} fill={activeTool === 'hand' ? "currentColor" : "none"} />
           <div className={getTooltipClass()}>
-            抓手工具 (H / 空格键)
+            {t('agents.canvas.toolbar.handTool')}
           </div>
         </button>
       </div>
@@ -192,7 +195,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         >
           <Type size={16} className="text-[#4080FF]" />
           <div className={getTooltipClass()}>
-            添加文本创意
+            {t('agents.canvas.toolbar.addText')}
           </div>
         </button>
 
@@ -203,7 +206,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         >
           <Image size={16} className="text-yellow-400" />
           <div className={getTooltipClass()}>
-            添加文生图
+            {t('agents.canvas.toolbar.addImage')}
           </div>
         </button>
 
@@ -214,7 +217,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         >
           <Video size={16} className="text-indigo-400" />
           <div className={getTooltipClass()}>
-            添加图/文生视频
+            {t('agents.canvas.toolbar.addVideo')}
           </div>
         </button>
 
@@ -225,7 +228,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         >
           <StickyNote size={16} className="text-amber-400" />
           <div className={getTooltipClass()}>
-            添加便签/注释
+            {t('agents.canvas.toolbar.addSticky')}
           </div>
         </button>
       </div>
@@ -242,7 +245,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         >
           <Undo2 size={14} />
           <div className={getTooltipClass()}>
-            撤销 (Ctrl+Z)
+            {t('agents.canvas.toolbar.undo')}
           </div>
         </button>
         <button
@@ -253,7 +256,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         >
           <Redo2 size={14} />
           <div className={getTooltipClass()}>
-            重做 (Ctrl+Y)
+            {t('agents.canvas.toolbar.redo')}
           </div>
         </button>
       </div>
@@ -277,7 +280,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             <LayoutGrid size={15} />
             {!isLayoutOpen && (
               <div className={getTooltipClass()}>
-                自动排版 / 整理
+                {t('agents.canvas.toolbar.autoLayout')}
               </div>
             )}
           </button>
@@ -285,7 +288,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           {isLayoutOpen && (
             <div className={getDropdownClass()}>
               <div className="px-3 py-2 text-[10px] font-bold text-zinc-500 uppercase tracking-wider select-none mb-1">
-                选择排版布局方式
+                {t('agents.canvas.toolbar.layoutMenuTitle')}
               </div>
 
               {/* Hierarchical Layout */}
@@ -299,8 +302,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               >
                 <GitFork size={14} className="text-[#4080FF] font-normal shrink-0 rotate-90" />
                 <div className="flex flex-col min-w-0">
-                  <span className="truncate">树状分层排版</span>
-                  <span className="text-[9px] text-zinc-500 font-normal truncate">按连接流向左右对齐</span>
+                  <span className="truncate">{t('agents.canvas.toolbar.treeLayout')}</span>
+                  <span className="text-[9px] text-zinc-500 font-normal truncate">{t('agents.canvas.toolbar.treeLayoutDesc')}</span>
                 </div>
               </button>
 
@@ -315,8 +318,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               >
                 <LayoutGrid size={14} className="text-amber-400 font-normal shrink-0" />
                 <div className="flex flex-col min-w-0">
-                  <span className="truncate">网格矩阵对齐</span>
-                  <span className="text-[9px] text-zinc-500 font-normal truncate">所有卡片等距网格排列</span>
+                  <span className="truncate">{t('agents.canvas.toolbar.gridLayout')}</span>
+                  <span className="text-[9px] text-zinc-500 font-normal truncate">{t('agents.canvas.toolbar.gridLayoutDesc')}</span>
                 </div>
               </button>
             </div>
@@ -335,7 +338,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         >
           <Grid size={15} />
           <div className={getTooltipClass()}>
-            {showGrid ? "隐藏背景网格" : "显示背景网格"}
+            {showGrid ? t('agents.canvas.toolbar.hideGrid') : t('agents.canvas.toolbar.showGrid')}
           </div>
         </button>
 
@@ -354,7 +357,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             <Share2 size={15} />
             {!isExportOpen && (
               <div className={getTooltipClass()}>
-                导入 / 导出
+                {t('agents.canvas.toolbar.importExport')}
               </div>
             )}
           </button>
@@ -362,7 +365,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           {isExportOpen && (
             <div className={getDropdownClass()}>
               <div className="px-3 py-2 text-[10px] font-bold text-zinc-500 uppercase tracking-wider select-none mb-1">
-                流程保存与分享
+                {t('agents.canvas.toolbar.shareMenuTitle')}
               </div>
 
               {/* Export as JSON */}
@@ -376,8 +379,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               >
                 <FileJson size={14} className="text-[#4080FF] font-normal shrink-0" />
                 <div className="flex flex-col min-w-0">
-                  <span className="truncate">导出为 JSON 备份</span>
-                  <span className="text-[9px] text-zinc-500 font-normal truncate">可重新导入并编辑</span>
+                  <span className="truncate">{t('agents.canvas.toolbar.exportJson')}</span>
+                  <span className="text-[9px] text-zinc-500 font-normal truncate">{t('agents.canvas.toolbar.exportJsonDesc')}</span>
                 </div>
               </button>
 
@@ -391,8 +394,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               >
                 <Upload size={14} className="text-emerald-400 font-normal shrink-0" />
                 <div className="flex flex-col min-w-0">
-                  <span className="truncate">导入 JSON 备份</span>
-                  <span className="text-[9px] text-zinc-500 font-normal truncate">加载已存流程文件</span>
+                  <span className="truncate">{t('agents.canvas.toolbar.importJson')}</span>
+                  <span className="text-[9px] text-zinc-500 font-normal truncate">{t('agents.canvas.toolbar.importJsonDesc')}</span>
                 </div>
               </button>
 
@@ -407,8 +410,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               >
                 <FileImage size={14} className="text-fuchsia-400 font-normal shrink-0" />
                 <div className="flex flex-col min-w-0">
-                  <span className="truncate">导出为 PNG 图片</span>
-                  <span className="text-[9px] text-zinc-500 font-normal truncate">高清全景流程图保存</span>
+                  <span className="truncate">{t('agents.canvas.toolbar.exportPng')}</span>
+                  <span className="text-[9px] text-zinc-500 font-normal truncate">{t('agents.canvas.toolbar.exportPngDesc')}</span>
                 </div>
               </button>
 
@@ -423,8 +426,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               >
                 <FileText size={14} className="text-rose-400 font-normal shrink-0" />
                 <div className="flex flex-col min-w-0">
-                  <span className="truncate">导出为多页 PDF</span>
-                  <span className="text-[9px] text-zinc-500 font-normal truncate">矢量级精美归档文档</span>
+                  <span className="truncate">{t('agents.canvas.toolbar.exportPdf')}</span>
+                  <span className="text-[9px] text-zinc-500 font-normal truncate">{t('agents.canvas.toolbar.exportPdfDesc')}</span>
                 </div>
               </button>
 
@@ -451,7 +454,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         >
           <HelpCircle size={15} fill={showHelp ? "currentColor" : "none"} fillOpacity={showHelp ? 0.25 : 0} />
           <div className={getTooltipClass()}>
-            使用指南
+            {t('agents.canvas.toolbar.help')}
           </div>
         </button>
 
@@ -462,7 +465,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         >
           <Trash2 size={15} />
           <div className={getTooltipClass()}>
-            清空画布 (不可恢复)
+            {t('agents.canvas.toolbar.clearCanvas')}
           </div>
         </button>
       </div>

@@ -2,6 +2,7 @@ import React from 'react';
 import { Play } from 'lucide-react';
 import type { CreativeMediaItem } from '../types';
 import { CreativeMediaTile } from './CreativeMediaTile';
+import { translateCreativeText } from '../i18n';
 
 interface CarouselLayoutProps {
   media: readonly CreativeMediaItem[];
@@ -28,7 +29,7 @@ export const CarouselLayout: React.FC<CarouselLayoutProps> = ({
   const active = media[safeIdx];
   return (
     <div className="flex flex-col gap-3" id="carousel-layout">
-      <div className="relative w-full overflow-hidden rounded-2xl bg-[var(--ag-color-surface-muted,#EAF1FB)] dark:bg-[#141416]">
+      <div className="relative w-full overflow-hidden rounded-2xl bg-[var(--ag-color-surface-muted,#EAF1FB)] dark:bg-[#151517]">
         <CreativeMediaTile
           item={active}
           index={safeIdx}
@@ -50,7 +51,7 @@ export const CarouselLayout: React.FC<CarouselLayoutProps> = ({
               key={`${item.kind}-${item.url}-${index}`}
               type="button"
               onClick={() => onSetCarouselIndex(index)}
-              aria-label={`切换到第 ${index + 1} 个结果`}
+              aria-label={translateCreativeText('agents.creative.carousel.switchAria', { index: index + 1 })}
               aria-pressed={safeIdx === index}
               className={`relative size-16 shrink-0 overflow-hidden rounded-lg border transition-all ${
                 safeIdx === index

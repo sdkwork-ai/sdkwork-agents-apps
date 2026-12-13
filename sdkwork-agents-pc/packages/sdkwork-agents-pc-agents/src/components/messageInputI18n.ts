@@ -1,6 +1,18 @@
-const MESSAGE_INPUT_COPY: Record<string, string> = {
+import type { AgentsPcI18nLocale, AgentsPcMessageTable } from '@sdkwork/agents-pc-commons';
+import { translateAgentsPcText } from '@sdkwork/agents-pc-commons';
+
+/**
+ * Copy of the message composer.
+ *
+ * The keys keep the historical `chat.messageInput.*` shape because hosts embed
+ * this composer next to the chat surface. Both locales are authored here and the
+ * lookup resolves the language the host projects onto `<html lang>` per call.
+ */
+const MESSAGE_INPUT_ZH_CN: AgentsPcMessageTable = {
   "chat.messageInput.defaultPlaceholder": "发送消息...",
+  "chat.messageInput.inputPlaceholder": "输入消息...",
   "chat.messageInput.agentTypingPlaceholder": "智能体正在回复...",
+  "chat.messageInput.typingPlaceholder": "智能体正在输入...",
   "chat.messageInput.replyPrefix": "回复 {{name}}:",
   "chat.messageInput.dropToSend": "松开鼠标发送文件",
   "chat.messageInput.actions.sendFile": "发送文件",
@@ -20,16 +32,41 @@ const MESSAGE_INPUT_COPY: Record<string, string> = {
   "chat.messageInput.toast.screenshotCancelled": "取消截图",
 };
 
+const MESSAGE_INPUT_EN_US: AgentsPcMessageTable = {
+  "chat.messageInput.defaultPlaceholder": "Send a message...",
+  "chat.messageInput.inputPlaceholder": "Type a message...",
+  "chat.messageInput.agentTypingPlaceholder": "The agent is replying...",
+  "chat.messageInput.typingPlaceholder": "The agent is typing...",
+  "chat.messageInput.replyPrefix": "Replying to {{name}}:",
+  "chat.messageInput.dropToSend": "Release to send the file",
+  "chat.messageInput.actions.sendFile": "Send a file",
+  "chat.messageInput.actions.screenshot": "Screenshot (Alt+A)",
+  "chat.messageInput.actions.emoji": "Emoji",
+  "chat.messageInput.actions.history": "Chat history",
+  "chat.messageInput.actions.stopRecording": "Stop recording and send",
+  "chat.messageInput.actions.recordVoice": "Record a voice message",
+  "chat.messageInput.actions.stopGenerating": "Stop generating",
+  "chat.messageInput.actions.send": "Send (Enter)",
+  "chat.messageInput.toast.stickerNeedsFile":
+    "A sticker needs a local file or a Drive resource before it can be sent",
+  "chat.messageInput.toast.voiceTooShort": "The recording is too short",
+  "chat.messageInput.toast.voiceGenerationFailed": "The voice file could not be generated. Try again.",
+  "chat.messageInput.toast.microphoneDenied":
+    "The microphone is unavailable. Check the permission and try again.",
+  "chat.messageInput.toast.screenshotUnsupported": "This browser does not support web screenshots",
+  "chat.messageInput.toast.screenshotDenied":
+    "Screenshot permission was denied (or open the app in a new tab and retry)",
+  "chat.messageInput.toast.screenshotCancelled": "Screenshot cancelled",
+};
+
+const MESSAGE_INPUT_MESSAGES: Record<AgentsPcI18nLocale, AgentsPcMessageTable> = {
+  "zh-CN": MESSAGE_INPUT_ZH_CN,
+  "en-US": MESSAGE_INPUT_EN_US,
+};
+
 export function translateMessageInput(
   key: string,
   params?: Record<string, string>,
 ): string {
-  const template = MESSAGE_INPUT_COPY[key] ?? key;
-  if (!params) {
-    return template;
-  }
-  return Object.entries(params).reduce(
-    (value, [name, replacement]) => value.replaceAll(`{{${name}}}`, replacement),
-    template,
-  );
+  return translateAgentsPcText(MESSAGE_INPUT_MESSAGES, key, params);
 }

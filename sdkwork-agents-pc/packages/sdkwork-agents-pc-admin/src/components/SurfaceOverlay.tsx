@@ -75,14 +75,14 @@ export function SurfaceDrawer({
               {title}
             </h3>
             {description ? (
-              <p id={descriptionId} className="mt-1 text-sm text-zinc-400">
+              <p id={descriptionId} className="mt-1 text-sm text-zinc-400 dark:text-[#8A8E96]">
                 {description}
               </p>
             ) : null}
           </div>
           <button
             type="button"
-            className="sdkwork-surface-drawer-close inline-flex h-8 w-8 items-center justify-center rounded text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
+            className="sdkwork-surface-drawer-close inline-flex h-8 w-8 items-center justify-center rounded text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 dark:text-[#8A8E96]"
             onClick={onClose}
             aria-label={copy.overlay.close}
           >
@@ -172,7 +172,7 @@ export function ConfirmModal({
         <h3 id={titleId} className="text-base font-semibold text-zinc-100">
           {title}
         </h3>
-        <p id={descriptionId} className="mt-2 text-sm text-zinc-400">
+        <p id={descriptionId} className="mt-2 text-sm text-zinc-400 dark:text-[#8A8E96]">
           {description}
         </p>
         <div className="sdkwork-surface-modal-actions mt-4 flex justify-end gap-2">

@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { CanvasNode } from '../types';
 import { CanvasService } from '../services/CanvasService';
+import { t } from '../i18n';
 
 export function useFlowCard(
   node: CanvasNode,
@@ -97,7 +98,7 @@ export function useFlowCard(
         onUpdate(node.id, { 
           status: 'idle', 
           progress: 100, 
-          content: `${node.content || ''}\n\n[AI]: 这里是根据提示词 "${node.prompt}" 生成的文本内容。`.trim()
+          content: `${node.content || ''}${t('agents.canvas.generation.mockText', { prompt: node.prompt || '' })}`.trim()
         });
       }, 800);
     } else if (node.type === 'image-gen') {

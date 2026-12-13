@@ -84,5 +84,101 @@
     "cancel": "Cancel",
     "close": "Close"
   },
-  "toolApproval": { "title": "Tool call needs your approval", "approve": "Approve and continue", "deny": "Deny", "approved": "Approved. Send a message to continue.", "denied": "The tool call was denied.", "failed": "Approval failed. Please try again.", "continuePrompt": "Continue" }
+  "toolApproval": { "title": "Tool call needs your approval", "approve": "Approve and continue", "deny": "Deny", "approved": "Approved. Send a message to continue.", "denied": "The tool call was denied.", "failed": "Approval failed. Please try again.", "continuePrompt": "Continue" },
+  "uploadFailed": "{{name}} failed to upload. Please try again.",
+  "sessionsTitle": "Chats",
+  "movedToProject": "Moved to {{name}}",
+  "toolTitle.avatar.create": "Digital human lip-sync video",
+  "toolTitle.motion.create": "Motion transfer video",
+  "fileLibraryView": {
+    "title": "File library",
+    "searchPlaceholder": "Search",
+    "refresh": "Refresh",
+    "tabAll": "All",
+    "tabImages": "Images",
+    "tabFiles": "Files",
+    "columnName": "Name",
+    "columnModified": "Modified",
+    "columnSize": "Size",
+    "loadFailed": "Failed to load the file library. Please try again.",
+    "retry": "Retry",
+    "opening": "Opening…",
+    "empty": "No files",
+    "loading": "Loading…",
+    "viewDense": "Compact view",
+    "viewGrid": "Grid view",
+    "viewList": "List view"
+  },
+  "searchModal": {
+    "placeholder": "Search…",
+    "clear": "Clear",
+    "recentChats": "Recent chats",
+    "noResults": "No matching results",
+    "tabAll": "All",
+    "tabChats": "Chats",
+    "tabImages": "Images",
+    "tabDocs": "Docs",
+    "tabProjects": "Projects",
+    "today": "Today"
+  },
+  "projectHome": {
+    "share": "Share",
+    "newChatIn": "New chat in {{name}}",
+    "tabChats": "Chats",
+    "tabSources": "Sources",
+    "loading": "Loading…",
+    "noContent": "No content"
+  },
+  "sessionMenu": {
+    "share": "Share",
+    "startGroupChat": "Start group chat",
+    "rename": "Rename",
+    "moveToProject": "Move to project",
+    "newProject": "New project",
+    "pin": "Pin chat",
+    "unpin": "Unpin chat",
+    "archive": "Archive",
+    "delete": "Delete"
+  },
+  "projectMenu": {
+    "share": "Share project",
+    "rename": "Rename project",
+    "settings": "Project settings",
+    "home": "Project home",
+    "pin": "Pin project",
+    "delete": "Delete project"
+  },
+  "sidebarProjects": {
+    "title": "Projects",
+    "newProjectName": "New project {{index}}",
+    "viewMore": "View more",
+    "newProject": "New project",
+    "moreActions": "More project actions"
+  },
+  "sessionItem": {
+    "moreActions": "More chat actions"
+  },
+  "plusMenu": {
+    "addPhotos": "Add photos and files",
+    "uploadFromComputer": "Upload from computer",
+    "createImage": "Create image",
+    "createImageHint": "Visualize anything",
+    "webSearch": "Web search",
+    "webSearchHint": "Find real-time news and information",
+    "deepResearch": "Deep research",
+    "deepResearchHint": "Get detailed reports",
+    "searchPlaceholder": "Search plugins, files, and skills"
+  },
+  "composer": {
+    "createImage": "Create image",
+    "webSearch": "Web search",
+    "deepResearch": "Deep research",
+    "placeholder": "Ask anything"
+  },
+  "birdCoder": {
+    "title": "Build apps, websites, and tools with BirdCoder",
+    "description": "Start with an idea and let BirdCoder handle the rest. It can update code, docs, and project files, then show you the changes so you can review them and keep going.",
+    "learnMore": "Learn more",
+    "downloadWindows": "Download for Windows"
+  }
 }

@@ -1,4 +1,5 @@
 import { CanvasNode, Connection, CanvasGroup } from '../types';
+import { t } from '../i18n';
 
 interface PDFExportOptions {
   nodes: CanvasNode[];
@@ -21,11 +22,11 @@ export const exportCanvasToPDF = async ({
 }: PDFExportOptions) => {
   if (!containerElement) return;
   if (nodes.length === 0) {
-    showToast('画布上没有可以导出的节点', 'error');
+    showToast(t('agents.canvas.toast.exportNoNodes'), 'error');
     return;
   }
 
-  showToast('正在生成多页 PDF 流程文档...', 'loading');
+  showToast(t('agents.canvas.pdf.generating'), 'loading');
 
   try {
     const [{ jsPDF }, { toPng }] = await Promise.all([
@@ -354,9 +355,9 @@ export const exportCanvasToPDF = async ({
     // 3. Save the document and trigger download
     const dateStr = new Date().toISOString().slice(0, 10);
     pdf.save(`flow-canvas-documentation-${dateStr}.pdf`);
-    showToast('PDF 流程文档成功导出！', 'success');
+    showToast(t('agents.canvas.pdf.success'), 'success');
   } catch (err) {
     console.error('Failed to generate PDF document:', err);
-    showToast('导出 PDF 失败，请重试', 'error');
+    showToast(t('agents.canvas.pdf.failed'), 'error');
   }
 };

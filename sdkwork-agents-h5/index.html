@@ -7,6 +7,24 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- Project the persisted interface language before the bundle imports any
+         module, so package copy tables resolve the same language the shell does
+         (`I18N_SPEC.md` section 7). Keys match `src/bootstrap/i18n.ts`. -->
+    <script>
+      (function () {
+        try {
+          var stored = window.localStorage.getItem('sdkwork_agents_h5_locale');
+          var locale = stored === 'en-US' || stored === 'zh-CN'
+            ? stored
+            : (window.navigator.language || '').toLowerCase().indexOf('zh') === 0
+              ? 'zh-CN'
+              : 'en-US';
+          document.documentElement.lang = locale;
+        } catch (error) {
+          document.documentElement.lang = 'en-US';
+        }
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

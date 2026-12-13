@@ -17,6 +17,7 @@
  * Source: sdkwork-models catalog 2026.11.01.1 (generatedAt 2026-11-01T00:00:00Z).
  * Regenerate with `node scripts/generate-creative-model-catalog.mjs`; do not edit by hand.
  */
+import { translateCreativeModelCatalogText } from '../i18n/registry';
 import type {
   CreativeModelDefinition,
   CreativeModelImageParameters,
@@ -25,24 +26,97 @@ import type {
   CreativeModelSelectionProfile,
   CreativeModelSfxParameters,
   CreativeModelVoiceParameters,
+  CreativeModelVoiceOption,
 } from './creativeModelCatalogTypes';
 
 export const STATIC_CREATIVE_MODEL_CATALOG_VERSION = '2026.11.01.1';
 
+/**
+ * Attach the host-projected display copy to a catalog definition.
+ *
+ * `label` and `desc` stay plain string properties but are exposed as getters, so
+ * a catalog row resolves the active language on every read instead of freezing
+ * the locale it was imported with. Rows whose label is a brand name keep the
+ * catalog text as the fallback when no translation key exists.
+ *
+ * @param definition - catalog row to localize in place.
+ * @returns the same row, for chaining.
+ */
+export function localizeCreativeModelDefinition(
+  definition: CreativeModelDefinition,
+): CreativeModelDefinition {
+  const fallbackLabel = definition.label;
+  const fallbackDescription = definition.desc;
+  Object.defineProperties(definition, {
+    label: {
+      configurable: true,
+      enumerable: true,
+      get: () => translateCreativeModelCatalogText(
+        `agents.creative.model.${definition.id}.label`,
+        undefined,
+        fallbackLabel,
+      ),
+    },
+    desc: {
+      configurable: true,
+      enumerable: true,
+      get: () => translateCreativeModelCatalogText(
+        `agents.creative.model.${definition.id}.description`,
+        undefined,
+        fallbackDescription,
+      ),
+    },
+  });
+  return definition;
+}
+
+type StaticCreativeModelInput = Omit<
+  CreativeModelDefinition,
+  'modality' | 'lifecycle' | 'label' | 'desc' | 'source' | 'order'
+> & Partial<Pick<CreativeModelDefinition, 'lifecycle' | 'label' | 'desc'>>;
+
 function staticModel(
   modality: CreativeModelModality,
   order: number,
-  input: Omit<CreativeModelDefinition, 'modality' | 'lifecycle' | 'source' | 'order'> &
-    Partial<Pick<CreativeModelDefinition, 'lifecycle'>>,
+  input: StaticCreativeModelInput,
 ): CreativeModelDefinition {
-  return {
-    lifecycle: 'active',
+  return localizeCreativeModelDefinition({
     ...input,
+    lifecycle: input.lifecycle ?? 'active',
+    label: input.label ?? '',
+    desc: input.desc ?? '',
     modality,
     source: 'static',
     order,
+  });
+}
+
+/** One voice option whose display name resolves for the projected locale. */
+function staticVoice(id: string): CreativeModelVoiceOption {
+  return {
+    id,
+    get label() {
+      return translateCreativeModelCatalogText(
+        `agents.creative.model.voice.${id}.label`,
+        undefined,
+        id,
+      );
+    },
   };
 }
+
+/** ElevenLabs voices offered by every ElevenLabs speech model. */
+const ELEVENLABS_VOICES: readonly CreativeModelVoiceOption[] = [
+  staticVoice('21m00Tcm4TlvDq8ikWAM'),
+  staticVoice('EXAVITQu4vr4xnSDxMaL'),
+  staticVoice('AZnzlk1XvdvUeBnXmlld'),
+  staticVoice('pNInz6obpgDQGcFmaJgB'),
+];
+
+/** ByteDance voices offered by the Seed TTS models. */
+const BYTEDANCE_VOICES: readonly CreativeModelVoiceOption[] = [
+  staticVoice('zh_female_cancan_mars'),
+];
 
 export const STATIC_IMAGE_MODELS: CreativeModelDefinition[] = [
   staticModel(
@@ -87,7 +161,6 @@ export const STATIC_IMAGE_MODELS: CreativeModelDefinition[] = [
     {
       id: 'kling-image-3.0-omni',
       label: 'Kling Image 3.0 Omni',
-      desc: 'Kling Image 3.0 Omni：官方图片价目表确认在售，1K/2K 每张 0.2 元、4K 每张 0.4 元。',
       vendorCode: 'kuaishou',
       parameters: {
         image: {
@@ -105,7 +178,6 @@ export const STATIC_IMAGE_MODELS: CreativeModelDefinition[] = [
     {
       id: 'kling-image-3.0',
       label: 'Kling Image 3.0',
-      desc: 'Kling Image 3.0：官方图片价目表确认在售，1K/2K 每张 0.2 元。',
       vendorCode: 'kuaishou',
       parameters: {
         image: {
@@ -159,7 +231,6 @@ export const STATIC_IMAGE_MODELS: CreativeModelDefinition[] = [
     {
       id: 'kling-image-o1',
       label: 'Kling Image O1',
-      desc: 'Kling Image O1：官方图片能力地图标注「高特征一致性，精准细节修改，风格迁移准确」，支持文生图与图生图，1K/2K。',
       vendorCode: 'kuaishou',
       parameters: {
         image: {
@@ -177,7 +248,6 @@ export const STATIC_IMAGE_MODELS: CreativeModelDefinition[] = [
     {
       id: 'kling-v2-1',
       label: 'Kling Image 2.1',
-      desc: 'Kling Image 2.1：官方图片能力地图标注「指令遵循强，文字强化，出图稳定」，1K/2K，含多图参考生图档位。',
       vendorCode: 'kuaishou',
       parameters: {
         image: {
@@ -213,7 +283,6 @@ export const STATIC_IMAGE_MODELS: CreativeModelDefinition[] = [
     {
       id: 'doubao-seedream-5-0-flash-260915',
       label: 'Doubao Seedream 5.0 Flash',
-      desc: 'Doubao Seedream 5.0 Flash 260915 on Volcengine Ark, listed under 推荐模型 for image generation: single-image generation, text-to-image, single image-to-image and...',
       vendorCode: 'bytedance',
       parameters: {
         image: {
@@ -231,7 +300,6 @@ export const STATIC_IMAGE_MODELS: CreativeModelDefinition[] = [
     {
       id: 'gemini-3.1-flash-lite-image',
       label: 'Gemini 3.1 Flash Lite Image (Nano Banana 2 Lite)',
-      desc: 'Nano Banana 2 Lite，面向超低延迟与低成本图像生成/编辑，2026-06-30 GA。',
       vendorCode: 'google',
       parameters: {
         image: {
@@ -331,7 +399,6 @@ export const STATIC_VIDEO_MODELS: CreativeModelDefinition[] = [
     {
       id: 'kling-3.0-turbo',
       label: 'Kling 3.0 Turbo',
-      desc: 'Kling 3.0 Turbo：官方能力地图标注「效果稳定出色，性价比更优」，支持 3~15s、720P/1080P 的单镜头视频生成与音画同出。',
       vendorCode: 'kuaishou',
       parameters: {
         video: {
@@ -356,7 +423,6 @@ export const STATIC_VIDEO_MODELS: CreativeModelDefinition[] = [
     {
       id: 'kling-video-o1',
       label: 'Kling O1',
-      desc: 'Kling O1 大一统视频模型：全能多模态指令输入，生成 3~10s、720P/1080P 视频，参考视频输入另按更高档位计价。',
       vendorCode: 'kuaishou',
       parameters: {
         video: {
@@ -481,7 +547,6 @@ export const STATIC_VIDEO_MODELS: CreativeModelDefinition[] = [
     {
       id: 'kling-v2-6',
       label: 'Kling 2.6',
-      desc: 'Kling 2.6：官方能力地图标注「音画同步生成，有声音更精彩」，支持 3~10s、720P/1080P，含动作控制与指定音色。',
       vendorCode: 'kuaishou',
       parameters: {
         video: {
@@ -506,7 +571,6 @@ export const STATIC_VIDEO_MODELS: CreativeModelDefinition[] = [
     {
       id: 'kling-v2-5-turbo',
       label: 'Kling 2.5 Turbo',
-      desc: 'Kling 2.5 Turbo：官方能力地图标注「超绝想象力，极具性价比」，文本/图片输入，5s 或 10s、720P/1080P 输出。',
       vendorCode: 'kuaishou',
       parameters: {
         video: {
@@ -756,7 +820,6 @@ export const STATIC_VIDEO_MODELS: CreativeModelDefinition[] = [
     {
       id: 'kling-4.0',
       label: 'Kling 4.0',
-      desc: '新一代原生多模态 AI 视频创作大模型，官方公告已全量上线并开放 API 接入。30 秒视频原生直出，大幅度动态表现更稳定，全能参考（图片/视频/主体/音色最多 15 项自由组合），最多 10 张关键帧精准控制，支持创意复刻与对已有成片精准局部修改。官方能力地图参数：输入文本/图片/视频，时长 3~30s，分辨率...',
       vendorCode: 'kuaishou',
       parameters: {
         video: {
@@ -781,7 +844,6 @@ export const STATIC_VIDEO_MODELS: CreativeModelDefinition[] = [
     {
       id: 'viduq3',
       label: 'Vidu Q3',
-      desc: 'Vidu Q3 基座模型（参考生视频，3-16 秒，540p/720p/1080p，默认 720p、默认 5 秒，默认 audio=true）。官方「模型地图」未列出该 id，但定价页「参考生视频」积分表与接口参数「模型名称可选值：viduq3-mix、viduq3-turbo、viduq3、…」均给出 vidu...',
       vendorCode: 'vidu',
       parameters: {
         video: {
@@ -806,7 +868,6 @@ export const STATIC_VIDEO_MODELS: CreativeModelDefinition[] = [
     {
       id: 'viduq3-pro-fast',
       label: 'Vidu Q3 Pro Fast',
-      desc: 'Vidu Q3 Pro 的加速变体。官方定价表「ViduQ3」段仅列出图生视频能力（1-16 秒，1080P/720P），并给出错峰积分消耗。',
       vendorCode: 'vidu',
       parameters: {
         video: {
@@ -831,7 +892,6 @@ export const STATIC_VIDEO_MODELS: CreativeModelDefinition[] = [
     {
       id: 'viduq4-preview',
       label: 'Vidu Q4 Preview',
-      desc: 'Vidu Q4 系列首发预览模型 viduq4-preview：图生视频、参考生视频，3–16 秒可选，540p/720p/1080p/2K/4K，24fps；官方介绍「价格超省，传神演技，形声入戏张力镜头，燃魂特效」。定价页按秒积分计费（1 积分 = ¥0.03125，官方积分单价表）。',
       vendorCode: 'vidu',
       parameters: {
         video: {
@@ -938,24 +998,7 @@ export const STATIC_VOICE_MODELS: CreativeModelDefinition[] = [
       vendorCode: 'elevenlabs',
       parameters: {
         voice: {
-          voices: [
-            {
-              id: '21m00Tcm4TlvDq8ikWAM',
-              label: 'Rachel（女声）'
-            },
-            {
-              id: 'EXAVITQu4vr4xnSDxMaL',
-              label: 'Bella（女声）'
-            },
-            {
-              id: 'AZnzlk1XvdvUeBnXmlld',
-              label: 'Domi（女声）'
-            },
-            {
-              id: 'pNInz6obpgDQGcFmaJgB',
-              label: 'Adam（男声）'
-            }
-          ]
+          voices: ELEVENLABS_VOICES
         }
       },
     },
@@ -970,24 +1013,7 @@ export const STATIC_VOICE_MODELS: CreativeModelDefinition[] = [
       vendorCode: 'elevenlabs',
       parameters: {
         voice: {
-          voices: [
-            {
-              id: '21m00Tcm4TlvDq8ikWAM',
-              label: 'Rachel（女声）'
-            },
-            {
-              id: 'EXAVITQu4vr4xnSDxMaL',
-              label: 'Bella（女声）'
-            },
-            {
-              id: 'AZnzlk1XvdvUeBnXmlld',
-              label: 'Domi（女声）'
-            },
-            {
-              id: 'pNInz6obpgDQGcFmaJgB',
-              label: 'Adam（男声）'
-            }
-          ]
+          voices: ELEVENLABS_VOICES
         }
       },
     },
@@ -1002,24 +1028,7 @@ export const STATIC_VOICE_MODELS: CreativeModelDefinition[] = [
       vendorCode: 'elevenlabs',
       parameters: {
         voice: {
-          voices: [
-            {
-              id: '21m00Tcm4TlvDq8ikWAM',
-              label: 'Rachel（女声）'
-            },
-            {
-              id: 'EXAVITQu4vr4xnSDxMaL',
-              label: 'Bella（女声）'
-            },
-            {
-              id: 'AZnzlk1XvdvUeBnXmlld',
-              label: 'Domi（女声）'
-            },
-            {
-              id: 'pNInz6obpgDQGcFmaJgB',
-              label: 'Adam（男声）'
-            }
-          ]
+          voices: ELEVENLABS_VOICES
         }
       },
     },
@@ -1034,12 +1043,7 @@ export const STATIC_VOICE_MODELS: CreativeModelDefinition[] = [
       vendorCode: 'bytedance',
       parameters: {
         voice: {
-          voices: [
-            {
-              id: 'zh_female_cancan_mars',
-              label: '灿灿（女声）'
-            }
-          ]
+          voices: BYTEDANCE_VOICES
         }
       },
     },
@@ -1054,12 +1058,7 @@ export const STATIC_VOICE_MODELS: CreativeModelDefinition[] = [
       vendorCode: 'bytedance',
       parameters: {
         voice: {
-          voices: [
-            {
-              id: 'zh_female_cancan_mars',
-              label: '灿灿（女声）'
-            }
-          ]
+          voices: BYTEDANCE_VOICES
         }
       },
     },
@@ -1097,8 +1096,6 @@ export const STATIC_DIGITAL_HUMAN_MODELS: CreativeModelDefinition[] = [
     0,
     {
       id: 'master_mode',
-      label: '大师模式',
-      desc: '电影级的表演效果',
       vendorCode: 'kling',
       spark: true,
     },
@@ -1108,8 +1105,6 @@ export const STATIC_DIGITAL_HUMAN_MODELS: CreativeModelDefinition[] = [
     1,
     {
       id: 'fast_mode',
-      label: '快速模式',
-      desc: '更低成本，快速生成',
       vendorCode: 'kling',
     },
   ),
@@ -1118,8 +1113,6 @@ export const STATIC_DIGITAL_HUMAN_MODELS: CreativeModelDefinition[] = [
     2,
     {
       id: 'basic_mode',
-      label: '基础模式',
-      desc: '仅仅修改人物口型。适合演讲、对白',
       vendorCode: 'kling',
     },
   ),
@@ -1131,8 +1124,6 @@ export const STATIC_ACTION_MODELS: CreativeModelDefinition[] = [
     0,
     {
       id: 'master',
-      label: '大师',
-      desc: '效果最佳，画质超清',
       vendorCode: 'kling',
       spark: true,
       isNew: true,
@@ -1143,8 +1134,6 @@ export const STATIC_ACTION_MODELS: CreativeModelDefinition[] = [
     1,
     {
       id: 'vivid',
-      label: '生动',
-      desc: '不限画幅，动效更真',
       vendorCode: 'kling',
       isNew: true,
     },
@@ -1154,8 +1143,6 @@ export const STATIC_ACTION_MODELS: CreativeModelDefinition[] = [
     2,
     {
       id: 'fast',
-      label: '快速',
-      desc: '更快生成，成本更低',
       vendorCode: 'kling',
       isNew: true,
     },
@@ -1311,32 +1298,10 @@ export const VENDOR_MUSIC_PARAMETERS: Readonly<Record<string, CreativeModelMusic
 
 export const VENDOR_VOICE_PARAMETERS: Readonly<Record<string, CreativeModelVoiceParameters>> = {
   elevenlabs: {
-    voices: [
-      {
-        id: '21m00Tcm4TlvDq8ikWAM',
-        label: 'Rachel（女声）'
-      },
-      {
-        id: 'EXAVITQu4vr4xnSDxMaL',
-        label: 'Bella（女声）'
-      },
-      {
-        id: 'AZnzlk1XvdvUeBnXmlld',
-        label: 'Domi（女声）'
-      },
-      {
-        id: 'pNInz6obpgDQGcFmaJgB',
-        label: 'Adam（男声）'
-      }
-    ]
+    voices: ELEVENLABS_VOICES
   },
   bytedance: {
-    voices: [
-      {
-        id: 'zh_female_cancan_mars',
-        label: '灿灿（女声）'
-      }
-    ]
+    voices: BYTEDANCE_VOICES
   }
 };
 

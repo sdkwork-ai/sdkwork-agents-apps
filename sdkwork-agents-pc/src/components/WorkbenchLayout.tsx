@@ -19,7 +19,9 @@ import { DEFAULT_WORKBENCH_TAB, isWorkbenchTab, type WorkbenchTab } from './work
 import { AGENTS_PAGE_IDS, resolvePageIdForWorkbenchTab } from './workbenchPages';
 import {
   getAgentsWorkbenchNavigation,
+  navigateWorkbenchMembership,
   navigateWorkbenchTab,
+  resolveWorkbenchMembershipFromUrl,
   resolveWorkbenchLocationFromUrl,
   resolveWorkbenchTabFromLocation,
 } from '../workbench/navigation';
@@ -41,7 +43,7 @@ const CreativeView = lazy(() =>
 ) as LazyExoticComponent<ComponentType<CreativeViewProps>>;
 const AssetsView = lazy(() => import('@sdkwork/agents-pc-assets').then((module) => ({ default: module.AssetsView })));
 const CanvasView = lazy(() => import('@sdkwork/agents-pc-canvas').then((module) => ({ default: module.CanvasView })));
-const AgentsTokenPlanView = lazy(() => import('@sdkwork/agents-pc-membership').then((module) => ({ default: module.AgentsTokenPlanView })));
+const AgentsTokenPlanPage = lazy(() => import('@sdkwork/agents-pc-membership').then((module) => ({ default: module.AgentsTokenPlanPage })));
 const DiscoverView = lazy(async () => {
   const [discoverModule, discoverRuntime] = await Promise.all([
     import('./DiscoverView'),
@@ -109,7 +111,12 @@ export const WorkbenchLayout = ({
   const [creationMode, setCreationMode] = useState<string | undefined>(
     () => resolveWorkbenchLocationFromUrl().creationMode,
   );
-  const [isTokenPlanOpen, setIsTokenPlanOpen] = useState(false);
+  // The membership page is a first-class destination: a host that gives every
+  // rail entry its own path resolves it from the URL (so a reload, a deep link,
+  // and Back/Forward all reopen it). Without a host router the standalone
+  // history port still owns `/membership`; a host with neither falls back to
+  // in-memory state.
+  const [isTokenPlanOpen, setIsTokenPlanOpen] = useState(resolveWorkbenchMembershipFromUrl);
   const [isTokenPlanOverlayOpen, setIsTokenPlanOverlayOpen] = useState(false);
   // An expert chosen from the 发现 hub binds the conversation tab to that agent.
   const [expertChatAgentId, setExpertChatAgentId] = useState<string | undefined>();
@@ -117,6 +124,14 @@ export const WorkbenchLayout = ({
   const { t: tCommon } = useTranslation('common');
   const initializeTokenPlanRuntime = useTokenPlanRuntime();
   const { setTheme } = useTheme();
+
+  // A deep link or reload can land directly on the membership path, where no rail
+  // click prepared the membership runtime (SDK clients, order services).
+  useEffect(() => {
+    if (isTokenPlanOpen) {
+      initializeTokenPlanRuntime();
+    }
+  }, [isTokenPlanOpen, initializeTokenPlanRuntime]);
 
   // The platform settings value owns the application color mode, so a stored
   // preference is applied before the theme provider's own cache can win
@@ -154,6 +169,22 @@ export const WorkbenchLayout = ({
     setActiveTab(tab);
   }, []);
 
+  /**
+   * Opens the membership (`Go Pro`) surface.
+   *
+   * The host router owns the path when it has one: it pushes `/membership`-style
+   * location and re-renders this workbench from it, exactly like a rail tab, so
+   * the page becomes a real history entry. Without a port the surface opens in
+   * place, which is the standalone fallback.
+   */
+  const openTokenPlan = useCallback(() => {
+    initializeTokenPlanRuntime();
+    if (navigateWorkbenchMembership()) {
+      return;
+    }
+    setIsTokenPlanOpen(true);
+  }, [initializeTokenPlanRuntime]);
+
   // IAM owns the identity; only the avatar style is an account-scoped choice.
   const [username, setUsername] = useState(
     () => resolveAppSdkDisplayName() ?? tCommon('mockUserName'),
@@ -184,7 +215,7 @@ export const WorkbenchLayout = ({
       return;
     }
     const location = resolveWorkbenchLocationFromUrl();
-    setIsTokenPlanOpen(false);
+    setIsTokenPlanOpen(resolveWorkbenchMembershipFromUrl());
     setActiveTab(location.tab);
     setCreationMode(location.creationMode);
   }, []);
@@ -288,10 +319,7 @@ export const WorkbenchLayout = ({
         avatarBg={avatarBg}
         hiddenTabs={hiddenTabs}
         isTokenPlanOpen={isTokenPlanOpen}
-        onOpenTokenPlan={() => {
-          initializeTokenPlanRuntime();
-          setIsTokenPlanOpen(true);
-        }}
+        onOpenTokenPlan={openTokenPlan}
         setActiveTab={(tab) => activateTab(tab)}
         onOpenSettings={() => setIsSettingsOpen(true)}
         showSidebarLogo={showSidebarLogo}
@@ -303,9 +331,9 @@ export const WorkbenchLayout = ({
           className="flex-1 w-0 flex flex-col relative overflow-hidden bg-[var(--ag-color-background,#F4F7FC)] dark:bg-[#151517]"
           data-page-id={isTokenPlanOpen ? AGENTS_PAGE_IDS.membershipCatalog : activePageId}
         >
-          <Suspense fallback={<div className="flex flex-1 items-center justify-center text-sm text-[var(--ag-color-text-secondary,#5B6B88)]">正在加载工作台…</div>}>
+          <Suspense fallback={<div className="flex flex-1 items-center justify-center text-sm text-[var(--ag-color-text-secondary,#5B6B88)]">{tCommon('loadingWorkbench')}</div>}>
             {isTokenPlanOpen ? (
-              <AgentsTokenPlanView />
+              <AgentsTokenPlanPage />
             ) : (
               workspace
             )}
@@ -329,9 +357,11 @@ export const WorkbenchLayout = ({
                     >
                       <X aria-hidden size={18} />
                     </button>
-                      <div className="min-h-0 flex-1 overflow-y-auto">
-                        <Suspense fallback={<div className="flex h-full items-center justify-center text-sm text-[var(--ag-color-text-tertiary,#8A97AD)]">正在加载会员方案...</div>}>
-                          <AgentsTokenPlanView />
+                      {/* The membership page owns its own scroll container; a
+                          second one here would nest scrollbars. */}
+                      <div className="min-h-0 flex-1">
+                        <Suspense fallback={<div className="flex h-full items-center justify-center text-sm text-[var(--ag-color-text-tertiary,#8A97AD)]">{tCommon('loadingMembership')}</div>}>
+                          <AgentsTokenPlanPage />
                         </Suspense>
             </div>
             </div>

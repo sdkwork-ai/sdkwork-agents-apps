@@ -17,7 +17,7 @@ import {
 } from './agentsAdminService.ts';
 
 const CELL_TEXT_CLASS = 'text-slate-700 dark:text-zinc-300';
-const MUTED_TEXT_CLASS = 'text-xs text-zinc-500';
+const MUTED_TEXT_CLASS = 'text-xs text-zinc-500 dark:text-[#B4B7BE]';
 const LINK_BUTTON_CLASS =
   'rounded-md border border-zinc-700 bg-zinc-800/60 px-3 py-1.5 text-sm text-zinc-200 hover:bg-zinc-700/60';
 const DANGER_BUTTON_CLASS =
@@ -274,7 +274,7 @@ function Field({
 }) {
   return (
     <label className={layout === 'stacked' ? 'admin-field--stacked' : 'admin-field--inline'}>
-      <span className="text-xs font-medium text-zinc-400">{label}</span>
+      <span className="text-xs font-medium text-zinc-400 dark:text-[#8A8E96]">{label}</span>
       {children}
       {hint ? <span className={MUTED_TEXT_CLASS}>{hint}</span> : null}
     </label>
@@ -471,7 +471,7 @@ function ExpertTeamDrawer({
         </Field>
 
         <div className="grid gap-1.5">
-          <span className="text-xs font-medium text-zinc-400">{copy.teams.form.coordinatorMode}</span>
+          <span className="text-xs font-medium text-zinc-400 dark:text-[#8A8E96]">{copy.teams.form.coordinatorMode}</span>
           <div className="admin-segmented" role="group" aria-label={copy.teams.form.coordinatorMode}>
             {(['template', 'custom'] as const).map((mode) => (
               <button
@@ -530,7 +530,7 @@ function ExpertTeamDrawer({
 
         <div className="grid gap-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-zinc-400">{copy.teams.form.members}</span>
+            <span className="text-xs font-medium text-zinc-400 dark:text-[#8A8E96]">{copy.teams.form.members}</span>
             <button
               type="button"
               className={LINK_BUTTON_CLASS}

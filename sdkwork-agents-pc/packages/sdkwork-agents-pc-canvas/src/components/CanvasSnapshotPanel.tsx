@@ -18,6 +18,7 @@ import {
   readAccountScopedItem,
   writeAccountScopedItem,
 } from '@sdkwork/agents-pc-core/session';
+import { t } from '../i18n';
 
 interface Snapshot {
   id: string;
@@ -85,7 +86,7 @@ export const CanvasSnapshotPanel: React.FC<CanvasSnapshotPanelProps> = ({
       setSnapshots(updatedList);
     } catch (e) {
       console.error('Failed to save snapshots:', e);
-      showToast('快照存储失败，空间可能已满', 'error');
+      showToast(t('agents.canvas.snapshot.storageFailed'), 'error');
     }
   };
 
@@ -94,7 +95,10 @@ export const CanvasSnapshotPanel: React.FC<CanvasSnapshotPanelProps> = ({
     if (e) e.preventDefault();
 
     const trimmedName = newSnapshotName.trim();
-    const finalName = trimmedName || `快照 #${snapshots.length + 1} (${new Date().toLocaleTimeString()})`;
+    const finalName = trimmedName || t('agents.canvas.snapshot.defaultName', {
+      index: snapshots.length + 1,
+      time: new Date().toLocaleTimeString(),
+    });
 
     const newSnapshot: Snapshot = {
       id: `snapshot-${Date.now()}`,
@@ -110,14 +114,14 @@ export const CanvasSnapshotPanel: React.FC<CanvasSnapshotPanelProps> = ({
     const updated = [newSnapshot, ...snapshots];
     saveToStorage(updated);
     setNewSnapshotName('');
-    showToast(`快照 "${finalName}" 保存成功`, 'success');
+    showToast(t('agents.canvas.snapshot.saveSuccess', { name: finalName }), 'success');
   };
 
   // Delete Snapshot
   const handleDeleteSnapshot = (id: string, name: string) => {
     const updated = snapshots.filter(s => s.id !== id);
     saveToStorage(updated);
-    showToast(`快照 "${name}" 已删除`, 'success');
+    showToast(t('agents.canvas.snapshot.deleted', { name }), 'success');
   };
 
   // Start Editing Name
@@ -133,7 +137,7 @@ export const CanvasSnapshotPanel: React.FC<CanvasSnapshotPanelProps> = ({
     const updated = snapshots.map(s => s.id === id ? { ...s, name: trimmed } : s);
     saveToStorage(updated);
     setEditingId(null);
-    showToast('快照重命名成功', 'success');
+    showToast(t('agents.canvas.snapshot.renameSuccess'), 'success');
   };
 
   // Restore Snapshot
@@ -145,13 +149,13 @@ export const CanvasSnapshotPanel: React.FC<CanvasSnapshotPanelProps> = ({
       pan: { ...snapshot.pan },
       zoom: snapshot.zoom
     });
-    showToast(`已成功载入快照 "${snapshot.name}"`, 'success');
+    showToast(t('agents.canvas.snapshot.restoreSuccess', { name: snapshot.name }), 'success');
   };
 
   // Export Snapshots as JSON File
   const handleExportSnapshots = () => {
     if (snapshots.length === 0) {
-      showToast('暂无快照可供导出', 'error');
+      showToast(t('agents.canvas.snapshot.exportEmpty'), 'error');
       return;
     }
     try {
@@ -162,9 +166,9 @@ export const CanvasSnapshotPanel: React.FC<CanvasSnapshotPanelProps> = ({
       document.body.appendChild(downloadAnchor);
       downloadAnchor.click();
       downloadAnchor.remove();
-      showToast('快照配置成功导出', 'success');
+      showToast(t('agents.canvas.snapshot.exportSuccess'), 'success');
     } catch (e) {
-      showToast('导出快照失败', 'error');
+      showToast(t('agents.canvas.snapshot.exportFailed'), 'error');
     }
   };
 
@@ -189,12 +193,12 @@ export const CanvasSnapshotPanel: React.FC<CanvasSnapshotPanelProps> = ({
 
           const merged = [...filteredImports, ...snapshots];
           saveToStorage(merged);
-          showToast(`成功导入 ${filteredImports.length} 个快照`, 'success');
+          showToast(t('agents.canvas.snapshot.importCount', { count: filteredImports.length }), 'success');
         } else {
-          showToast('非法的快照配置文件格式', 'error');
+          showToast(t('agents.canvas.snapshot.importInvalid'), 'error');
         }
       } catch (err) {
-        showToast('读取文件失败，请确保是正确的 JSON 文件', 'error');
+        showToast(t('agents.canvas.snapshot.importReadFailed'), 'error');
       }
     };
     reader.readAsText(file);
@@ -211,26 +215,26 @@ export const CanvasSnapshotPanel: React.FC<CanvasSnapshotPanelProps> = ({
           <span className="p-1 rounded bg-amber-500/10 text-amber-400">
             <Camera size={14} />
           </span>
-          <span className="text-[13px] font-extrabold text-zinc-100 tracking-wide">快照书签管理</span>
+          <span className="text-[13px] font-extrabold text-zinc-100 tracking-wide">{t('agents.canvas.snapshot.title')}</span>
         </div>
         <button
           onClick={() => setShowSnapshots(false)}
           className="text-xs text-zinc-500 hover:text-zinc-300 bg-white/5 hover:bg-white/10 px-2 py-1 rounded cursor-pointer transition-colors"
         >
-          关闭
+          {t('agents.canvas.common.close')}
         </button>
       </div>
 
       {/* Description */}
       <p className="text-zinc-500 text-[11px] mb-4 leading-relaxed shrink-0">
-        记录当前画布的所有卡片位置、连接流向和分组信息，随时一键回滚/恢复，适合用于备份多种创意备选方案。
+        {t('agents.canvas.snapshot.description')}
       </p>
 
       {/* Create New Snapshot Form */}
       <form onSubmit={handleCreateSnapshot} className="flex gap-2 mb-4 shrink-0">
         <input
           type="text"
-          placeholder="给当前进度起个名字..."
+          placeholder={t('agents.canvas.snapshot.namePlaceholder')}
           value={newSnapshotName}
           onChange={(e) => setNewSnapshotName(e.target.value)}
           className="flex-1 bg-black/40 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-600 focus:outline-none transition-colors"
@@ -238,7 +242,7 @@ export const CanvasSnapshotPanel: React.FC<CanvasSnapshotPanelProps> = ({
         <button
           type="submit"
           className="bg-[var(--ag-color-primary,#165DFF)] text-white p-2 rounded-xl flex items-center justify-center transition-all cursor-pointer shrink-0"
-          title="保存当前快照"
+          title={t('agents.canvas.snapshot.saveTitle')}
         >
           <Plus size={16} />
         </button>
@@ -251,13 +255,13 @@ export const CanvasSnapshotPanel: React.FC<CanvasSnapshotPanelProps> = ({
           className="flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg bg-white/5 text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer transition-colors"
         >
           <Download size={11} />
-          <span>导出备份</span>
+          <span>{t('agents.canvas.snapshot.exportBackup')}</span>
         </button>
         <label
           className="flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg bg-white/5 text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer transition-colors text-center"
         >
           <Upload size={11} />
-          <span>导入备份</span>
+          <span>{t('agents.canvas.snapshot.importBackup')}</span>
           <input
             type="file"
             accept=".json"
@@ -272,7 +276,7 @@ export const CanvasSnapshotPanel: React.FC<CanvasSnapshotPanelProps> = ({
         {snapshots.length === 0 ? (
           <div className="py-8 text-center flex flex-col items-center justify-center gap-2">
             <Bookmark size={24} className="text-zinc-700 animate-pulse" />
-            <span className="text-[11px] text-zinc-600">暂无任何快照，在上方创建一个吧</span>
+            <span className="text-[11px] text-zinc-600">{t('agents.canvas.snapshot.empty')}</span>
           </div>
         ) : (
           snapshots.map((snap) => {
@@ -333,14 +337,14 @@ export const CanvasSnapshotPanel: React.FC<CanvasSnapshotPanelProps> = ({
                       <button
                         onClick={() => startEditing(snap.id, snap.name)}
                         className="text-zinc-500 hover:text-zinc-300 p-1 rounded hover:bg-white/5"
-                        title="重命名快照"
+                        title={t('agents.canvas.snapshot.renameTitle')}
                       >
                         <Edit2 size={11} />
                       </button>
                       <button
                         onClick={() => handleDeleteSnapshot(snap.id, snap.name)}
                         className="text-zinc-500 hover:text-rose-400 p-1 rounded hover:bg-white/5"
-                        title="删除快照"
+                        title={t('agents.canvas.snapshot.deleteTitle')}
                       >
                         <Trash2 size={11} />
                       </button>
@@ -351,16 +355,16 @@ export const CanvasSnapshotPanel: React.FC<CanvasSnapshotPanelProps> = ({
                 {/* Info / Metadata Badges */}
                 <div className="flex flex-wrap gap-1 mb-2.5">
                   <span className="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 text-[9px] font-medium">
-                    卡片: {snap.nodes.length}
+                    {t('agents.canvas.snapshot.cardsBadge', { count: snap.nodes.length })}
                   </span>
                   {hasConnections && (
                     <span className="px-1.5 py-0.5 rounded bg-[#0A1B3D]/40 text-[#4080FF] text-[9px] font-medium">
-                      连线: {snap.connections.length}
+                      {t('agents.canvas.snapshot.connectionsBadge', { count: snap.connections.length })}
                     </span>
                   )}
                   {hasGroups && (
                     <span className="px-1.5 py-0.5 rounded bg-amber-950/40 text-amber-400 text-[9px] font-medium">
-                      分组: {snap.groups.length}
+                      {t('agents.canvas.snapshot.groupsBadge', { count: snap.groups.length })}
                     </span>
                   )}
                 </div>
@@ -368,10 +372,10 @@ export const CanvasSnapshotPanel: React.FC<CanvasSnapshotPanelProps> = ({
                 {/* Nodes breakdown row */}
                 <div className="flex items-center gap-2 pt-2 mt-2 shrink-0">
                   <div className="flex-1 flex gap-2 text-[9px] text-zinc-500">
-                    {counts.text > 0 && <span>文本:{counts.text}</span>}
-                    {counts.image > 0 && <span className="text-teal-500">图片:{counts.image}</span>}
-                    {counts.video > 0 && <span className="text-purple-400">视频:{counts.video}</span>}
-                    {counts.sticky > 0 && <span className="text-yellow-500">便签:{counts.sticky}</span>}
+                    {counts.text > 0 && <span>{t('agents.canvas.snapshot.textCount', { count: counts.text })}</span>}
+                    {counts.image > 0 && <span className="text-teal-500">{t('agents.canvas.snapshot.imageCount', { count: counts.image })}</span>}
+                    {counts.video > 0 && <span className="text-purple-400">{t('agents.canvas.snapshot.videoCount', { count: counts.video })}</span>}
+                    {counts.sticky > 0 && <span className="text-yellow-500">{t('agents.canvas.snapshot.stickyCount', { count: counts.sticky })}</span>}
                   </div>
 
                   {/* Restore CTA */}
@@ -380,7 +384,7 @@ export const CanvasSnapshotPanel: React.FC<CanvasSnapshotPanelProps> = ({
                     className="px-2 py-1 rounded bg-[#165DFF]/10 hover:bg-[#165DFF] hover:text-white text-[#4080FF] flex items-center gap-1 text-[10px] font-bold cursor-pointer transition-all"
                   >
                     <Play size={10} className="fill-current shrink-0" />
-                    <span>恢复此进度</span>
+                    <span>{t('agents.canvas.snapshot.restore')}</span>
                   </button>
                 </div>
                 </div>

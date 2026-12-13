@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Download, X } from 'lucide-react';
 import { cn } from '../MarkdownRenderer';
+import { translateAgentsPcCreativeText } from '../../i18n/registry';
 
 interface ImageLightboxProps {
   imageUrls: string[];
@@ -76,14 +77,14 @@ export const ImageLightbox: React.FC<ImageLightboxProps> = ({
     >
       {/* Top Panel Actions */}
       <div className="absolute top-0 inset-x-0 h-16 flex items-center justify-between px-6 bg-[#0A1B3D]/45 z-10">
-        <div className="text-zinc-400 text-sm font-medium font-mono">
+        <div className="text-zinc-400 text-sm font-medium font-mono dark:text-[#8A8E96]">
           {activeIndex + 1} / {imageUrls.length || 1}
         </div>
         <div className="flex items-center gap-3">
           <button
             onClick={handleDownloadClick}
             className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white transition-colors cursor-pointer"
-            title="下载图片"
+            title={translateAgentsPcCreativeText('agents.creative.lightbox.downloadImage')}
           >
             <Download size={18} />
           </button>
@@ -92,7 +93,7 @@ export const ImageLightbox: React.FC<ImageLightboxProps> = ({
             className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white text-sm transition-colors cursor-pointer font-medium flex items-center gap-1"
           >
             <X size={16} />
-            <span>关闭 ESC</span>
+            <span>{translateAgentsPcCreativeText('agents.creative.lightbox.closeEsc')}</span>
           </button>
         </div>
         </div>
@@ -103,7 +104,7 @@ export const ImageLightbox: React.FC<ImageLightboxProps> = ({
           <button
             onClick={handlePrev}
             className="absolute -left-16 p-3 rounded-full bg-white/5 hover:bg-white/10 text-white transition-all hover:scale-105 active:scale-95 cursor-pointer hidden md:flex items-center justify-center"
-            title="上一张"
+            title={translateAgentsPcCreativeText('agents.creative.lightbox.previousImage')}
           >
             <span className="text-xl">←</span>
           </button>
@@ -121,10 +122,10 @@ export const ImageLightbox: React.FC<ImageLightboxProps> = ({
           <button
             onClick={handleDownloadClick}
             className="absolute bottom-4 right-4 flex items-center gap-2 px-4 py-2 rounded-xl bg-black/75 hover:bg-black text-white hover:text-[#4080FF] cursor-pointer transition-all opacity-0 group-hover/img:opacity-100 hover:scale-105 backdrop-blur-md z-30"
-            title="下载当前图片"
+            title={translateAgentsPcCreativeText('agents.creative.lightbox.downloadCurrentImage')}
           >
             <Download size={16} />
-            <span className="text-xs font-semibold">保存到设备</span>
+            <span className="text-xs font-semibold">{translateAgentsPcCreativeText('agents.creative.lightbox.saveToDevice')}</span>
           </button>
         </div>
 
@@ -132,7 +133,7 @@ export const ImageLightbox: React.FC<ImageLightboxProps> = ({
           <button
             onClick={handleNext}
             className="absolute -right-16 p-3 rounded-full bg-white/5 hover:bg-white/10 text-white transition-all hover:scale-105 active:scale-95 cursor-pointer hidden md:flex items-center justify-center"
-            title="下一张"
+            title={translateAgentsPcCreativeText('agents.creative.lightbox.nextImage')}
           >
             <span className="text-xl">→</span>
           </button>

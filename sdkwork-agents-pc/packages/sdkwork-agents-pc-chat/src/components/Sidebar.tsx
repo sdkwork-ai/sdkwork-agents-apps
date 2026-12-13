@@ -209,14 +209,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
       >
         {/* Toast Overlay for Mini actions status */}
         {sidebarToast && (
-          <div className="absolute top-16 left-20 right-4 bg-[#0A1B3D] text-xs text-white px-3 py-2 rounded-xl flex items-center gap-1.5 justify-center z-50 animate-fade-in-down font-medium tracking-wide">
+          <div className="absolute top-16 left-20 right-4 bg-[var(--ag-color-rail,#0A1B3D)] text-xs text-[var(--ag-color-rail-text,#C9D6EA)] px-3 py-2 rounded-xl flex items-center gap-1.5 justify-center z-50 animate-fade-in-down font-medium tracking-wide">
             <Sparkles size={11} className="text-amber-400 animate-pulse" />
             <span>{sidebarToast}</span>
           </div>
         )}
 
         {/* Chat List Pane */}
-        <div className="flex-1 flex flex-col h-full bg-[#0A1B3D] min-w-0 z-10">
+        {/* Rail surface: `--ag-color-rail` is deep navy in light mode and the
+            neutral `#101012` step in dark mode, so the sidebar cannot stay navy
+            on the `#151517` dark canvas (THEME_DARKMODE_SPEC section 2.2). */}
+        <div className="flex-1 flex flex-col h-full bg-[var(--ag-color-rail,#0A1B3D)] min-w-0 z-10">
           {/* Top Header section */}
           <div className="p-3 pb-2 shrink-0 flex flex-col gap-1">
             <div className="flex items-center justify-between px-2 py-1 mb-2">
@@ -226,7 +229,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 viewBox="0 0 24 24"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
-                className="text-white"
+                className="text-[var(--ag-color-icon-on-rail,#C9D6EA)]"
               >
                 <path
                   d="M16.5 12C16.5 14.4853 14.4853 16.5 12 16.5C9.51472 16.5 7.5 14.4853 7.5 12C7.5 9.51472 9.51472 7.5 12 7.5C14.4853 7.5 16.5 9.51472 16.5 12Z"
@@ -300,13 +303,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
             />
 
             <div className="px-4 text-[15px] font-bold text-[var(--ag-color-rail-text,#C9D6EA)] mt-6 mb-2">
-              聊天
+              {t("sessionsTitle")}
             </div>
 
             {/* Category A: Pinned (已置顶) */}
             {pinnedSessions.length > 0 && (
               <div className="px-2">
-                <div className="text-[11px] font-semibold text-zinc-500 px-2.5 mb-1 flex items-center gap-1.5 uppercase tracking-wider">
+                <div className="text-[11px] font-semibold text-zinc-500 px-2.5 mb-1 flex items-center gap-1.5 uppercase tracking-wider dark:text-[#B4B7BE]">
                   <span>{t("pinned")}</span>
                 </div>
                 <div className="space-y-0.5">
@@ -330,7 +333,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         projectsList={projects}
                         onMoveToProject={(project) => {
                           void onMoveSessionToProject(session.id, project);
-                          setSidebarToast(`已移动到 ${project.name}`);
+                          setSidebarToast(t("movedToProject", { name: project.name }));
                         }}
                         canDelete={sessions.length > 1}
                       />
@@ -341,11 +344,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
             {/* Category B: Recent (最近) */}
             <div className="px-2">
-              <div className="text-[11px] font-semibold text-zinc-500 px-2.5 mb-1 flex items-center gap-1.5 uppercase tracking-wider">
+              <div className="text-[11px] font-semibold text-zinc-500 px-2.5 mb-1 flex items-center gap-1.5 uppercase tracking-wider dark:text-[#B4B7BE]">
                 {t("recent")}
               </div>
               {recentSessions.length === 0 ? (
-                <div className="text-xs text-zinc-600 px-3 py-1">
+                <div className="text-xs text-zinc-600 px-3 py-1 dark:text-[#B4B7BE]">
                   {t("noMatchingChats")}
                 </div>
               ) : (
@@ -370,7 +373,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         projectsList={projects}
                         onMoveToProject={(project) => {
                           void onMoveSessionToProject(session.id, project);
-                          setSidebarToast(`已移动到 ${project.name}`);
+                          setSidebarToast(t("movedToProject", { name: project.name }));
                         }}
                         canDelete={sessions.length > 1}
                       />

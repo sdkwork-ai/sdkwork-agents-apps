@@ -32,7 +32,7 @@ function ChevronDownIcon() {
       stroke="currentColor"
       strokeWidth="1.6"
       aria-hidden="true"
-      className="size-4 shrink-0 text-zinc-500"
+      className="size-4 shrink-0 text-zinc-500 dark:text-[#B4B7BE]"
     >
       <path d="M5 7.5 10 12.5 15 7.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
@@ -63,7 +63,7 @@ export function SelectionField({
 
   return (
     <div className="grid gap-1.5 text-sm">
-      <span className="text-xs font-medium text-zinc-400">{label}</span>
+      <span className="text-xs font-medium text-zinc-400 dark:text-[#8A8E96]">{label}</span>
       <button
         type="button"
         className="flex w-full items-center justify-between gap-3 rounded-md border border-zinc-700 bg-zinc-800/60 px-3 py-2 text-left text-zinc-100 hover:border-zinc-600 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-60"
@@ -82,13 +82,13 @@ export function SelectionField({
               </span>
             ))
           ) : (
-            <span className="text-zinc-500">{placeholder}</span>
+            <span className="text-zinc-500 dark:text-[#B4B7BE]">{placeholder}</span>
           )}
         </span>
         <ChevronDownIcon />
       </button>
       {hint ? (
-        <span id={hintId} className="text-xs text-zinc-500">
+        <span id={hintId} className="text-xs text-zinc-500 dark:text-[#B4B7BE]">
           {hint}
         </span>
       ) : null}

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { X, Search, Check, Layers } from 'lucide-react';
 import { cn } from '@sdkwork/agents-pc-commons';
 import { loadSkillCatalogPageByCategory } from '../services/SkillPresetCatalogService';
+import { t } from '../i18n';
 
 export interface SkillItem {
   id: string;
@@ -63,7 +64,9 @@ export const SelectSkillsModal: React.FC<SelectSkillsModalProps> = ({
     } catch (loadError) {
       console.error('Failed to load skills catalog:', loadError);
       setError(
-        loadError instanceof Error ? loadError.message : '无法加载技能目录，请检查 Skills SDK 配置',
+        loadError instanceof Error
+          ? loadError.message
+          : t('agents.editor.skills.loadFailed'),
       );
       if (!append) {
         setSkills([]);
@@ -120,12 +123,12 @@ export const SelectSkillsModal: React.FC<SelectSkillsModalProps> = ({
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[1024px] h-[720px] bg-white dark:bg-[#1e1e1e] rounded-2xl flex flex-col z-[101] overflow-hidden"
+            className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[1024px] h-[720px] bg-white dark:bg-[#1B1B1E] rounded-2xl flex flex-col z-[101] overflow-hidden"
           >
-            <div className="flex items-center justify-between p-6 bg-slate-50 dark:bg-[#202020] shrink-0">
+            <div className="flex items-center justify-between p-6 bg-slate-50 dark:bg-[#202024] shrink-0">
               <div>
-                <h2 className="text-xl font-bold text-slate-900 dark:text-gray-100 mb-1">选择 Agent Skills</h2>
-                <p className="text-xs text-slate-500 dark:text-gray-400">赋予智能体更高级的推理、反思和多维度协作能力。</p>
+                <h2 className="text-xl font-bold text-slate-900 dark:text-gray-100 mb-1">{t('agents.editor.skills.title')}</h2>
+                <p className="text-xs text-slate-500 dark:text-gray-400">{t('agents.editor.skills.subtitle')}</p>
               </div>
               <button
                 onClick={onClose}
@@ -136,15 +139,15 @@ export const SelectSkillsModal: React.FC<SelectSkillsModalProps> = ({
             </div>
 
             <div className="flex flex-1 min-h-0">
-              <div className="w-[200px] bg-slate-100 dark:bg-[#151515] py-5 flex flex-col shrink-0">
+              <div className="w-[200px] bg-slate-100 dark:bg-[#151517] py-5 flex flex-col shrink-0">
                 <div className="px-5 pb-5">
                   <div className="relative">
                     <input
                       type="text"
-                      placeholder="搜索心智..."
+                      placeholder={t('agents.editor.skills.searchPlaceholder')}
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full bg-slate-50 dark:bg-[#202020] rounded-xl pl-9 pr-3 py-2.5 text-sm text-slate-800 dark:text-gray-200 outline-none transition-colors"
+                      className="w-full bg-slate-50 dark:bg-[#202024] rounded-xl pl-9 pr-3 py-2.5 text-sm text-slate-800 dark:text-gray-200 outline-none transition-colors"
                     />
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-gray-500" size={16} />
                   </div>
@@ -152,11 +155,11 @@ export const SelectSkillsModal: React.FC<SelectSkillsModalProps> = ({
 
                 <div className="flex-1 overflow-y-auto custom-scrollbar px-4 space-y-6">
                   <div>
-                    <h3 className="text-[11px] font-semibold text-slate-500 dark:text-gray-500 uppercase tracking-wider mb-2 px-4">技能类型</h3>
+                    <h3 className="text-[11px] font-semibold text-slate-500 dark:text-gray-500 uppercase tracking-wider mb-2 px-4">{t('agents.editor.skills.typeLabel')}</h3>
                     <div className="space-y-1.5">
                       {[
-                        { id: 'workflow' as const, name: '心智与工作流' },
-                        { id: 'preset' as const, name: '角色预设' },
+                        { id: 'workflow' as const, name: t('agents.editor.skills.tab.workflow') },
+                        { id: 'preset' as const, name: t('agents.editor.skills.tab.preset') },
                       ].map(tab => (
                         <button
                           key={tab.id}
@@ -176,11 +179,11 @@ export const SelectSkillsModal: React.FC<SelectSkillsModalProps> = ({
                     </div>
                     </div>
 
-              <div className="flex-1 overflow-y-auto custom-scrollbar p-8 bg-slate-50 dark:bg-[#1a1a1a]">
+              <div className="flex-1 overflow-y-auto custom-scrollbar p-8 bg-slate-50 dark:bg-[#1B1B1E]">
                 {loading ? (
                   <div className="text-slate-500 dark:text-gray-500 text-sm text-center py-32 flex flex-col items-center justify-center gap-3">
                     <div className="w-6 h-6 border-2 border-[#165DFF] border-t-transparent rounded-full animate-spin" />
-                    正在加载技能目录...
+                    {t('agents.editor.skills.loading')}
                   </div>
                 ) : error ? (
                   <div className="text-center py-32 flex flex-col items-center justify-center gap-4">
@@ -190,13 +193,13 @@ export const SelectSkillsModal: React.FC<SelectSkillsModalProps> = ({
                       onClick={() => void loadSkills(activeTab, 1, false, debouncedQuery)}
                       className="px-4 py-2 rounded-xl text-sm bg-slate-900/5 dark:bg-white/5 hover:bg-slate-900/10 dark:hover:bg-white/10 text-slate-800 dark:text-gray-200"
                     >
-                      重试
+                      {t('agents.editor.skills.retry')}
                     </button>
                   </div>
                 ) : visibleItems.length === 0 ? (
                   <div className="text-slate-500 dark:text-gray-500 text-sm text-center py-32 flex flex-col items-center justify-center">
                     <Layers size={32} className="mb-4 text-slate-400 dark:text-gray-600 opacity-50" />
-                    没有找到匹配的项
+                    {t('agents.editor.skills.empty')}
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pb-20">
@@ -207,10 +210,10 @@ export const SelectSkillsModal: React.FC<SelectSkillsModalProps> = ({
                           key={item.id}
                           onClick={() => handleSelect(item)}
                           className={cn(
-                            "relative group bg-slate-100 dark:bg-[#252528] rounded-xl p-5 cursor-pointer transition-all hover:-translate-y-1 flex flex-col",
+                            "relative group bg-slate-100 dark:bg-[#202024] rounded-xl p-5 cursor-pointer transition-all hover:-translate-y-1 flex flex-col",
                             isSelected
                             ? "bg-[#165DFF]/5"
-                            : "hover:bg-slate-200 dark:hover:bg-[#2a2a2d]"
+                            : "hover:bg-slate-200 dark:hover:bg-[#26262A]"
                           )}
                         >
                           {isSelected && (
@@ -220,7 +223,7 @@ export const SelectSkillsModal: React.FC<SelectSkillsModalProps> = ({
                           )}
 
                           <div className="flex items-center gap-3 mb-3">
-                            <div className="w-10 h-10 rounded-lg bg-white dark:bg-[#1e1e1e] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                            <div className="w-10 h-10 rounded-lg bg-white dark:bg-[#1B1B1E] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                               {item.icon}
                             </div>
                             <div className="flex-1 min-w-0 pr-4">
@@ -249,23 +252,23 @@ export const SelectSkillsModal: React.FC<SelectSkillsModalProps> = ({
                       onClick={() => void loadSkills(activeTab, page + 1, true, debouncedQuery)}
                       className="px-5 py-2.5 rounded-xl text-sm font-medium bg-slate-900/5 dark:bg-white/5 hover:bg-slate-900/10 dark:hover:bg-white/10 text-slate-700 dark:text-gray-300 transition-colors disabled:opacity-50"
                     >
-                      {loadingMore ? '加载中...' : '加载更多'}
+                      {loadingMore ? t('agents.editor.skills.loadingMore') : t('agents.editor.skills.loadMore')}
                     </button>
                   </div>
                 )}
               </div>
               </div>
 
-                <div className="p-5 bg-slate-50 dark:bg-[#202020] flex items-center justify-between shrink-0">
+                <div className="p-5 bg-slate-50 dark:bg-[#202024] flex items-center justify-between shrink-0">
               <div className="text-sm text-slate-500 dark:text-gray-400">
-                已启用 <span className="text-[#4080FF] font-semibold">{currentSelection.length}</span> 项技能
+                {t('agents.editor.skills.selectedPrefix')}<span className="text-[#4080FF] font-semibold">{currentSelection.length}</span>{t('agents.editor.skills.selectedSuffix')}
               </div>
               <div className="flex items-center gap-3">
                 <button
                   onClick={onClose}
                   className="px-5 py-2.5 rounded-xl text-sm font-medium text-slate-700 dark:text-gray-300 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors"
                 >
-                  取消
+                  {t('agents.editor.skills.cancel')}
                 </button>
                 <button
                   onClick={() => {
@@ -277,7 +280,7 @@ export const SelectSkillsModal: React.FC<SelectSkillsModalProps> = ({
                   }}
                   className="px-6 py-2.5 rounded-xl text-sm font-medium bg-[#0E42D2] hover:bg-[#165DFF] text-white transition-all"
                 >
-                  确认启用
+                  {t('agents.editor.skills.confirm')}
                 </button>
               </div>
               </div>

@@ -13,6 +13,7 @@ import type { AgentCategoryNode } from './agentTaxonomy';
 import { formatAgentArchiveSize } from './agentArchivePackage';
 import { AgentBasicInfoDialog } from './AgentBasicInfoDialog';
 import { AgentPackageUpload } from './AgentPackageUpload';
+import { t } from './i18n';
 import {
   buildAgentConfigFromBasics,
   requiresPackageUpload,
@@ -67,9 +68,13 @@ const DEFAULT_BASE_CONFIG: AgentCreationBaseConfig = { type: 'normal' };
  * — with a connection hint the operator cannot act on.
  */
 function describeAgentWriteFailure(error: unknown, editing: boolean): string {
-  const action = editing ? '保存智能体失败' : '创建智能体失败';
+  const action = editing
+    ? t('agents.authoring.flow.saveAgentFailed')
+    : t('agents.authoring.flow.createAgentFailed');
   const detail = error instanceof Error ? error.message.trim() : String(error ?? '').trim();
-  return detail ? `${action}：${detail}` : `${action}，请稍后重试`;
+  return detail
+    ? t('agents.authoring.flow.failureWithDetail', { action, detail })
+    : t('agents.authoring.flow.failureRetry', { action });
 }
 
 function draftFromExistingAgent(agent: AgentAuthoringConfig): AgentBasicsDraft {
@@ -138,7 +143,7 @@ export function AgentCreationFlow({
       onCompleted(agent);
       return;
     }
-    toast(`智能体「${agent.name}」已保存`, 'success');
+    toast(t('agents.authoring.flow.saved', { name: agent.name }), 'success');
   };
 
   const handleBasicsSubmit = async (
@@ -181,7 +186,7 @@ export function AgentCreationFlow({
           // make the operator retry a create and produce a duplicate. Persisting
           // the avatar is a follow-up write, so it degrades to a visible warning.
           console.error('Agent avatar persist failed', avatarError);
-          toast('智能体已保存，但头像未能保存，请在编辑页重新设置', 'error');
+          toast(t('agents.authoring.flow.avatarSaveFailed'), 'error');
         }
       }
       if (requiresPackageUpload(nextDraft)) {
@@ -230,7 +235,7 @@ export function AgentCreationFlow({
       finish(updated);
     } catch (updateError) {
       console.error('Local agent package registration failed', updateError);
-      setError('安装包已上传，但写入智能体失败，请重试');
+      setError(t('agents.authoring.flow.packageWriteFailed'));
     } finally {
       setBusy(false);
     }
@@ -245,7 +250,7 @@ export function AgentCreationFlow({
       agentRecord?.distribution?.kind === 'archive' ? agentRecord.distribution : null;
     const packageLabel = distribution?.fileName
       ?? distribution?.archiveRef
-      ?? '目录安装包';
+      ?? t('agents.authoring.flow.defaultPackageLabel');
     const packageSize = formatAgentArchiveSize(distribution?.sizeBytes) ?? '';
     const isUploaded = Boolean(distribution?.driveUri);
     const driveUri = distribution?.driveUri ?? '';
@@ -260,26 +265,31 @@ export function AgentCreationFlow({
         <ModalWrapper
           isOpen={open}
           onClose={close}
-          title={`${editingId ? '更新' : '上传'}「${agentRecord?.name ?? draft?.name ?? ''}」安装包`}
+          title={t('agents.authoring.flow.packageTitle', {
+            action: editingId
+              ? t('agents.authoring.flow.packageAction.update')
+              : t('agents.authoring.flow.packageAction.upload'),
+            name: agentRecord?.name ?? draft?.name ?? '',
+          })}
           width="w-[520px]"
           footer={null}
         >
           <div className="space-y-4">
             <p className="text-[12px] leading-relaxed text-slate-500 dark:text-gray-400">
-              本地执行智能体以 zip 安装包分发。上传后平台会登记 Drive 定位与 SHA-256
-              校验和，Harness 运行时安装时据此校验完整性。
-              {editingId
-                ? ''
-                : '创建后保持草稿状态，安装与启用由本地 Harness 客户端完成。'}
+              {t(editingId
+                ? 'agents.authoring.flow.packageIntro'
+                : 'agents.authoring.flow.packageIntroCreating')}
             </p>
 
             {distribution ? (
               <div className="rounded-lg bg-slate-900/[0.04] dark:bg-white/[0.04] p-3 text-[12px] leading-relaxed text-slate-600 dark:text-gray-300">
-                <div className="font-medium text-slate-800 dark:text-gray-100">当前安装包</div>
+                <div className="font-medium text-slate-800 dark:text-gray-100">{t('agents.authoring.flow.currentPackage')}</div>
                 <div className="mt-1 break-all">
                   {packageLabel}
                   {packageSize ? ` · ${packageSize}` : ''}
-                  {isUploaded ? ' · 已上传' : ' · 目录引用（未上传）'}
+                  {isUploaded
+                    ? ` · ${t('agents.authoring.flow.packageUploaded')}`
+                    : ` · ${t('agents.authoring.flow.packageCatalogReference')}`}
                 </div>
                 {distribution.checksum ? (
                   <div className="mt-1 font-mono text-[10px] text-slate-500 dark:text-gray-500 break-all">
@@ -288,19 +298,19 @@ export function AgentCreationFlow({
                 ) : null}
                 {driveUri ? (
                   <button
-                    className="mt-2 text-[11px] font-medium text-[#165DFF] hover:text-[#4080FF] dark:text-[#6ea8ff]"
+                    className="mt-2 text-[11px] font-medium text-[#165DFF] hover:text-[#4080FF] dark:text-[#6AA0FF]"
                     onClick={() => {
                       void agentsDriveUploadService
                         .resolvePreviewUrl(driveUri)
                         .then((url) => window.open(url, '_blank', 'noopener,noreferrer'))
                         .catch((downloadError) => {
                           console.error('Failed to resolve the agent package download URL', downloadError);
-                          toast('安装包下载地址获取失败，请稍后重试', 'error');
+                          toast(t('agents.authoring.flow.downloadFailed'), 'error');
                         });
                     }}
                     type="button"
                   >
-                    下载当前安装包
+                    {t('agents.authoring.flow.downloadPackage')}
                   </button>
                 ) : null}
               </div>
@@ -309,7 +319,11 @@ export function AgentCreationFlow({
             <AgentPackageUpload
               disabled={busy}
               onUploaded={(next) => void handleArchiveUploaded(next)}
-              submitLabel={editingId ? '上传并更新' : '上传并完成创建'}
+              submitLabel={
+                editingId
+                  ? t('agents.authoring.flow.uploadAndUpdate')
+                  : t('agents.authoring.flow.uploadAndFinish')
+              }
               upload={(file, onProgress) =>
                 services.uploadPackage({
                   file,
@@ -321,7 +335,7 @@ export function AgentCreationFlow({
 
             {engineChanged ? (
               <div className="rounded bg-amber-500/5 p-2.5 text-[12px] leading-relaxed text-amber-600 dark:text-amber-400">
-                运行引擎已变更，请上传与新引擎匹配的安装包；当前安装包不能继续沿用。
+                {t('agents.authoring.flow.engineChanged')}
               </div>
             ) : null}
 
@@ -334,7 +348,7 @@ export function AgentCreationFlow({
             <div className="flex items-center justify-between gap-3">
               {editingId && distribution && !engineChanged ? (
                 <button
-                  className="text-[12px] text-[#165DFF] hover:text-[#4080FF] dark:text-[#6ea8ff]"
+                  className="text-[12px] text-[#165DFF] hover:text-[#4080FF] dark:text-[#6AA0FF]"
                   disabled={busy}
                   onClick={() => {
                     if (agentRecord) {
@@ -343,7 +357,7 @@ export function AgentCreationFlow({
                   }}
                   type="button"
                 >
-                  保留当前安装包，完成
+                  {t('agents.authoring.flow.keepPackage')}
                 </button>
               ) : (
                 <span />
@@ -363,7 +377,7 @@ export function AgentCreationFlow({
                   }}
                   type="button"
                 >
-                  稍后上传，保留为草稿
+                  {t('agents.authoring.flow.uploadLater')}
                 </button>
               )}
             </div>
@@ -385,9 +399,11 @@ export function AgentCreationFlow({
         onClose={close}
         onSubmit={(nextDraft, avatar) => void handleBasicsSubmit(nextDraft, avatar)}
         open={open}
-        submitLabel="下一步"
+        submitLabel={t('agents.authoring.flow.nextStep')}
         submitting={busy}
-        title={title ?? (editingId ? '更新本地智能体' : '创建智能体')}
+        title={title ?? (editingId
+          ? t('agents.authoring.flow.updateLocalAgentTitle')
+          : t('agents.authoring.flow.createAgentTitle'))}
       />
       <ToastContainer />
     </>

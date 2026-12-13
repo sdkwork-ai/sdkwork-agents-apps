@@ -10,6 +10,7 @@
 import React, { useCallback, useState } from 'react';
 import { Hammer, Mic, Plus } from 'lucide-react';
 
+import { t, type AgentsPcAssetsMessageKey } from './i18n';
 import {
   AssetsHeader,
   type AssetsHeaderAction,
@@ -24,31 +25,33 @@ import { HistoryPanel } from './views/HistoryPanel';
 import { LibraryView } from './views/LibraryView';
 import { SpeakerLibraryView } from './views/SpeakerLibraryView';
 
-const PENDING_TABS: Partial<Record<AssetsTabId, { title: string; hint: string }>> = {
+const PENDING_TABS: Partial<
+  Record<AssetsTabId, { title: AgentsPcAssetsMessageKey; hint: AgentsPcAssetsMessageKey }>
+> = {
   subject: {
-    title: '主体能力迁移中',
-    hint: '角色与主体已统一到「我的角色」，请在该资产库维护人物主体。',
+    title: 'agents.assets.pending.subject.title',
+    hint: 'agents.assets.pending.subject.hint',
   },
   canvas: {
-    title: '画布不在资产体系内',
-    hint: '画布属于创作编排能力，请在创作工作区打开；资产页只维护可复用的资产。',
+    title: 'agents.assets.pending.canvas.title',
+    hint: 'agents.assets.pending.canvas.hint',
   },
 };
 
 /** Tabs backed by a loaded panel: they own a filter, a count, and a create action. */
-const SEARCH_PLACEHOLDER: Partial<Record<AssetsTabId, string>> = {
-  history: '搜索生成记录',
-  voice: '搜索发音人',
-  character: '搜索角色',
-  prop: '搜索道具',
-  scene: '搜索场景',
+const SEARCH_PLACEHOLDER: Partial<Record<AssetsTabId, AgentsPcAssetsMessageKey>> = {
+  history: 'agents.assets.search.history',
+  voice: 'agents.assets.search.voice',
+  character: 'agents.assets.search.character',
+  prop: 'agents.assets.search.prop',
+  scene: 'agents.assets.search.scene',
 };
 
-const CREATE_LABEL: Record<LibraryAssetType, string> = {
-  voice: '克隆声音',
-  character: '新建角色',
-  prop: '新建道具',
-  scene: '新建场景',
+const CREATE_LABEL: Record<LibraryAssetType, AgentsPcAssetsMessageKey> = {
+  voice: 'agents.assets.create.voice',
+  character: 'agents.assets.create.character',
+  prop: 'agents.assets.create.prop',
+  scene: 'agents.assets.create.scene',
 };
 
 /** @param tab - candidate tab id. @returns whether the tab hosts an authored library. */
@@ -86,16 +89,17 @@ export const AssetsView: React.FC = () => {
   const searchPlaceholder = SEARCH_PLACEHOLDER[activeTab];
   const search: AssetsHeaderSearch | undefined = searchPlaceholder === undefined
     ? undefined
-    : { value: query, placeholder: searchPlaceholder, onChange: setQuery };
+    : { value: query, placeholder: t(searchPlaceholder), onChange: setQuery };
 
   const action: AssetsHeaderAction | undefined = isLibraryTab(activeTab)
     && (activeTab !== 'voice' || isSpeakerLibraryAvailable())
     ? {
-      label: CREATE_LABEL[activeTab],
+      label: t(CREATE_LABEL[activeTab]),
       icon: activeTab === 'voice' ? <Mic size={13} /> : <Plus size={13} />,
       onClick: () => setCreateTarget(activeTab),
     }
     : undefined;
+  const pendingTab = PENDING_TABS[activeTab];
 
   return (
     <div className="flex h-full w-full flex-col bg-[var(--ag-color-background,#F4F7FC)] text-[var(--ag-color-text-primary,#0A1B3D)]">
@@ -147,16 +151,16 @@ export const AssetsView: React.FC = () => {
             onCountChange={reportCount}
           />
         ) : null}
-        {PENDING_TABS[activeTab] !== undefined ? (
+        {pendingTab !== undefined ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-1.5 px-6 text-center">
             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--ag-color-surface-muted,#EAF1FB)] text-[var(--ag-color-icon-default,#5B6B88)]">
               <Hammer size={24} />
             </div>
             <p className="mt-2 text-sm font-semibold text-[var(--ag-color-text-primary,#0A1B3D)]">
-              {PENDING_TABS[activeTab]?.title}
+              {t(pendingTab.title)}
             </p>
             <p className="max-w-md text-xs text-[var(--ag-color-text-secondary,#5B6B88)]">
-              {PENDING_TABS[activeTab]?.hint}
+              {t(pendingTab.hint)}
             </p>
           </div>
         ) : null}

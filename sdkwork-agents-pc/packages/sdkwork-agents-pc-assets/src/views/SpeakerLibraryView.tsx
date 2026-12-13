@@ -10,6 +10,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2, Mic, Play, Trash2, TriangleAlert } from 'lucide-react';
 import { cn, toast } from '@sdkwork/agents-pc-commons';
 
+import { formatAssetsNumber, t, tSpeakerStatus } from '../i18n';
 import { matchesAssetQuery } from '../search';
 import { libraryService } from '../services/LibraryService';
 import {
@@ -22,13 +23,6 @@ import {
   LibraryErrorState,
   LibraryLoadingState,
 } from '../components/library/LibraryStates';
-
-const STATUS_LABEL: Record<string, string> = {
-  training: '训练中',
-  ready: '可用',
-  failed: '克隆失败',
-  disabled: '已停用',
-};
 
 const POLL_INTERVAL_MS = 5000;
 
@@ -58,7 +52,9 @@ export const SpeakerLibraryView: React.FC<SpeakerLibraryViewProps> = ({ query, o
     try {
       setSpeakers(await speakerLibraryService.listSpeakers());
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : '发音人加载失败');
+      setError(loadError instanceof Error
+        ? loadError.message
+        : t('agents.assets.voice.list.loadFailed'));
     } finally {
       setLoading(false);
     }
@@ -105,26 +101,31 @@ export const SpeakerLibraryView: React.FC<SpeakerLibraryViewProps> = ({ query, o
 
   const handlePlay = async (speaker: SpeakerRecord) => {
     if (speaker.sampleDriveUri === undefined) {
-      toast('该发音人暂无参考音频', 'info');
+      toast(t('agents.assets.voice.list.noSample'), 'info');
       return;
     }
     try {
       const url = await libraryService.resolvePreview(speaker.sampleDriveUri);
       await new Audio(url).play();
     } catch {
-      toast('参考音频播放失败', 'error');
+      toast(t('agents.assets.voice.list.playFailed'), 'error');
     }
   };
 
   const handleDelete = async (speaker: SpeakerRecord) => {
-    if (!window.confirm(`确定删除发音人「${speaker.name}」吗？删除后不可恢复。`)) return;
+    if (!window.confirm(t('agents.assets.voice.list.deleteConfirm', { name: speaker.name }))) return;
     setBusyId(speaker.assetId);
     try {
       await speakerLibraryService.deleteSpeaker(speaker);
       setSpeakers((current) => current.filter((entry) => entry.assetId !== speaker.assetId));
-      toast('发音人已删除', 'success');
+      toast(t('agents.assets.voice.list.deleted'), 'success');
     } catch (deleteError) {
-      toast(deleteError instanceof Error ? deleteError.message : '删除失败', 'error');
+      toast(
+        deleteError instanceof Error
+          ? deleteError.message
+          : t('agents.assets.voice.list.deleteFailed'),
+        'error',
+      );
     } finally {
       setBusyId(null);
     }
@@ -133,26 +134,29 @@ export const SpeakerLibraryView: React.FC<SpeakerLibraryViewProps> = ({ query, o
   if (!available) {
     return (
       <LibraryEmptyState
-        title="发音人服务未启用"
-        hint="当前部署未配置声音服务，配置后即可克隆声音并管理发音人。"
+        title={t('agents.assets.voice.list.unavailable.title')}
+        hint={t('agents.assets.voice.list.unavailable.hint')}
       />
     );
   }
 
   return (
     <section className="flex flex-1 flex-col overflow-hidden">
-      {loading ? <LibraryLoadingState label="发音人加载中…" /> : null}
+      {loading ? <LibraryLoadingState label={t('agents.assets.voice.list.loading')} /> : null}
       {error !== null ? <LibraryErrorState message={error} onRetry={() => void load()} /> : null}
 
       {!loading && error === null && speakers.length === 0 ? (
         <LibraryEmptyState
-          title="还没有发音人"
-          hint="点击右上角「克隆声音」，录制或上传一段 3–30 秒清晰人声即可创建。"
+          title={t('agents.assets.voice.list.empty.title')}
+          hint={t('agents.assets.voice.list.empty.hint')}
         />
       ) : null}
 
       {!loading && error === null && speakers.length > 0 && visibleSpeakers.length === 0 ? (
-        <LibraryEmptyState title="没有匹配的结果" hint="换个关键词试试。" />
+        <LibraryEmptyState
+          title={t('agents.assets.voice.list.noMatch.title')}
+          hint={t('agents.assets.voice.list.noMatch.hint')}
+        />
       ) : null}
 
       {!loading && visibleSpeakers.length > 0 ? (
@@ -180,17 +184,23 @@ export const SpeakerLibraryView: React.FC<SpeakerLibraryViewProps> = ({ query, o
                           : 'bg-[var(--ag-color-warning,#FF7D00)]/12 text-[var(--ag-color-warning,#FF7D00)]',
                     )}
                   >
-                    {STATUS_LABEL[speaker.status] ?? speaker.status}
+                    {tSpeakerStatus(speaker.status)}
                   </span>
                   <span className="shrink-0 text-[10px] text-[var(--ag-color-text-tertiary,#8A97AD)]">
-                    {speaker.cloneMode === 'upload' ? '文件上传' : '现场录制'}
+                    {speaker.cloneMode === 'upload'
+                      ? t('agents.assets.voice.cloneMode.upload')
+                      : t('agents.assets.voice.cloneMode.recording')}
                   </span>
                 </div>
                 <p className="truncate text-xs text-[var(--ag-color-text-secondary,#5B6B88)]">
-                  {speaker.description ?? '未填写用途'}
+                  {speaker.description ?? t('agents.assets.voice.list.noDescription')}
                   {speaker.sampleDurationSeconds === undefined
                     ? ''
-                    : ` · 参考音频 ${speaker.sampleDurationSeconds.toFixed(1)}s`}
+                    : t('agents.assets.voice.list.duration', {
+                      seconds: formatAssetsNumber(speaker.sampleDurationSeconds, {
+                        maximumFractionDigits: 1,
+                      }),
+                    })}
                 </p>
                 {speaker.status === 'failed' && speaker.lastError !== undefined ? (
                   <p className="flex items-center gap-1 text-[11px] text-[var(--ag-color-danger,#F53F3F)]">
@@ -207,7 +217,7 @@ export const SpeakerLibraryView: React.FC<SpeakerLibraryViewProps> = ({ query, o
                   type="button"
                   onClick={() => void handlePlay(speaker)}
                   disabled={speaker.sampleDriveUri === undefined}
-                  aria-label={`试听${speaker.name}`}
+                  aria-label={t('agents.assets.voice.list.play', { name: speaker.name })}
                   className="rounded-ag-pill p-1.5 text-[var(--ag-color-text-secondary,#5B6B88)] hover:bg-[var(--ag-color-surface-muted,#EAF1FB)] disabled:opacity-40"
                 >
                   <Play size={14} />
@@ -216,7 +226,7 @@ export const SpeakerLibraryView: React.FC<SpeakerLibraryViewProps> = ({ query, o
                   type="button"
                   onClick={() => void handleDelete(speaker)}
                   disabled={busyId === speaker.assetId}
-                  aria-label={`删除${speaker.name}`}
+                  aria-label={t('agents.assets.voice.list.delete', { name: speaker.name })}
                   className="rounded-ag-pill p-1.5 text-[var(--ag-color-danger,#F53F3F)] hover:bg-[var(--ag-color-danger,#F53F3F)]/10 disabled:opacity-40"
                 >
                   <Trash2 size={14} />

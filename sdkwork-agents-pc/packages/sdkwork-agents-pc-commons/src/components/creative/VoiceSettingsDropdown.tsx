@@ -2,30 +2,134 @@ import React, { useState } from 'react';
 import { Mic, Search, Play, Pause, Check } from 'lucide-react';
 import { cn } from '../MarkdownRenderer';
 import { useAdaptiveDropdown } from '../../hooks/useAdaptiveDropdown';
+import { translateAgentsPcCreativeText } from '../../i18n/registry';
 
 export const VOICE_CATEGORIES = [
-  { id: 'all', label: '全部' },
-  { id: 'zh', label: '中文' },
-  { id: 'en', label: '英文' },
-  { id: 'multi', label: '多语种' },
-  { id: 'dialect', label: '方言' }
-];
+  { id: 'all', labelKey: 'agents.creative.voice.category.all' },
+  { id: 'zh', labelKey: 'agents.creative.voice.category.zh' },
+  { id: 'en', labelKey: 'agents.creative.voice.category.en' },
+  { id: 'multi', labelKey: 'agents.creative.voice.category.multi' },
+  { id: 'dialect', labelKey: 'agents.creative.voice.category.dialect' }
+] as const;
+
+/** One built-in fallback voice. Copy is resolved at render time, not at import. */
+export interface CreativeVoiceOption {
+  id: string;
+  nameKey: string;
+  category: string;
+  tagKeys: readonly string[];
+  premium: boolean;
+  duration: string;
+}
 
 /**
  * Fallback voices for a speech model whose vendor voice list is unknown (the
  * catalog publishes dynamic voice bindings for ElevenLabs / Seed TTS). A model
  * with a known vendor voice list renders that list instead.
  */
-export const VOICE_OPTIONS = [
-  { id: 'zh_male_1', name: '阳光青年', category: 'zh', tags: ['男声', '朝气', '清晰'], premium: true, duration: '0:05' },
-  { id: 'zh_female_1', name: '温柔知性', category: 'zh', tags: ['女声', '播音', '抒情'], premium: false, duration: '0:06' },
-  { id: 'zh_female_2', name: '活力少女', category: 'zh', tags: ['女声', '甜美', '二次元'], premium: true, duration: '0:04' },
-  { id: 'zh_male_2', name: '浑厚男低音', category: 'zh', tags: ['男声', '沉稳', '解说'], premium: false, duration: '0:07' },
-  { id: 'en_male_1', name: '沉稳大叔 (英)', category: 'en', tags: ['男声', '英音', '磁性'], premium: true, duration: '0:05' },
-  { id: 'en_female_1', name: '知性女主 (英)', category: 'en', tags: ['女声', '美音', '新闻'], premium: false, duration: '0:05' },
-  { id: 'multi_1', name: '全球通', category: 'multi', tags: ['多语种', '纪录片'], premium: true, duration: '0:08' },
-  { id: 'dialect_1', name: '川渝幺妹', category: 'dialect', tags: ['女声', '四川话', '活泼'], premium: false, duration: '0:06' },
+export const VOICE_OPTIONS: readonly CreativeVoiceOption[] = [
+  {
+    id: 'zh_male_1',
+    nameKey: 'agents.creative.voice.option.zh_male_1',
+    category: 'zh',
+    tagKeys: [
+      'agents.creative.voice.tag.male',
+      'agents.creative.voice.tag.energetic',
+      'agents.creative.voice.tag.clear',
+    ],
+    premium: true,
+    duration: '0:05'
+  },
+  {
+    id: 'zh_female_1',
+    nameKey: 'agents.creative.voice.option.zh_female_1',
+    category: 'zh',
+    tagKeys: [
+      'agents.creative.voice.tag.female',
+      'agents.creative.voice.tag.broadcast',
+      'agents.creative.voice.tag.lyrical',
+    ],
+    premium: false,
+    duration: '0:06'
+  },
+  {
+    id: 'zh_female_2',
+    nameKey: 'agents.creative.voice.option.zh_female_2',
+    category: 'zh',
+    tagKeys: [
+      'agents.creative.voice.tag.female',
+      'agents.creative.voice.tag.sweet',
+      'agents.creative.voice.tag.anime',
+    ],
+    premium: true,
+    duration: '0:04'
+  },
+  {
+    id: 'zh_male_2',
+    nameKey: 'agents.creative.voice.option.zh_male_2',
+    category: 'zh',
+    tagKeys: [
+      'agents.creative.voice.tag.male',
+      'agents.creative.voice.tag.calm',
+      'agents.creative.voice.tag.narration',
+    ],
+    premium: false,
+    duration: '0:07'
+  },
+  {
+    id: 'en_male_1',
+    nameKey: 'agents.creative.voice.option.en_male_1',
+    category: 'en',
+    tagKeys: [
+      'agents.creative.voice.tag.male',
+      'agents.creative.voice.tag.british',
+      'agents.creative.voice.tag.magnetic',
+    ],
+    premium: true,
+    duration: '0:05'
+  },
+  {
+    id: 'en_female_1',
+    nameKey: 'agents.creative.voice.option.en_female_1',
+    category: 'en',
+    tagKeys: [
+      'agents.creative.voice.tag.female',
+      'agents.creative.voice.tag.american',
+      'agents.creative.voice.tag.news',
+    ],
+    premium: false,
+    duration: '0:05'
+  },
+  {
+    id: 'multi_1',
+    nameKey: 'agents.creative.voice.option.multi_1',
+    category: 'multi',
+    tagKeys: [
+      'agents.creative.voice.tag.multilingual',
+      'agents.creative.voice.tag.documentary',
+    ],
+    premium: true,
+    duration: '0:08'
+  },
+  {
+    id: 'dialect_1',
+    nameKey: 'agents.creative.voice.option.dialect_1',
+    category: 'dialect',
+    tagKeys: [
+      'agents.creative.voice.tag.female',
+      'agents.creative.voice.tag.sichuan',
+      'agents.creative.voice.tag.lively',
+    ],
+    premium: false,
+    duration: '0:06'
+  },
 ];
+
+/** Localized display name of a built-in fallback voice. */
+export function resolveVoiceOptionName(id: string): string {
+  const option = VOICE_OPTIONS.find((item) => item.id === id);
+  return option ? translateAgentsPcCreativeText(option.nameKey) : '';
+}
 
 /** One vendor voice the selected speech model exposes. */
 export interface VoiceSettingsVoiceOption {
@@ -61,8 +165,12 @@ export const VoiceSettingsDropdown: React.FC<VoiceSettingsDropdownProps> = ({
 
   const filteredOptions = VOICE_OPTIONS.filter(v => {
     const matchesCategory = activeVoiceCategory === 'all' || v.category === activeVoiceCategory;
-    const matchesSearch = v.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          v.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()));
+    const matchesSearch = translateAgentsPcCreativeText(v.nameKey)
+      .toLowerCase()
+      .includes(searchQuery.toLowerCase()) ||
+        v.tagKeys.some(tagKey => translateAgentsPcCreativeText(tagKey)
+          .toLowerCase()
+          .includes(searchQuery.toLowerCase()));
     return matchesCategory && matchesSearch;
   });
 
@@ -73,14 +181,14 @@ export const VoiceSettingsDropdown: React.FC<VoiceSettingsDropdownProps> = ({
       <div
         ref={dropdownRef}
         className={cn(
-          "absolute left-0 sm:left-[80px] w-[calc(100vw-32px)] sm:w-[380px] max-w-[380px] bg-white rounded-2xl z-50 animate-in fade-in zoom-in-95 duration-100 flex flex-col overflow-y-auto custom-scrollbar dark:bg-[#222222]",
+          "absolute left-0 sm:left-[80px] w-[calc(100vw-32px)] sm:w-[380px] max-w-[380px] bg-white rounded-2xl z-50 animate-in fade-in zoom-in-95 duration-100 flex flex-col overflow-y-auto custom-scrollbar dark:bg-[#202024]",
           placement === 'top' ? "bottom-full mb-2" : "top-full mt-2"
         )}
         style={{ maxHeight: maxHeight === null ? '360px' : `${maxHeight}px` }}
       >
         <div className="p-3 pb-2 shrink-0 flex items-center justify-between px-4">
-          <span className="text-[14px] font-medium text-zinc-800 dark:text-zinc-200">选择音色</span>
-          <span className="text-[11px] text-zinc-500 dark:text-zinc-400">由所选模型提供</span>
+          <span className="text-[14px] font-medium text-zinc-800 dark:text-zinc-200">{translateAgentsPcCreativeText('agents.creative.voice.choose')}</span>
+          <span className="text-[11px] text-zinc-500 dark:text-zinc-400">{translateAgentsPcCreativeText('agents.creative.voice.providedByModel')}</span>
         </div>
         <div className="flex-1 overflow-y-auto p-2 space-y-1 custom-scrollbar">
           {vendorVoices.map(voice => (
@@ -92,11 +200,11 @@ export const VoiceSettingsDropdown: React.FC<VoiceSettingsDropdownProps> = ({
               }}
               className={cn(
                 "w-full flex items-center justify-between gap-3 p-3 rounded-xl transition-colors text-left",
-                selectedVoice === voice.id ? "bg-[#165DFF]/10" : "hover:bg-black/5 dark:hover:bg-[#2a2a2a]"
+                selectedVoice === voice.id ? "bg-[#165DFF]/10" : "hover:bg-black/5 dark:hover:bg-[#26262A]"
               )}
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 bg-black/5 text-zinc-500 dark:bg-[#333333] dark:text-zinc-300">
+                <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 bg-black/5 text-zinc-500 dark:bg-[#26262A] dark:text-zinc-300">
                   <Mic size={16} />
                 </div>
                 <div className="flex flex-col gap-0.5 min-w-0">
@@ -122,7 +230,7 @@ export const VoiceSettingsDropdown: React.FC<VoiceSettingsDropdownProps> = ({
     <div
       ref={dropdownRef}
       className={cn(
-        "absolute left-0 sm:left-[80px] w-[calc(100vw-32px)] sm:w-[420px] max-w-[420px] bg-white rounded-2xl z-50 animate-in fade-in zoom-in-95 duration-100 flex flex-col overflow-y-auto custom-scrollbar dark:bg-[#222222]",
+        "absolute left-0 sm:left-[80px] w-[calc(100vw-32px)] sm:w-[420px] max-w-[420px] bg-white rounded-2xl z-50 animate-in fade-in zoom-in-95 duration-100 flex flex-col overflow-y-auto custom-scrollbar dark:bg-[#202024]",
         placement === 'top' ? "bottom-full mb-2" : "top-full mt-2"
       )}
       style={{ maxHeight: maxHeight === null ? '450px' : `${maxHeight}px` }}
@@ -130,9 +238,9 @@ export const VoiceSettingsDropdown: React.FC<VoiceSettingsDropdownProps> = ({
       {/* Header & Categories */}
       <div className="p-3 pb-2 shrink-0">
         <div className="flex items-center justify-between mb-3 px-1">
-          <span className="text-[14px] font-medium text-zinc-800 dark:text-zinc-200">选择音色</span>
+          <span className="text-[14px] font-medium text-zinc-800 dark:text-zinc-200">{translateAgentsPcCreativeText('agents.creative.voice.choose')}</span>
             <button className="text-[12px] flex items-center gap-1 text-[#4080FF] hover:text-[#4080FF] transition-colors">
-            <Mic size={12} /> 我的声音
+            <Mic size={12} /> {translateAgentsPcCreativeText('agents.creative.voice.mine')}
           </button>
         </div>
         <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-1">
@@ -147,10 +255,10 @@ export const VoiceSettingsDropdown: React.FC<VoiceSettingsDropdownProps> = ({
                 "px-3 py-1.5 rounded-full text-[13px] whitespace-nowrap transition-colors",
                 activeVoiceCategory === category.id
                 ? "bg-[#165DFF]/10 text-[#4080FF]"
-                : "bg-black/5 dark:bg-[#1a1a1a] text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 hover:bg-black/10 dark:hover:bg-[#2a2a2a]"
+                : "bg-black/5 dark:bg-[#1B1B1E] text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 hover:bg-black/10 dark:hover:bg-[#26262A]"
               )}
             >
-              {category.label}
+              {translateAgentsPcCreativeText(category.labelKey)}
             </button>
           ))}
         </div>
@@ -159,10 +267,10 @@ export const VoiceSettingsDropdown: React.FC<VoiceSettingsDropdownProps> = ({
       {/* Search Input */}
       <div className="px-3 py-2 shrink-0">
         <div className="relative flex items-center w-full">
-          <Search size={14} className="absolute left-3 text-zinc-500" />
+          <Search size={14} className="absolute left-3 text-zinc-500 dark:text-[#B4B7BE]" />
           <input
             type="text"
-            placeholder="搜索音色..."
+            placeholder={translateAgentsPcCreativeText('agents.creative.voice.searchPlaceholder')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full h-8 bg-zinc-100 dark:bg-black/40 rounded-lg pl-8 pr-3 text-[13px] text-zinc-800 dark:text-zinc-200 outline-none transition-colors placeholder:text-zinc-600"
@@ -177,7 +285,7 @@ export const VoiceSettingsDropdown: React.FC<VoiceSettingsDropdownProps> = ({
             key={voice.id}
             className={cn(
               "group flex flex-col gap-2 p-3 rounded-xl transition-colors cursor-pointer relative overflow-hidden",
-              selectedVoice === voice.id ? "bg-[#165DFF]/10" : "hover:bg-black/5 dark:hover:bg-[#2a2a2a]"
+              selectedVoice === voice.id ? "bg-[#165DFF]/10" : "hover:bg-black/5 dark:hover:bg-[#26262A]"
             )}
             onClick={() => {
               setSelectedVoice(voice.id);
@@ -204,7 +312,7 @@ export const VoiceSettingsDropdown: React.FC<VoiceSettingsDropdownProps> = ({
                 <div className="flex flex-col gap-0.5">
                   <div className="flex items-center gap-2">
                     <span className={cn("text-[14px] font-medium", selectedVoice === voice.id ? "text-[#4080FF]" : "text-zinc-800 dark:text-zinc-200")}>
-                      {voice.name}
+                      {translateAgentsPcCreativeText(voice.nameKey)}
                     </span>
                     {voice.premium && (
                       <span className="text-[10px] font-bold text-[#facc15] bg-[#facc15]/10 px-1.5 py-0.5 rounded uppercase tracking-wider">
@@ -213,9 +321,9 @@ export const VoiceSettingsDropdown: React.FC<VoiceSettingsDropdownProps> = ({
                     )}
                   </div>
                   <div className="flex gap-1.5 flex-wrap items-center mt-1">
-                    {voice.tags.map(tag => (
-                      <span key={tag} className="text-[11px] text-zinc-500">
-                        {tag}
+                    {voice.tagKeys.map(tagKey => (
+                      <span key={tagKey} className="text-[11px] text-zinc-500 dark:text-[#B4B7BE]">
+                        {translateAgentsPcCreativeText(tagKey)}
                       </span>
                     ))}
                   </div>
@@ -227,7 +335,7 @@ export const VoiceSettingsDropdown: React.FC<VoiceSettingsDropdownProps> = ({
                      <Check size={12} className="text-white stroke-[3]" />
                   </div>
                 )}
-                <span className="text-[12px] font-mono text-zinc-600">
+                <span className="text-[12px] font-mono text-zinc-600 dark:text-[#B4B7BE]">
                    {voice.duration}
                 </span>
               </div>
@@ -236,9 +344,9 @@ export const VoiceSettingsDropdown: React.FC<VoiceSettingsDropdownProps> = ({
         ))}
 
         {filteredOptions.length === 0 && (
-          <div className="py-10 flex flex-col items-center justify-center text-zinc-500 gap-2">
+          <div className="py-10 flex flex-col items-center justify-center text-zinc-500 gap-2 dark:text-[#B4B7BE]">
             <Mic size={24} className="opacity-50" />
-            <span className="text-[13px]">暂无相关音色</span>
+            <span className="text-[13px]">{translateAgentsPcCreativeText('agents.creative.voice.empty')}</span>
           </div>
         )}
       </div>

@@ -9,6 +9,7 @@ import React, { useRef, useState } from 'react';
 import { ImagePlus, Loader2, X } from 'lucide-react';
 import { cn } from '@sdkwork/agents-pc-commons';
 
+import { t } from '../../i18n';
 import { libraryService } from '../../services/LibraryService';
 import { useDrivePreview } from './useDrivePreview';
 
@@ -55,7 +56,7 @@ export const SlotField: React.FC<SlotFieldProps> = ({
       const uploaded = await libraryService.uploadImageSlot(file, resourceId);
       onChange({ driveNodeId: uploaded.driveNodeId, driveUri: uploaded.driveUri });
     } catch (uploadError) {
-      setError(uploadError instanceof Error ? uploadError.message : '图片上传失败');
+      setError(uploadError instanceof Error ? uploadError.message : t('agents.assets.editor.slot.uploadFailed'));
     } finally {
       setUploading(false);
     }
@@ -78,7 +79,7 @@ export const SlotField: React.FC<SlotFieldProps> = ({
             <img src={previewUrl} alt={label} className="h-full w-full object-cover" />
             <button
               type="button"
-              aria-label={`移除${label}`}
+              aria-label={t('agents.assets.editor.slot.remove', { label })}
               onClick={() => onChange({})}
               className="absolute right-1 top-1 rounded-ag-pill bg-black/50 p-1 text-white hover:bg-black/70"
             >
@@ -93,7 +94,11 @@ export const SlotField: React.FC<SlotFieldProps> = ({
             className="flex h-full w-full flex-col items-center justify-center gap-1 text-xs text-[var(--ag-color-text-tertiary,#8A97AD)] hover:text-[var(--ag-color-primary,#165DFF)]"
           >
             {uploading ? <Loader2 size={18} className="animate-spin" /> : <ImagePlus size={18} />}
-            <span>{uploading ? '上传中…' : '上传图片'}</span>
+            <span>
+              {uploading
+                ? t('agents.assets.editor.slot.uploading')
+                : t('agents.assets.editor.slot.upload')}
+            </span>
           </button>
         )}
       </div>

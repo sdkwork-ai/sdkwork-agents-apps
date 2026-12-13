@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Layers, Keyboard, BookOpen } from 'lucide-react';
+import { t } from '../i18n';
 
 interface CanvasHelpPanelProps {
   showHelp: boolean;
@@ -18,13 +19,13 @@ export const CanvasHelpPanel: React.FC<CanvasHelpPanelProps> = ({ showHelp, setS
           <span className="p-1 rounded bg-[#165DFF]/10 text-[#4080FF]">
             <Layers size={14} />
           </span>
-          <span className="text-[13px] font-extrabold text-zinc-100 tracking-wide">Octo 流程无限画布</span>
+          <span className="text-[13px] font-extrabold text-zinc-100 tracking-wide">{t('agents.canvas.help.title')}</span>
         </div>
         <button
           onClick={() => setShowHelp(false)}
           className="text-xs text-zinc-500 hover:text-zinc-300 bg-white/5 hover:bg-white/10 px-2 py-1 rounded cursor-pointer transition-colors"
         >
-          收起
+          {t('agents.canvas.help.collapse')}
         </button>
       </div>
 
@@ -39,7 +40,7 @@ export const CanvasHelpPanel: React.FC<CanvasHelpPanelProps> = ({ showHelp, setS
           }`}
         >
           <BookOpen size={13} />
-          <span>功能指南</span>
+          <span>{t('agents.canvas.help.tab.guide')}</span>
         </button>
         <button
           onClick={() => setActiveTab('shortcuts')}
@@ -50,38 +51,38 @@ export const CanvasHelpPanel: React.FC<CanvasHelpPanelProps> = ({ showHelp, setS
           }`}
         >
           <Keyboard size={13} />
-          <span>快捷按键</span>
+          <span>{t('agents.canvas.help.tab.shortcuts')}</span>
         </button>
       </div>
 
       {activeTab === 'guide' ? (
         <div className="space-y-4 text-[12px] leading-relaxed text-zinc-400 animate-in fade-in duration-150">
           <p className="text-zinc-500 text-[11px]">
-            高精密度无限创意画布。支持文本大纲创意、AI一键文生图、高画质图生视频的完整剧组链式工作流。
+            {t('agents.canvas.help.intro')}
           </p>
 
           <div className="space-y-3 pt-1">
             <div className="flex items-start gap-2.5">
               <div className="w-5 h-5 rounded bg-[#165DFF]/10 flex items-center justify-center shrink-0 text-[#4080FF] font-bold text-[11px]">1</div>
               <div>
-                <h4 className="font-bold text-zinc-200">鼠标左键拖拽圈选 (框选)</h4>
-                <p className="text-zinc-500 text-[11px] mt-0.5">在画布空白处按住左键并拖拽，即可拉出选框，批量圈选卡片节点。</p>
+                <h4 className="font-bold text-zinc-200">{t('agents.canvas.help.guide1.title')}</h4>
+                <p className="text-zinc-500 text-[11px] mt-0.5">{t('agents.canvas.help.guide1.description')}</p>
               </div>
               </div>
 
             <div className="flex items-start gap-2.5">
               <div className="w-5 h-5 rounded bg-yellow-500/10 flex items-center justify-center shrink-0 text-yellow-400 font-bold text-[11px]">2</div>
               <div>
-                <h4 className="font-bold text-zinc-200">一键组合成新分组 (Miro式编组)</h4>
-                <p className="text-zinc-500 text-[11px] mt-0.5">多选后，点击顶部浮标 📦，即可生成自适应的分组框。拖拽分组头部可移动组内所有卡片！</p>
+                <h4 className="font-bold text-zinc-200">{t('agents.canvas.help.guide2.title')}</h4>
+                <p className="text-zinc-500 text-[11px] mt-0.5">{t('agents.canvas.help.guide2.description')}</p>
               </div>
               </div>
 
             <div className="flex items-start gap-2.5">
               <div className="w-5 h-5 rounded bg-emerald-500/10 flex items-center justify-center shrink-0 text-emerald-400 font-bold text-[11px]">3</div>
               <div>
-                <h4 className="font-bold text-zinc-200">极致流畅的连线 snapping</h4>
-                <p className="text-zinc-500 text-[11px] mt-0.5">拖拽端口圆点连接时，会自动进行磁吸对齐，端口产生呼吸涟漪高亮反馈。</p>
+                <h4 className="font-bold text-zinc-200">{t('agents.canvas.help.guide3.title')}</h4>
+                <p className="text-zinc-500 text-[11px] mt-0.5">{t('agents.canvas.help.guide3.description')}</p>
               </div>
               </div>
               </div>
@@ -89,68 +90,68 @@ export const CanvasHelpPanel: React.FC<CanvasHelpPanelProps> = ({ showHelp, setS
       ) : (
         <div className="space-y-4 text-[11px] text-zinc-400 max-h-[360px] overflow-y-auto pr-1 scrollbar-thin animate-in fade-in duration-150">
           <div className="space-y-2.5">
-            <div className="text-[10px] uppercase tracking-wider text-zinc-500 font-bold pb-1">基础操作</div>
+            <div className="text-[10px] uppercase tracking-wider text-zinc-500 font-bold pb-1">{t('agents.canvas.help.section.basic')}</div>
             <div className="flex items-center justify-between">
-              <span className="text-zinc-300">撤销 (Undo)</span>
+              <span className="text-zinc-300">{t('agents.canvas.help.undo')}</span>
                 <kbd className="px-1.5 py-0.5 font-mono font-bold bg-zinc-800 rounded text-zinc-300">Ctrl + Z</kbd>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-zinc-300">重做 (Redo)</span>
+              <span className="text-zinc-300">{t('agents.canvas.help.redo')}</span>
                 <kbd className="px-1.5 py-0.5 font-mono font-bold bg-zinc-800 rounded text-zinc-300">Ctrl + Y</kbd>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-zinc-300">删除选中元素</span>
+              <span className="text-zinc-300">{t('agents.canvas.help.deleteSelected')}</span>
                 <kbd className="px-1.5 py-0.5 font-mono font-bold bg-zinc-800 rounded text-zinc-300">Delete</kbd>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-zinc-300">重置选择 / 取消</span>
+              <span className="text-zinc-300">{t('agents.canvas.help.resetSelection')}</span>
                 <kbd className="px-1.5 py-0.5 font-mono font-bold bg-zinc-800 rounded text-zinc-300">Esc</kbd>
             </div>
             </div>
 
           <div className="space-y-2.5 pt-1">
-            <div className="text-[10px] uppercase tracking-wider text-zinc-500 font-bold pb-1">卡片编辑</div>
+            <div className="text-[10px] uppercase tracking-wider text-zinc-500 font-bold pb-1">{t('agents.canvas.help.section.cardEdit')}</div>
             <div className="flex items-center justify-between">
-              <span className="text-zinc-300">多选卡片 (Shift)</span>
-              <span className="text-zinc-500 text-[10px]">按住 Shift + 点击</span>
+              <span className="text-zinc-300">{t('agents.canvas.help.multiSelect')}</span>
+              <span className="text-zinc-500 text-[10px]">{t('agents.canvas.help.shiftClick')}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-zinc-300">复制卡片 (Copy)</span>
+              <span className="text-zinc-300">{t('agents.canvas.help.copyCard')}</span>
                 <kbd className="px-1.5 py-0.5 font-mono font-bold bg-zinc-800 rounded text-zinc-300">Ctrl + C</kbd>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-zinc-300">粘贴卡片 (Paste)</span>
+              <span className="text-zinc-300">{t('agents.canvas.help.pasteCard')}</span>
                 <kbd className="px-1.5 py-0.5 font-mono font-bold bg-zinc-800 rounded text-zinc-300">Ctrl + V</kbd>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-zinc-300">克隆复制 (Clone)</span>
+              <span className="text-zinc-300">{t('agents.canvas.help.cloneCard')}</span>
                 <kbd className="px-1.5 py-0.5 font-mono font-bold bg-zinc-800 rounded text-zinc-300">Ctrl + D</kbd>
             </div>
             </div>
 
           <div className="space-y-2.5 pt-1">
-            <div className="text-[10px] uppercase tracking-wider text-zinc-500 font-bold pb-1">视图与画布</div>
+            <div className="text-[10px] uppercase tracking-wider text-zinc-500 font-bold pb-1">{t('agents.canvas.help.section.view')}</div>
             <div className="flex items-center justify-between">
-              <span className="text-zinc-300">拖拽平移画布</span>
+              <span className="text-zinc-300">{t('agents.canvas.help.panCanvas')}</span>
               <div className="flex items-center gap-1">
                 <kbd className="px-1.5 py-0.5 font-mono font-bold bg-zinc-800 rounded text-zinc-300">Space</kbd>
-                <span className="text-zinc-500">+ 拖拽</span>
+                <span className="text-zinc-500">+ {t('agents.canvas.help.drag')}</span>
               </div>
               </div>
             <div className="flex items-center justify-between">
-              <span className="text-zinc-300">画布缩放</span>
-              <span className="text-zinc-500 text-[10px]">鼠标滚轮 (Wheel)</span>
+              <span className="text-zinc-300">{t('agents.canvas.help.zoomCanvas')}</span>
+              <span className="text-zinc-500 text-[10px]">{t('agents.canvas.help.wheel')}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-zinc-300">删除连接线</span>
-              <span className="text-zinc-500 text-[10px]">双击连接线</span>
+              <span className="text-zinc-300">{t('agents.canvas.help.deleteConnection')}</span>
+              <span className="text-zinc-500 text-[10px]">{t('agents.canvas.help.doubleClickConnection')}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-zinc-300">切换为选择模式</span>
+              <span className="text-zinc-300">{t('agents.canvas.help.selectMode')}</span>
                 <kbd className="px-1.5 py-0.5 font-mono font-bold bg-zinc-800 rounded text-zinc-300">V</kbd>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-zinc-300">切换为抓手模式</span>
+              <span className="text-zinc-300">{t('agents.canvas.help.handMode')}</span>
                 <kbd className="px-1.5 py-0.5 font-mono font-bold bg-zinc-800 rounded text-zinc-300">H</kbd>
             </div>
             </div>

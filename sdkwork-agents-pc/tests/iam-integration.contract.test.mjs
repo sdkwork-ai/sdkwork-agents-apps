@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
+import { createDevApiProxy } from '../../../tools/dev-server-config.mjs';
+
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
 test('pc composes the canonical Appbase PC auth runtime', () => {
@@ -96,7 +98,12 @@ test('pc keeps IAM configurable while standalone development uses one applicatio
     /VITE_SDKWORK_AGENTS_PC_APPBASE_APP_API_BASE_URL="http:\/\/127\.0\.0\.1:8095"/,
   );
   assert.doesNotMatch(env, /VITE_SDKWORK_AGENTS_PLATFORM_API_GATEWAY_HTTP_URL/);
-  assert.match(vite, /'\/app\/v3\/api': 'http:\/\/127\.0\.0\.1:8095'/);
+  // The proxy table moved to the shared dev-server config so every client
+  // fans the same API prefixes out to the same edge; assert the composition and
+  // its standalone-development target instead of an inline literal.
+  assert.match(vite, /createDevApiProxy\(/);
+  assert.match(vite, /dev-server-config\.mjs/);
+  assert.equal(createDevApiProxy({})['/app/v3/api']?.target, 'http://127.0.0.1:8095');
   assert.match(vite, /__SDKWORK_CREDENTIAL_ENTRY_BOOTSTRAP_ACCESS_TOKEN__/);
   // The credential-entry HTML injection lives in the shared IAM Vite plugin
   // (IAM_CREDENTIAL_ENTRY_SPEC section 2/4/5); applications must not fork the

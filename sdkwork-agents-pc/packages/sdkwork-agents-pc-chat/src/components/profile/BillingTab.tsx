@@ -11,7 +11,7 @@ export const BillingTab: React.FC<BillingTabProps> = ({ t, tCommon }) => {
     <div className="space-y-6">
       <div>
         <h3 className="text-lg font-bold text-gray-900 dark:text-white tracking-tight">{t('plan')}</h3>
-        <p className="text-xs text-gray-500 mt-1">{t('billingSubtitle')}</p>
+        <p className="text-xs text-gray-500 mt-1 dark:text-[#B4B7BE]">{t('billingSubtitle')}</p>
       </div>
 
       <div className="grid grid-cols-2 gap-5">
@@ -40,7 +40,7 @@ export const BillingTab: React.FC<BillingTabProps> = ({ t, tCommon }) => {
               </div>
               <div>
                 <p className="text-xs font-semibold text-gray-800 dark:text-zinc-200">{t('visaEnding')} •••• 9012</p>
-                <p className="text-[10px] text-gray-500 mt-0.5">{t('expires')} 12 / 2029</p>
+                <p className="text-[10px] text-gray-500 mt-0.5 dark:text-[#B4B7BE]">{t('expires')} 12 / 2029</p>
               </div>
               </div>
               </div>

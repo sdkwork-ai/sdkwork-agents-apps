@@ -9,6 +9,7 @@ import {
   formatAgentArchiveSize,
   isAgentArchiveFile,
 } from './agentArchivePackage';
+import { t } from './i18n';
 
 export interface AgentPackageUploadProps {
   /** Disables interaction while a parent transition is in flight. */
@@ -35,7 +36,7 @@ export interface AgentPackageUploadProps {
  */
 export function AgentPackageUpload({
   disabled = false,
-  submitLabel = '上传并完成创建',
+  submitLabel = t('agents.authoring.package.defaultSubmit'),
   upload,
   onUploaded,
 }: AgentPackageUploadProps) {
@@ -50,7 +51,7 @@ export function AgentPackageUpload({
       return;
     }
     if (!isAgentArchiveFile(next)) {
-      setError('安装包必须是 1 字节到 512 MiB 的 .zip 压缩文件');
+      setError(t('agents.authoring.package.acceptError'));
       setFile(null);
       return;
     }
@@ -72,7 +73,7 @@ export function AgentPackageUpload({
       setError(
         uploadError instanceof Error && uploadError.message
           ? uploadError.message
-          : '安装包上传失败，请检查网络与存储服务后重试',
+          : t('agents.authoring.package.uploadFailed'),
       );
     } finally {
       setBusy(false);
@@ -82,7 +83,7 @@ export function AgentPackageUpload({
   return (
     <div className="space-y-4">
       <div
-        className="rounded-xl border border-dashed border-slate-300 dark:border-white/15 bg-slate-50 dark:bg-[#181818] p-6 text-center"
+        className="rounded-xl border border-dashed border-slate-300 dark:border-white/15 bg-slate-50 dark:bg-[#151517] p-6 text-center"
         onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => {
           event.preventDefault();
@@ -91,12 +92,16 @@ export function AgentPackageUpload({
       >
         <FileArchive className="mx-auto mb-2 text-[#00B42A]" size={28} />
         <div className="text-sm font-medium text-slate-800 dark:text-gray-200">
-          {file ? file.name : '拖入或选择 zip 安装包'}
+          {file ? file.name : t('agents.authoring.package.dropHint')}
         </div>
         <div className="mt-1 text-[11px] text-slate-500 dark:text-gray-500">
           {file
-            ? `${formatAgentArchiveSize(file.size)} · 安装包将保存到 Drive 并登记校验和`
-            : `最大 ${AGENT_ARCHIVE_MAX_BYTES / (1024 * 1024)} MiB，仅支持 .zip`}
+            ? t('agents.authoring.package.selectedHint', {
+              size: formatAgentArchiveSize(file.size) ?? '',
+            })
+            : t('agents.authoring.package.sizeHint', {
+              size: AGENT_ARCHIVE_MAX_BYTES / (1024 * 1024),
+            })}
         </div>
         <button
           className="mt-3 inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-gray-300 bg-slate-900/5 dark:bg-white/5 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors disabled:opacity-50"
@@ -105,7 +110,7 @@ export function AgentPackageUpload({
           type="button"
         >
           <UploadCloud size={14} />
-          {file ? '重新选择' : '选择安装包'}
+          {file ? t('agents.authoring.package.reselect') : t('agents.authoring.package.select')}
         </button>
         <input
           accept={AGENT_ARCHIVE_ACCEPT}
@@ -117,7 +122,7 @@ export function AgentPackageUpload({
       </div>
 
       {busy || progress > 0 ? (
-        <div aria-label="安装包上传进度" className="h-1.5 w-full overflow-hidden rounded bg-slate-200 dark:bg-white/10">
+        <div aria-label={t('agents.authoring.package.progressLabel')} className="h-1.5 w-full overflow-hidden rounded bg-slate-200 dark:bg-white/10">
           <div
             className="h-full rounded bg-[#00B42A] transition-all"
             style={{ width: `${Math.max(4, Math.round(progress * 100))}%` }}
@@ -137,7 +142,9 @@ export function AgentPackageUpload({
         onClick={() => void start()}
         type="button"
       >
-        {busy || progress > 0 ? `上传中 ${Math.round(progress * 100)}%` : submitLabel}
+        {busy || progress > 0
+          ? t('agents.authoring.package.uploading', { percent: Math.round(progress * 100) })
+          : submitLabel}
       </button>
     </div>
   );

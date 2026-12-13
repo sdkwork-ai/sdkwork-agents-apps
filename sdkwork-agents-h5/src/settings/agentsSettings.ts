@@ -10,6 +10,7 @@
 
 import {
   createDefaultSdkworkSettingsCatalog,
+  createSdkworkSettingsCatalog,
   createSdkworkBrowserSettingsStore,
   createSdkworkSettingsRuntime,
   SdkworkMemorySettingsStore,
@@ -36,7 +37,7 @@ export const AGENTS_H5_SETTINGS_QUERY: SdkworkSettingsQuery = Object.freeze({
  * about all come from the platform catalog unchanged.
  */
 export function createAgentsH5SettingsCatalog(): SdkworkSettingsCatalog {
-  return createDefaultSdkworkSettingsCatalog({
+  const base = createDefaultSdkworkSettingsCatalog({
     extraSections: [
       {
         id: "session",
@@ -61,6 +62,23 @@ export function createAgentsH5SettingsCatalog(): SdkworkSettingsCatalog {
       },
     ],
   });
+  // The client authors zh-CN and en-US only; offering ja-JP / ko-KR in the
+  // language picker would reload into a locale the app cannot render.
+  return createSdkworkSettingsCatalog({
+    groups: base.groups,
+    sections: base.sections,
+    settings: base.settings.map((setting) =>
+      setting.id === "language.locale"
+        ? {
+            ...setting,
+            options: [
+              { value: "zh-CN", label: "简体中文" },
+              { value: "en-US", label: "English (US)" },
+            ],
+          }
+        : setting,
+    ),
+  });
 }
 
 /** Creates the platform runtime over browser storage (memory fallback off-browser). */
@@ -74,4 +92,37 @@ export function createAgentsH5SettingsRuntime(
     store,
     autoLoad: true,
   });
+}
+
+/** Platform setting that owns the interface language. */
+export const AGENTS_H5_SETTINGS_LANGUAGE_ID = "language.locale";
+
+/**
+ * Synchronous read of the persisted platform values.
+ *
+ * The locale switch needs the stored language before the async runtime has
+ * loaded (boot) and to decide whether the value was ever persisted. It reads the
+ * same platform envelope (`sdkwork.settings.v1:<appId>:<scope>:...`) the store
+ * writes — one authority, no second preference store.
+ */
+export function readAgentsH5PlatformSettingsValues(): Readonly<Record<string, unknown>> {
+  try {
+    const key = [
+      "sdkwork.settings.v1",
+      encodeURIComponent(AGENTS_H5_SETTINGS_APP_ID),
+      AGENTS_H5_SETTINGS_QUERY.scope,
+      "-",
+      "-",
+      "default",
+    ].join(":");
+    const raw = globalThis.localStorage?.getItem(key);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as { schemaVersion?: unknown; values?: unknown } | null;
+    if (!parsed || parsed.schemaVersion !== 1 || !parsed.values || typeof parsed.values !== "object") {
+      return {};
+    }
+    return parsed.values as Readonly<Record<string, unknown>>;
+  } catch {
+    return {};
+  }
 }

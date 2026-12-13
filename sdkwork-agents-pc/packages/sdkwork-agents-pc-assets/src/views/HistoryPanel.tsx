@@ -14,6 +14,7 @@ import { AssetDetailModal, type AssetItem } from '../components/AssetDetailModal
 import { AssetsFilter } from '../components/AssetsFilter';
 import { AssetsGrid } from '../components/AssetsGrid';
 import { AssetsService } from '../services/AssetsService';
+import { t } from '../i18n';
 
 type MediaFilter = 'image' | 'video' | 'audio' | 'document';
 
@@ -43,7 +44,7 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = ({ query, onCountChange
     } catch (error) {
       console.error('Failed to load asset groups', error);
       setGroups([]);
-      setLoadError('资产加载失败，请确认资产服务可用后重试');
+      setLoadError(t('agents.assets.history.loadFailed'));
     } finally {
       setIsLoading(false);
     }
@@ -61,7 +62,7 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = ({ query, onCountChange
         if (cancelled) return;
         console.error('Failed to load asset groups', error);
         setGroups([]);
-        setLoadError('资产加载失败，请确认资产服务可用后重试');
+        setLoadError(t('agents.assets.history.loadFailed'));
       })
       .finally(() => {
         if (!cancelled) setIsLoading(false);
@@ -102,21 +103,21 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = ({ query, onCountChange
         <div className="mx-6 mb-4 flex items-center justify-between gap-3 rounded-lg bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">
           <span>{loadError}</span>
           <button type="button" onClick={() => void load()} className="text-xs font-medium underline">
-            重试
+            {t('agents.assets.history.retry')}
           </button>
         </div>
       ) : null}
 
       {isLoading ? (
-        <div className="flex flex-1 items-center justify-center text-sm text-zinc-500">加载中...</div>
+        <div className="flex flex-1 items-center justify-center text-sm text-zinc-500 dark:text-[#B4B7BE]">{t('agents.assets.history.loading')}</div>
       ) : loadError === null && allItems.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-1.5 px-6 text-center">
           <div className="flex h-14 w-14 items-center justify-center rounded-full bg-zinc-200/70 text-zinc-400 dark:bg-zinc-800/70 dark:text-zinc-500">
             <Inbox size={26} />
           </div>
-          <p className="mt-2 text-sm font-semibold text-zinc-800 dark:text-white">暂无资产</p>
+          <p className="mt-2 text-sm font-semibold text-zinc-800 dark:text-white">{t('agents.assets.history.empty.title')}</p>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            生成的图片、视频、音频与文档会按时间显示在这里
+            {t('agents.assets.history.empty.hint')}
           </p>
         </div>
       ) : loadError === null && visibleItems.length === 0 ? (
@@ -124,8 +125,8 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = ({ query, onCountChange
           <div className="flex h-14 w-14 items-center justify-center rounded-full bg-zinc-200/70 text-zinc-400 dark:bg-zinc-800/70 dark:text-zinc-500">
             <Inbox size={26} />
           </div>
-          <p className="mt-2 text-sm font-semibold text-zinc-800 dark:text-white">没有匹配的生成记录</p>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">换个关键词试试</p>
+          <p className="mt-2 text-sm font-semibold text-zinc-800 dark:text-white">{t('agents.assets.history.noMatch.title')}</p>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('agents.assets.history.noMatch.hint')}</p>
         </div>
       ) : (
         <div className="flex-1 overflow-y-auto">
@@ -142,7 +143,7 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = ({ query, onCountChange
 
       <button
         type="button"
-        aria-label="资产帮助"
+        aria-label={t('agents.assets.history.help')}
         className="absolute bottom-6 right-6 flex h-8 w-8 items-center justify-center rounded-full bg-[var(--ag-color-surface-muted,#EAF1FB)] text-[var(--ag-color-icon-default,#5B6B88)] transition-colors hover:bg-[var(--ag-color-surface-strong,#DCE8F9)] hover:text-[var(--ag-color-icon-strong,#0A1B3D)]"
       >
         <HelpCircle size={16} />

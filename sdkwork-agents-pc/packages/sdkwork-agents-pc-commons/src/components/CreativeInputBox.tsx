@@ -8,7 +8,7 @@ import {
 import { cn } from './MarkdownRenderer';
 import { VideoSettingsDropdown } from './creative/VideoSettingsDropdown';
 import { MusicSettingsDropdown } from './creative/MusicSettingsDropdown';
-import { VoiceSettingsDropdown, VOICE_OPTIONS } from './creative/VoiceSettingsDropdown';
+import { VoiceSettingsDropdown, resolveVoiceOptionName } from './creative/VoiceSettingsDropdown';
 import { SoundEffectSettingsDropdown } from './creative/SoundEffectSettingsDropdown';
 import { ImageSettingsDropdown } from './creative/ImageSettingsDropdown';
 import { ModelDropdown } from './creative/ModelDropdown';
@@ -22,6 +22,7 @@ import {
 } from '@sdkwork/agents-pc-core/sdk/creationTypes';
 import { useCreativeCreditEstimate } from '../hooks/useCreativeCreditEstimate';
 import { uuid } from '@sdkwork/utils';
+import { creativeCreationTypeLabel, translateAgentsPcCreativeText } from '../i18n/registry';
 
 interface CreativeInputBoxProps {
   className?: string;
@@ -51,26 +52,26 @@ const ModelIcon = () => (
 const MOTION_TEMPLATES = [
   {
     id: 'lcx',
-    author: '来自@lcx迷妹团',
+    author: '@lcx迷妹团',
     duration: '00:08',
     image: 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=300&h=300&q=80'
   },
   {
     id: 'xiangchi',
-    author: '来自@想吃烧仙草',
+    author: '@想吃烧仙草',
     duration: '00:06',
     image: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=300&h=300&q=80',
     grayscale: true
   },
   {
     id: 'kkgg',
-    author: '来自@kkgg',
+    author: '@kkgg',
     duration: '00:02',
     image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&h=300&q=80'
   },
   {
     id: 'qingmo',
-    author: '来自@青墨qm',
+    author: '@青墨qm',
     duration: '00:09',
     image: 'https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?auto=format&fit=crop&w=300&h=300&q=80'
   }
@@ -239,7 +240,7 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
       setUploadedAudioResource(media);
     }).catch((error) => {
       console.error('Creative audio Drive upload failed', error);
-      setUploadError('音频上传失败，请检查 Drive 服务后重试');
+      setUploadError(translateAgentsPcCreativeText('agents.creative.input.uploadAudioFailed'));
     });
   };
 
@@ -266,7 +267,7 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
       setUploadedImages((previous) => [...previous, ...uploaded.map((media) => media.url ?? '')]);
     }).catch((error) => {
       console.error('Creative image Drive upload failed', error);
-      setUploadError('图片上传失败，请检查 Drive 服务后重试');
+      setUploadError(translateAgentsPcCreativeText('agents.creative.input.uploadImageFailed'));
     });
   };
 
@@ -426,17 +427,25 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
     musicSmartDuration,
   });
 
-  const placeholderText = isVideo ? "描述您想要生成的视频内容，例如：“一只赛博朋克风格的机器猫在霓虹灯下行走”..." :
-    isMusic ? "描述您想要生成的音乐风格，例如：“一首轻快的电子乐，适合作为Vlog背景音乐”..." :
-    isVoice ? "输入您想要转换的文本内容，选择一个合适的音色..." :
-    isSfx ? "描述您想要的音效，例如：“一扇旧木门缓缓推开的吱呀声，带一点回声”..." :
-    isDigitalHuman ? "输入数字人想要说的话，例如：“大家好，欢迎来到我的智能频道，今天我们来聊聊...”" :
-    isAction ? "上传图片后，选择模板即可生成" :
-    isAgent ? "告诉智能体您想要完成什么任务，例如：“帮我分析一下最近的AI行业趋势”..." :
-    "描述您想要生成的画面，例如：“一杯冒着热气的咖啡放在木桌上，清晨的阳光透过窗户洒进来，电影感”...";
+  const placeholderText = translateAgentsPcCreativeText(
+    isVideo ? 'agents.creative.input.placeholder.video'
+      : isMusic ? 'agents.creative.input.placeholder.music'
+        : isVoice ? 'agents.creative.input.placeholder.voice'
+          : isSfx ? 'agents.creative.input.placeholder.sfx'
+            : isDigitalHuman ? 'agents.creative.input.placeholder.digitalHuman'
+              : isAction ? 'agents.creative.input.placeholder.action'
+                : isAgent ? 'agents.creative.input.placeholder.agent'
+                  : 'agents.creative.input.placeholder.image',
+  );
 
   return (
-    <div className={cn("w-full bg-white rounded-2xl p-4 relative transition-colors z-10 dark:bg-[#1e1e1e]", className)}>
+    /* The composer is a panel on the creative canvas, so its fill is the
+       surface token: #FFFFFF on the #F4F7FC canvas and #1B1B1E on the #151517
+       canvas. The token (not a `dark:` utility over `bg-white`) is what makes
+       the panel survive every dark wrapper this app is hosted in — `.dark` and
+       `[data-sdk-color-mode="dark"]` both redefine the same custom properties,
+       while a `dark:` hex only lands when the host happens to add the class. */
+    <div className={cn("w-full rounded-2xl p-4 relative z-10 transition-colors bg-[var(--ag-color-surface,#FFFFFF)]", className)}>
       <div className="flex gap-4 mb-2">
         {/* Hidden File Input for Image Reference Upload */}
         <input
@@ -466,7 +475,7 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
               setCharacterImageResource(media);
             }).catch((error) => {
               console.error('Character image Drive upload failed', error);
-              setUploadError('角色图片上传失败，请重试');
+              setUploadError(translateAgentsPcCreativeText('agents.creative.input.uploadCharacterFailed'));
             });
           }}
           accept="image/*"
@@ -489,7 +498,7 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
               setSelectedTemplate(null);
             }).catch((error) => {
               console.error('Motion video Drive upload failed', error);
-              setUploadError('动作视频上传失败，请重试');
+              setUploadError(translateAgentsPcCreativeText('agents.creative.input.uploadMotionVideoFailed'));
             });
           }}
           accept="video/*"
@@ -517,7 +526,7 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
                 <div
                   className="w-[60px] h-[80px] rounded-xl overflow-hidden transition-all duration-300 -rotate-3 hover:scale-[1.05] hover:rotate-0 relative bg-zinc-900"
                 >
-                  <img src={characterImage} className="w-full h-full object-cover" alt="Character" referrerPolicy="no-referrer" />
+                  <img src={characterImage} className="w-full h-full object-cover" alt={translateAgentsPcCreativeText('agents.creative.input.characterAlt')} referrerPolicy="no-referrer" />
                   {/* Remove Button */}
                   <button
                     type="button"
@@ -528,17 +537,17 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
                       if (characterInputRef.current) characterInputRef.current.value = '';
                     }}
                     className="absolute top-1 right-1 w-4 h-4 bg-black/80 hover:bg-black text-white hover:text-red-400 rounded-full flex items-center justify-center transition-all hover:scale-110 z-10 cursor-pointer"
-                    title="删除角色图片"
+                    title={translateAgentsPcCreativeText('agents.creative.input.removeRoleImage')}
                   >
                     <X size={10} strokeWidth={3} />
                   </button>
                 </div>
               ) : (
                 <div
-                  className="w-[60px] h-[80px] bg-zinc-100 rounded-xl flex flex-col items-center justify-center hover:bg-zinc-200 transition-all duration-300 -rotate-6 hover:scale-[1.05] hover:rotate-0 dark:bg-[#252525] dark:hover:bg-[#2f2f2f] sdk-dark:bg-[#252525] sdk-dark:hover:bg-[#2f2f2f]"
+                  className="w-[60px] h-[80px] bg-zinc-100 rounded-xl flex flex-col items-center justify-center hover:bg-zinc-200 transition-all duration-300 -rotate-6 hover:scale-[1.05] hover:rotate-0 dark:bg-[#202024] dark:hover:bg-[#26262A] sdk-dark:bg-[#202024] sdk-dark:hover:bg-[#26262A]"
                 >
                   <Plus size={20} className="text-[var(--ag-color-text-secondary,#5B6B88)] group-hover:text-[var(--ag-color-text-primary,#0A1B3D)]" />
-                  <span className="text-[11px] text-[var(--ag-color-text-secondary,#5B6B88)] mt-1 font-medium">角色</span>
+                  <span className="text-[11px] text-[var(--ag-color-text-secondary,#5B6B88)] mt-1 font-medium">{translateAgentsPcCreativeText('agents.creative.input.role')}</span>
                 </div>
               )}
             </div>
@@ -557,7 +566,7 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
                 >
                   {selectedTemplate ? (
                     <>
-                      <img src={selectedTemplate.image} className="w-full h-full object-cover" alt="Motion template" referrerPolicy="no-referrer" />
+                      <img src={selectedTemplate.image} className="w-full h-full object-cover" alt={translateAgentsPcCreativeText('agents.creative.input.motionTemplateAlt')} referrerPolicy="no-referrer" />
                       {/* Duration Tag */}
                       <div className="absolute bottom-1 left-1 bg-black/60 text-white text-[8px] font-semibold px-1 rounded scale-90 origin-bottom-left">
                         {selectedTemplate.duration}
@@ -583,17 +592,17 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
                       setUploadedMotionVideo(null);
                     }}
                     className="absolute top-1 right-1 w-4 h-4 bg-black/80 hover:bg-black text-white hover:text-red-400 rounded-full flex items-center justify-center transition-all hover:scale-110 z-10 cursor-pointer"
-                    title="删除动作"
+                    title={translateAgentsPcCreativeText('agents.creative.input.removeMotion')}
                   >
                     <X size={10} strokeWidth={3} />
                   </button>
                 </div>
               ) : (
                 <div
-                  className="w-[60px] h-[80px] bg-zinc-100 rounded-xl flex flex-col items-center justify-center hover:bg-zinc-200 transition-all duration-300 rotate-6 hover:scale-[1.05] hover:rotate-0 dark:bg-[#252525] dark:hover:bg-[#2f2f2f] sdk-dark:bg-[#252525] sdk-dark:hover:bg-[#2f2f2f]"
+                  className="w-[60px] h-[80px] bg-zinc-100 rounded-xl flex flex-col items-center justify-center hover:bg-zinc-200 transition-all duration-300 rotate-6 hover:scale-[1.05] hover:rotate-0 dark:bg-[#202024] dark:hover:bg-[#26262A] sdk-dark:bg-[#202024] sdk-dark:hover:bg-[#26262A]"
                 >
                   <Sparkles size={18} className="text-[var(--ag-color-text-secondary,#5B6B88)] group-hover:text-[var(--ag-color-text-primary,#0A1B3D)]" />
-                  <span className="text-[11px] text-[var(--ag-color-text-secondary,#5B6B88)] mt-1 font-medium">动作</span>
+                  <span className="text-[11px] text-[var(--ag-color-text-secondary,#5B6B88)] mt-1 font-medium">{translateAgentsPcCreativeText('agents.creative.input.motion')}</span>
                 </div>
               )}
 
@@ -601,7 +610,7 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
               {isMotionMenuOpen && (
                 <div
                   ref={motionMenuRef}
-                  className="absolute left-1/2 -translate-x-1/2 top-[84px] w-[140px] bg-white rounded-xl p-1 z-50 animate-in fade-in zoom-in-95 duration-100 dark:bg-[#222]"
+                  className="absolute left-1/2 -translate-x-1/2 top-[84px] w-[140px] bg-white rounded-xl p-1 z-50 animate-in fade-in zoom-in-95 duration-100 dark:bg-[#202024]"
                 >
                   <button
                     type="button"
@@ -610,10 +619,10 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
                       setIsMotionMenuOpen(false);
                       setIsTemplatePopoverOpen(true);
                     }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-zinc-600 hover:text-zinc-900 hover:bg-black/5 transition-colors text-[13px] font-medium dark:text-zinc-300 dark:hover:text-white dark:hover:bg-[#2a2a2a]"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-zinc-600 hover:text-zinc-900 hover:bg-black/5 transition-colors text-[13px] font-medium dark:text-zinc-300 dark:hover:text-white dark:hover:bg-[#26262A]"
                   >
                     <LayoutTemplate size={14} className="text-zinc-400" />
-                    <span>选择模板</span>
+                    <span>{translateAgentsPcCreativeText('agents.creative.input.selectTemplate')}</span>
                   </button>
                   <button
                     type="button"
@@ -622,10 +631,10 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
                       setIsMotionMenuOpen(false);
                       motionVideoInputRef.current?.click();
                     }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-zinc-600 hover:text-zinc-900 hover:bg-black/5 transition-colors text-[13px] font-medium dark:text-zinc-300 dark:hover:text-white dark:hover:bg-[#2a2a2a]"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-zinc-600 hover:text-zinc-900 hover:bg-black/5 transition-colors text-[13px] font-medium dark:text-zinc-300 dark:hover:text-white dark:hover:bg-[#26262A]"
                   >
                     <ArrowUp size={14} className="text-zinc-400" />
-                    <span>上传参考视频</span>
+                    <span>{translateAgentsPcCreativeText('agents.creative.input.uploadReferenceVideo')}</span>
                   </button>
                 </div>
               )}
@@ -635,10 +644,10 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
             {isTemplatePopoverOpen && (
               <div
                 ref={templatePopoverRef}
-                className="absolute left-0 bottom-[96px] w-[350px] bg-white rounded-2xl p-4 z-55 animate-in fade-in slide-in-from-bottom-2 duration-200 dark:bg-[#1e1e1e]"
+                className="absolute left-0 bottom-[96px] w-[350px] bg-white rounded-2xl p-4 z-55 animate-in fade-in slide-in-from-bottom-2 duration-200 dark:bg-[#1B1B1E]"
               >
                 <div className="text-[12px] font-semibold text-zinc-400 mb-3 select-none flex items-center justify-between">
-                  <span>选择动作模板</span>
+                  <span>{translateAgentsPcCreativeText('agents.creative.input.chooseMotionTemplate')}</span>
                   <button
                     type="button"
                     onClick={(e) => {
@@ -688,7 +697,7 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
                         </div>
                       {/* Description Label below */}
                       <span className="text-[11px] text-zinc-400 font-medium truncate group-hover/item:text-zinc-200 px-1 transition-colors">
-                        {tpl.author}
+                        {translateAgentsPcCreativeText('agents.creative.input.templateAuthor', { author: tpl.author })}
                       </span>
                     </div>
                   ))}
@@ -697,13 +706,16 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
             )}
           </div>
         ) : uploadedImages.length === 0 ? (
+          /* Square upload tile: the affordance is a 60x60 grid cell, so the
+             four-character label keeps its optical margin instead of being
+             squeezed against the rounded corners of a 60x80 portrait box. */
           <div
             onClick={triggerUpload}
-            className="w-[60px] h-[80px] bg-zinc-100 rounded-xl flex items-center justify-center hover:bg-zinc-200 transition-colors cursor-pointer group shrink-0 dark:bg-[#252525] dark:hover:bg-[#2f2f2f] sdk-dark:bg-[#252525] sdk-dark:hover:bg-[#2f2f2f]"
+            className="w-[60px] h-[60px] bg-zinc-100 rounded-xl flex items-center justify-center hover:bg-zinc-200 transition-colors cursor-pointer group shrink-0 dark:bg-[#202024] dark:hover:bg-[#26262A] sdk-dark:bg-[#202024] sdk-dark:hover:bg-[#26262A]"
           >
-            <div className="text-[var(--ag-color-text-secondary,#5B6B88)] group-hover:text-[var(--ag-color-text-primary,#0A1B3D)] flex flex-col items-center">
-              <Plus size={22} strokeWidth={2} className="mb-0.5" />
-              <span className="text-[10px] scale-90 whitespace-nowrap opacity-80 font-medium">参考内容</span>
+            <div className="flex flex-col items-center justify-center gap-1 text-[var(--ag-color-text-secondary,#5B6B88)] group-hover:text-[var(--ag-color-text-primary,#0A1B3D)]">
+              <Plus size={20} strokeWidth={2} />
+              <span className="text-[10px] leading-none whitespace-nowrap font-medium">{translateAgentsPcCreativeText('agents.creative.input.referenceContent')}</span>
             </div>
             </div>
         ) : (
@@ -719,8 +731,8 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
           >
             {/* If hovered, show the "智能参考" tag floating at the top */}
             {isImagesHovered && (
-              <div className="absolute -top-11 left-1/2 -translate-x-1/2 bg-zinc-800 px-2.5 py-1 rounded-lg text-[10px] font-semibold text-zinc-200 z-50 select-none animate-in fade-in slide-in-from-bottom-2 duration-150 whitespace-nowrap dark:bg-[#252525] dark:text-zinc-300">
-                智能参考
+              <div className="absolute -top-11 left-1/2 -translate-x-1/2 bg-zinc-800 px-2.5 py-1 rounded-lg text-[10px] font-semibold text-zinc-200 z-50 select-none animate-in fade-in slide-in-from-bottom-2 duration-150 whitespace-nowrap dark:bg-[#202024] dark:text-zinc-300">
+                {translateAgentsPcCreativeText('agents.creative.input.smartReference')}
               </div>
             )}
 
@@ -781,7 +793,7 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
                           setUploadedImageResources(prev => prev.filter((_, i) => i !== idx));
                         }}
                         className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-black/80 hover:bg-black text-white hover:text-red-400 rounded-full flex items-center justify-center transition-all hover:scale-110 z-50 flex items-center justify-center cursor-pointer"
-                        title="删除图片"
+                        title={translateAgentsPcCreativeText('agents.creative.input.removeImage')}
                       >
                         <X size={10} strokeWidth={3} />
                       </button>
@@ -792,7 +804,7 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
                 {/* Plus placeholder card at the end of the expanded row */}
                 <div
                   onClick={triggerUpload}
-                  className="w-[60px] h-[80px] bg-zinc-100 rounded-xl flex items-center justify-center hover:bg-zinc-200 transition-all cursor-pointer group shrink-0 rotate-1 dark:bg-[#252525] dark:hover:bg-[#2f2f2f] sdk-dark:bg-[#252525] sdk-dark:hover:bg-[#2f2f2f]"
+                  className="w-[60px] h-[80px] bg-zinc-100 rounded-xl flex items-center justify-center hover:bg-zinc-200 transition-all cursor-pointer group shrink-0 rotate-1 dark:bg-[#202024] dark:hover:bg-[#26262A] sdk-dark:bg-[#202024] sdk-dark:hover:bg-[#26262A]"
                 >
                   <div className="text-[var(--ag-color-text-secondary,#5B6B88)] group-hover:text-[var(--ag-color-text-primary,#0A1B3D)]">
                     <Plus size={18} strokeWidth={2.5} />
@@ -815,7 +827,7 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
             }}
             onKeyDown={handleKeyDown}
             placeholder={placeholderText}
-            className="w-full bg-transparent text-[15px] resize-none text-zinc-800 placeholder-zinc-400 outline-none leading-relaxed min-h-[80px] pt-1 dark:text-zinc-200 dark:placeholder-zinc-500"
+            className="w-full bg-transparent text-[15px] resize-none outline-none leading-relaxed min-h-[80px] pt-1 text-[var(--ag-color-text-primary,#0A1B3D)] placeholder:text-[var(--ag-color-text-tertiary,#8A97AD)]"
           />
         </div>
         </div>
@@ -829,54 +841,58 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
             <button
               onClick={toggleCreationMenu}
               className={cn(
-                "flex items-center gap-1.5 text-[14px] font-medium transition-colors px-2 py-1.5 rounded-md hover:bg-black/5 -ml-2 whitespace-nowrap dark:hover:bg-[#2a2a2a]",
+                "flex items-center gap-1.5 text-[14px] font-medium transition-colors px-2 py-1.5 rounded-md hover:bg-black/5 -ml-2 whitespace-nowrap dark:hover:bg-[#26262A]",
                 isAgent || isImage || isVideo ? "text-[#0E42D2] hover:text-[#0E42D2] dark:text-[#4080FF] dark:hover:text-[#4080FF]" : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white"
               )}
             >
               <TypeIcon size={16} className="shrink-0" />
-              {currentType.label}
+              {creativeCreationTypeLabel(currentType.id, currentType.label)}
               {isCreationMenuOpen ? <ChevronUp size={14} className="opacity-70 ml-0.5 shrink-0" /> : <ChevronDown size={14} className="opacity-70 ml-0.5 shrink-0" />}
             </button>
           </div>
 
-          <div className="w-px h-3.5 bg-black/10 mx-1 shrink-0 dark:bg-[#333333]"></div>
+          <div className="w-px h-3.5 bg-black/10 mx-1 shrink-0 dark:bg-[#26262A]"></div>
 
           {isAgent ? (
             <>
-              <button className="flex items-center gap-1.5 hover:text-zinc-800 transition-colors text-[14px] px-2 py-1.5 rounded-md hover:bg-black/5 dark:hover:text-[var(--ag-color-text-primary,#0A1B3D)] dark:hover:bg-[#2a2a2a] whitespace-nowrap shrink-0">
+              <button className="flex items-center gap-1.5 hover:text-zinc-800 transition-colors text-[14px] px-2 py-1.5 rounded-md hover:bg-black/5 dark:hover:text-[var(--ag-color-text-primary,#151517)] dark:hover:bg-[#26262A] whitespace-nowrap shrink-0">
                 <Settings2 size={16} className="shrink-0" />
-                画面设置
+                {translateAgentsPcCreativeText('agents.creative.input.screenSettings')}
               </button>
-              <button className="flex items-center gap-1.5 hover:text-zinc-800 transition-colors text-[14px] px-2 py-1.5 rounded-md hover:bg-black/5 dark:hover:text-[var(--ag-color-text-primary,#0A1B3D)] dark:hover:bg-[#2a2a2a] whitespace-nowrap shrink-0">
+              <button className="flex items-center gap-1.5 hover:text-zinc-800 transition-colors text-[14px] px-2 py-1.5 rounded-md hover:bg-black/5 dark:hover:text-[var(--ag-color-text-primary,#151517)] dark:hover:bg-[#26262A] whitespace-nowrap shrink-0">
                 <Wrench size={16} className="shrink-0" />
-                使用技能
+                {translateAgentsPcCreativeText('agents.creative.input.useSkills')}
               </button>
-              <button className="hover:text-zinc-800 transition-colors px-2 py-1.5 rounded-md hover:bg-black/5 dark:hover:text-[var(--ag-color-text-primary,#0A1B3D)] dark:hover:bg-[#2a2a2a] shrink-0" title="Mention">
+              <button className="hover:text-zinc-800 transition-colors px-2 py-1.5 rounded-md hover:bg-black/5 dark:hover:text-[var(--ag-color-text-primary,#151517)] dark:hover:bg-[#26262A] shrink-0" title="Mention">
                 <AtSign size={16} />
               </button>
             </>
           ) : isVideo ? (
             <div className="relative flex items-center flex-nowrap shrink-0" ref={videoSettingsRef}>
               <div
-                className="flex items-center flex-nowrap cursor-pointer group hover:bg-black/5 rounded-md px-1.5 py-1 transition-colors dark:hover:bg-[#2a2a2a]"
+                className="flex items-center flex-nowrap cursor-pointer group hover:bg-black/5 rounded-md px-1.5 py-1 transition-colors dark:hover:bg-[#26262A]"
                 onClick={toggleVideoSettings}
               >
                 <div className="flex items-center gap-1.5 text-[14px] text-zinc-600 group-hover:text-zinc-900 whitespace-nowrap shrink-0 dark:text-zinc-300 dark:group-hover:text-zinc-100">
                   {videoSettingsMode === 'all_around' && <PenTool size={16} className="shrink-0" />}
                   {videoSettingsMode === 'first_last' && <LayoutTemplate size={16} className="shrink-0" />}
                   {videoSettingsMode === 'smart_multi' && <Scan size={16} className="shrink-0" />}
-                  {videoSettingsMode === 'all_around' ? '全能参考' : videoSettingsMode === 'first_last' ? '首尾帧' : '智能多帧'}
+                  {videoSettingsMode === 'all_around'
+                    ? translateAgentsPcCreativeText('agents.creative.input.mode.allAround')
+                    : videoSettingsMode === 'first_last'
+                      ? translateAgentsPcCreativeText('agents.creative.input.mode.firstLast')
+                      : translateAgentsPcCreativeText('agents.creative.input.mode.smartMulti')}
                 </div>
-                <div className="w-px h-3 bg-black/10 mx-2 shrink-0 dark:bg-[#333333]"></div>
+                <div className="w-px h-3 bg-black/10 mx-2 shrink-0 dark:bg-[#26262A]"></div>
                 <div className="flex items-center gap-1 text-[14px] text-zinc-600 group-hover:text-zinc-900 whitespace-nowrap shrink-0 dark:text-zinc-300 dark:group-hover:text-zinc-100">
                   <RectangleHorizontal size={16} className="shrink-0 mr-0.5" />
                   {videoRatio}
                 </div>
-                <div className="w-px h-3 bg-black/10 mx-2 shrink-0 dark:bg-[#333333]"></div>
+                <div className="w-px h-3 bg-black/10 mx-2 shrink-0 dark:bg-[#26262A]"></div>
                 <div className="flex items-center text-[14px] font-medium text-zinc-600 group-hover:text-zinc-900 whitespace-nowrap shrink-0 dark:text-zinc-300 dark:group-hover:text-zinc-100">
                   {videoResolution} {videoResolution === '1080P' && <Sparkles size={10} className="inline text-[#4080FF] fill-[#4080FF] -mt-2 ml-0.5 shrink-0" />}
                 </div>
-                <div className="w-px h-3 bg-black/10 mx-2 shrink-0 dark:bg-[#333333]"></div>
+                <div className="w-px h-3 bg-black/10 mx-2 shrink-0 dark:bg-[#26262A]"></div>
                 <div className="text-[14px] font-medium text-zinc-600 group-hover:text-zinc-900 whitespace-nowrap shrink-0 dark:text-zinc-300 dark:group-hover:text-zinc-100">
                   {videoDuration}s
                 </div>
@@ -890,15 +906,15 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
               <div className="relative shrink-0 flex items-center" ref={musicSettingsRef}>
                 <button
                   onClick={toggleMusicSettings}
-                  className="flex items-center gap-1.5 hover:text-zinc-800 transition-colors text-[14px] px-2 py-1.5 rounded-md hover:bg-black/5 dark:hover:text-[var(--ag-color-text-primary,#0A1B3D)] dark:hover:bg-[#2a2a2a] whitespace-nowrap shrink-0"
+                  className="flex items-center gap-1.5 hover:text-zinc-800 transition-colors text-[14px] px-2 py-1.5 rounded-md hover:bg-black/5 dark:hover:text-[var(--ag-color-text-primary,#151517)] dark:hover:bg-[#26262A] whitespace-nowrap shrink-0"
                 >
                   <div className="flex items-center justify-center w-[14px] h-[14px] rounded-full shrink-0">
                     <div className="w-1.5 h-1.5 rounded-full bg-current"></div>
                   </div>
-                  智能时长
+                  {translateAgentsPcCreativeText('agents.creative.input.smartDuration')}
                 </button>
               </div>
-              <button className="hover:text-zinc-800 transition-colors px-2 py-1.5 rounded-md hover:bg-black/5 dark:hover:text-[var(--ag-color-text-primary,#0A1B3D)] dark:hover:bg-[#2a2a2a] shrink-0 ml-1" title="Mention">
+              <button className="hover:text-zinc-800 transition-colors px-2 py-1.5 rounded-md hover:bg-black/5 dark:hover:text-[var(--ag-color-text-primary,#151517)] dark:hover:bg-[#26262A] shrink-0 ml-1" title="Mention">
                 <AtSign size={16} />
               </button>
             </div>
@@ -910,13 +926,13 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
                   className="flex items-center gap-1.5 hover:text-[var(--ag-color-text-primary,#0A1B3D)] transition-colors text-[14px] px-3 py-1.5 rounded-md hover:bg-white/5 whitespace-nowrap shrink-0"
                 >
                   <AudioLines size={16} className="shrink-0 text-[#4080FF]" />
-                  <span className="text-[#4080FF] font-medium">{voiceOptions?.find(v => v.id === selectedVoice)?.label || VOICE_OPTIONS.find(v => v.id === selectedVoice)?.name || '选择语音'}</span>
+                  <span className="text-[#4080FF] font-medium">{voiceOptions?.find(v => v.id === selectedVoice)?.label || resolveVoiceOptionName(selectedVoice) || translateAgentsPcCreativeText('agents.creative.input.chooseVoice')}</span>
                     {isVoiceSettingsOpen ? <ChevronUp size={14} className="text-[#4080FF]/70 ml-0.5 shrink-0" /> : <ChevronDown size={14} className="text-[#4080FF]/70 ml-0.5 shrink-0" />}
                 </button>
               </div>
-                <button className="flex items-center gap-1.5 hover:text-zinc-800 transition-colors text-[14px] px-3 py-1.5 rounded-md hover:bg-black/5 whitespace-nowrap shrink-0 dark:hover:text-[var(--ag-color-text-primary,#0A1B3D)] dark:hover:bg-[#2a2a2a]">
+                <button className="flex items-center gap-1.5 hover:text-zinc-800 transition-colors text-[14px] px-3 py-1.5 rounded-md hover:bg-black/5 whitespace-nowrap shrink-0 dark:hover:text-[var(--ag-color-text-primary,#151517)] dark:hover:bg-[#26262A]">
                 <Mic size={16} className="shrink-0" />
-                克隆声音
+                {translateAgentsPcCreativeText('agents.creative.input.cloneVoice')}
               </button>
             </div>
           ) : isDigitalHuman ? (
@@ -934,12 +950,14 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
                   "flex items-center gap-1.5 text-[14px] px-3.5 py-1.5 rounded-lg transition-all whitespace-nowrap shrink-0 select-none cursor-pointer",
                   uploadedAudioName
                   ? "bg-[#165DFF]/10 text-[#0E42D2] font-semibold dark:text-[#4080FF]"
-                  : "bg-zinc-100 text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200 dark:bg-[#252525] dark:text-zinc-300 dark:hover:text-white dark:hover:bg-[#2a2a2a]"
+                  : "bg-zinc-100 text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200 dark:bg-[#202024] dark:text-zinc-300 dark:hover:text-white dark:hover:bg-[#26262A]"
                 )}
-                title="上传音频进行人物对白/配音"
+                title={translateAgentsPcCreativeText('agents.creative.input.uploadAudioHint')}
               >
                 <ArrowUp size={14} className="shrink-0" />
-                <span>{uploadedAudioName ? `已上传音频: ${uploadedAudioName}` : '上传音频'}</span>
+                <span>{uploadedAudioName
+                  ? translateAgentsPcCreativeText('agents.creative.input.audioUploaded', { name: uploadedAudioName })
+                  : translateAgentsPcCreativeText('agents.creative.input.uploadAudio')}</span>
                 {uploadedAudioName && (
                   <span
                     onClick={(e) => {
@@ -959,7 +977,7 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
             <div className="flex items-center gap-2 select-none">
               <div className="text-[13px] text-zinc-500 flex items-center gap-1.5 font-medium">
                 <Sparkles size={13} className="text-[#4080FF] fill-[#4080FF]" />
-                <span>智能动作姿态参考</span>
+                <span>{translateAgentsPcCreativeText('agents.creative.input.smartActionPose')}</span>
               </div>
               </div>
           ) : isSfx ? (
@@ -981,10 +999,10 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
                   className={cn(
                     "flex items-center gap-1.5 text-[13px] px-2.5 py-1.5 rounded-lg transition-all whitespace-nowrap shrink-0 hover:bg-white/10 select-none cursor-pointer animate-in fade-in duration-200",
                     isImageSettingsOpen
-                    ? "bg-zinc-100 text-zinc-900 scale-[1.02] dark:bg-[#333333] dark:text-white"
-                    : "bg-zinc-100 text-zinc-600 hover:text-zinc-900 dark:bg-[#252525] dark:text-zinc-300 dark:hover:text-white"
+                    ? "bg-zinc-100 text-zinc-900 scale-[1.02] dark:bg-[#26262A] dark:text-white"
+                    : "bg-zinc-100 text-zinc-600 hover:text-zinc-900 dark:bg-[#202024] dark:text-zinc-300 dark:hover:text-white"
                   )}
-                  title="图片参数设置"
+                  title={translateAgentsPcCreativeText('agents.creative.input.imageSettingsTitle')}
                 >
                   <Crop size={14} className="shrink-0 opacity-80" />
                   <span className="font-semibold">{imageRatio}</span>
@@ -992,17 +1010,17 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
                   <span className="font-semibold">{imageResolution}</span>
                   {imageResolution === '1K' ? (
                     <span className="bg-[#4080FF] text-white px-1.5 py-0.5 rounded text-[8px] font-extrabold tracking-tight uppercase leading-none scale-90 origin-left">
-                      限免1次
+                      {translateAgentsPcCreativeText('agents.creative.input.freeTrialOnce')}
                     </span>
                   ) : (
                     <span className="text-[#4080FF] text-xs font-semibold">✦</span>
                   )}
                 </button>
               </div>
-              <button className="flex items-center hover:text-zinc-800 transition-colors text-[14px] px-2 py-1.5 rounded-md hover:bg-black/5 dark:hover:text-[var(--ag-color-text-primary,#0A1B3D)] dark:hover:bg-[#2a2a2a] whitespace-nowrap shrink-0" title="Text">
+              <button className="flex items-center hover:text-zinc-800 transition-colors text-[14px] px-2 py-1.5 rounded-md hover:bg-black/5 dark:hover:text-[var(--ag-color-text-primary,#151517)] dark:hover:bg-[#26262A] whitespace-nowrap shrink-0" title="Text">
                 <span className="font-serif font-bold text-[15px] leading-none">T</span><span className="text-[10px] leading-none mb-2">+</span>
               </button>
-              <button className="hover:text-zinc-800 transition-colors px-2 py-1.5 rounded-md hover:bg-black/5 dark:hover:text-[var(--ag-color-text-primary,#0A1B3D)] dark:hover:bg-[#2a2a2a] shrink-0" title="Mention">
+              <button className="hover:text-zinc-800 transition-colors px-2 py-1.5 rounded-md hover:bg-black/5 dark:hover:text-[var(--ag-color-text-primary,#151517)] dark:hover:bg-[#26262A] shrink-0" title="Mention">
                 <AtSign size={16} />
               </button>
             </>
@@ -1013,15 +1031,17 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
           {isAgent ? (
             <button
               onClick={toggleModelMenu}
-              className="flex items-center gap-1.5 text-[14px] text-zinc-600 hover:text-zinc-900 transition-colors px-2 py-1.5 rounded-md hover:bg-black/5 whitespace-nowrap shrink-0 dark:text-zinc-300 dark:hover:text-white dark:hover:bg-[#2a2a2a]"
+              className="flex items-center gap-1.5 text-[14px] text-zinc-600 hover:text-zinc-900 transition-colors px-2 py-1.5 rounded-md hover:bg-black/5 whitespace-nowrap shrink-0 dark:text-zinc-300 dark:hover:text-white dark:hover:bg-[#26262A]"
             >
               <Box size={14} className="opacity-70 shrink-0" />
-              {agentAutoMatch ? '模型·自动' : '模型·自选'} {isModelMenuOpen ? <ChevronUp size={14} className="text-zinc-500 ml-0.5 shrink-0" /> : <ChevronDown size={14} className="text-zinc-500 ml-0.5 shrink-0" />}
+              {agentAutoMatch
+                ? translateAgentsPcCreativeText('agents.creative.input.modelAuto')
+                : translateAgentsPcCreativeText('agents.creative.input.modelManual')} {isModelMenuOpen ? <ChevronUp size={14} className="text-zinc-500 ml-0.5 shrink-0" /> : <ChevronDown size={14} className="text-zinc-500 ml-0.5 shrink-0" />}
             </button>
           ) : (
             <button
               onClick={toggleModelMenu}
-              className="flex items-center gap-1.5 text-[14px] text-zinc-600 hover:text-zinc-900 transition-colors px-3 py-1.5 rounded-md hover:bg-black/5 bg-zinc-100 whitespace-nowrap dark:text-zinc-300 dark:hover:text-white dark:hover:bg-[#333333] dark:bg-[#2f2f2f]"
+              className="flex items-center gap-1.5 text-[14px] text-zinc-600 hover:text-zinc-900 transition-colors px-3 py-1.5 rounded-md hover:bg-black/5 bg-zinc-100 whitespace-nowrap dark:text-zinc-300 dark:hover:text-white dark:hover:bg-[#26262A] dark:bg-[#26262A]"
             >
               <span className="shrink-0"><ModelIcon /></span>
               <span className="max-w-[150px] truncate">{currentModel.label}</span>
@@ -1054,7 +1074,7 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
               "w-8 h-8 rounded-full flex items-center justify-center transition-all ml-1.5",
               input.trim()
               ? "bg-[#165DFF] text-white hover:bg-[#4080FF] active:bg-[#0E42D2] cursor-pointer"
-              : "bg-[#EAF1FB] text-[#8A97AD] cursor-not-allowed"
+              : "bg-[#EAF1FB] text-[#8A97AD] cursor-not-allowed dark:bg-[#202024] dark:text-[#8A8E96]"
             )}
           >
             <ArrowUp size={18} strokeWidth={2.5} />
@@ -1066,11 +1086,11 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
           <div
             ref={creationDropdownRef}
             className={cn(
-              "absolute left-0 w-[calc(100vw-32px)] sm:w-[220px] max-w-[220px] bg-white rounded-xl py-2 z-50 overflow-y-auto custom-scrollbar text-[13px] animate-in fade-in zoom-in-95 duration-100 max-h-[50vh] dark:bg-[#1e1e1e]",
+              "absolute left-0 w-[calc(100vw-32px)] sm:w-[220px] max-w-[220px] bg-white rounded-xl py-2 z-50 overflow-y-auto custom-scrollbar text-[13px] animate-in fade-in zoom-in-95 duration-100 max-h-[50vh] dark:bg-[#1B1B1E]",
               creationMenuPlacement === 'top' ? "bottom-full mb-2" : "top-full mt-2"
             )}
           >
-            <div className="px-4 py-1.5 text-zinc-400 text-[12px] mb-1 dark:text-zinc-500">创作类型</div>
+            <div className="px-4 py-1.5 text-zinc-400 text-[12px] mb-1 dark:text-zinc-500">{translateAgentsPcCreativeText('agents.creative.input.creationType')}</div>
             {CREATIVE_CREATION_TYPES.map(type => {
               const Icon = type.icon;
               return (
@@ -1082,13 +1102,13 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
                     if (onModeChange) onModeChange(type.id);
                   }}
                   className={cn(
-                    "w-full flex items-center justify-between px-4 py-2.5 hover:bg-black/5 transition-colors dark:hover:bg-[#2a2a2a]",
-                    creationType === type.id ? "bg-zinc-100 text-zinc-900 dark:bg-[#2f2f2f] dark:text-white" : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white"
+                    "w-full flex items-center justify-between px-4 py-2.5 hover:bg-black/5 transition-colors dark:hover:bg-[#26262A]",
+                    creationType === type.id ? "bg-zinc-100 text-zinc-900 dark:bg-[#26262A] dark:text-white" : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white"
                   )}
                 >
                   <div className="flex items-center gap-3">
-                    <Icon size={16} className={creationType === type.id ? "text-zinc-900 shrink-0 dark:text-white" : "text-zinc-400 shrink-0"} />
-                    <span className="text-[14px]">{type.label}</span>
+                    <Icon size={16} className={creationType === type.id ? "text-zinc-900 shrink-0 dark:text-white" : "text-zinc-400 shrink-0 dark:text-[#8A8E96]"} />
+                    <span className="text-[14px]">{creativeCreationTypeLabel(type.id, type.label)}</span>
                   </div>
                   {creationType === type.id && <Check size={16} className="text-zinc-900 shrink-0 dark:text-white" />}
                 </button>

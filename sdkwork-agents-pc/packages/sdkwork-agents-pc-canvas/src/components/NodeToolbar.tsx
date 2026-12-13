@@ -18,15 +18,7 @@ import {
 } from 'lucide-react';
 import { CanvasNode } from '../types';
 import { cn } from '@sdkwork/agents-pc-commons';
-
-const stickyColors: Record<string, { bg: string, ring: string, label: string }> = {
-  yellow: { bg: 'bg-[#fef9c3]', ring: 'ring-yellow-400/50', label: '黄色' },
-  pink: { bg: 'bg-[#fce7f3]', ring: 'ring-pink-400/50', label: '粉色' },
-  cyan: { bg: 'bg-[#FFFFFF]', ring: 'ring-[#4080FF]/50', label: '蓝色' },
-  emerald: { bg: 'bg-[#ecfdf5]', ring: 'ring-emerald-400/50', label: '绿色' },
-  orange: { bg: 'bg-[#fff7ed]', ring: 'ring-orange-400/50', label: '橙色' },
-  purple: { bg: 'bg-[#faf5ff]', ring: 'ring-purple-400/50', label: '紫色' }
-};
+import { t, tCanvasColor } from '../i18n';
 
 interface NodeToolbarProps {
   node: CanvasNode;
@@ -93,7 +85,7 @@ export const NodeToolbar: React.FC<NodeToolbarProps> = ({
               )}
             >
               <Eye size={10} />
-              <span>预览</span>
+              <span>{t('agents.canvas.nodeToolbar.preview')}</span>
             </button>
             <button
               onClick={() => onUpdate(node.id, { editorMode: 'edit' })}
@@ -105,7 +97,7 @@ export const NodeToolbar: React.FC<NodeToolbarProps> = ({
               )}
             >
               <Edit3 size={10} />
-              <span>编辑</span>
+              <span>{t('agents.canvas.nodeToolbar.edit')}</span>
             </button>
           </div>
 
@@ -117,28 +109,28 @@ export const NodeToolbar: React.FC<NodeToolbarProps> = ({
               <button
                 onClick={() => applyFormat('**', '**')}
                 className="p-1.5 rounded-md transition-colors cursor-pointer hover:bg-white/10 text-zinc-400 hover:text-white"
-                title="加粗"
+                title={t('agents.canvas.nodeToolbar.bold')}
               >
                 <Bold size={11} />
               </button>
               <button
                 onClick={() => applyFormat('*', '*')}
                 className="p-1.5 rounded-md transition-colors cursor-pointer hover:bg-white/10 text-zinc-400 hover:text-white"
-                title="斜体"
+                title={t('agents.canvas.nodeToolbar.italic')}
               >
                 <Italic size={11} />
               </button>
               <button
                 onClick={() => applyFormat('`', '`')}
                 className="p-1.5 rounded-md transition-colors cursor-pointer hover:bg-white/10 text-zinc-400 hover:text-white"
-                title="行内代码"
+                title={t('agents.canvas.nodeToolbar.inlineCode')}
               >
                 <Code size={11} />
               </button>
               <button
                 onClick={() => applyFormat('> ')}
                 className="p-1.5 rounded-md transition-colors cursor-pointer hover:bg-white/10 text-zinc-400 hover:text-white"
-                title="引用段落"
+                title={t('agents.canvas.nodeToolbar.quote')}
               >
                 <Quote size={11} />
               </button>
@@ -194,7 +186,7 @@ export const NodeToolbar: React.FC<NodeToolbarProps> = ({
             )}
           >
             <Menu size={10} />
-            <span>大纲目录</span>
+            <span>{t('agents.canvas.nodeToolbar.outline')}</span>
           </button>
         </>
       )}
@@ -206,7 +198,7 @@ export const NodeToolbar: React.FC<NodeToolbarProps> = ({
         <>
           <div className="flex items-center gap-1.5 px-1.5">
             <ImageIcon size={11} className="text-[#4080FF] shrink-0" />
-            <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">图片属性</span>
+            <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">{t('agents.canvas.nodeToolbar.imageProperties')}</span>
           </div>
 
           <div className="w-[1px] h-4 bg-white/10" />
@@ -246,7 +238,7 @@ export const NodeToolbar: React.FC<NodeToolbarProps> = ({
               className="px-2.5 py-1 text-[10px] font-bold rounded-lg bg-[#165DFF] hover:bg-[#4080FF] text-white hover:scale-102 active:scale-98 transition-all flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Sparkles size={10} />
-              <span>{node.status === 'completed' ? '重新渲染' : '生成图像'}</span>
+              <span>{node.status === 'completed' ? t('agents.canvas.nodeToolbar.regenerate') : t('agents.canvas.nodeToolbar.generateImage')}</span>
             </button>
           )}
         </>
@@ -259,7 +251,7 @@ export const NodeToolbar: React.FC<NodeToolbarProps> = ({
         <>
           <div className="flex items-center gap-1.5 px-1.5">
             <VideoIcon size={11} className="text-indigo-400 shrink-0" />
-            <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">视频渲染</span>
+            <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">{t('agents.canvas.nodeToolbar.videoRender')}</span>
           </div>
 
           <div className="w-[1px] h-4 bg-white/10" />
@@ -292,7 +284,7 @@ export const NodeToolbar: React.FC<NodeToolbarProps> = ({
 
           {/* Duration Selector */}
           <div className="flex items-center gap-1 bg-black/30 rounded-lg px-1.5 py-0.5">
-            <span className="text-[9px] text-zinc-500 font-bold mr-1">时长</span>
+            <span className="text-[9px] text-zinc-500 font-bold mr-1">{t('agents.canvas.nodeToolbar.duration')}</span>
             {['5s', '10s'].map((d) => {
               const numVal = parseInt(d);
               const isActive = node.duration === numVal;
@@ -321,7 +313,7 @@ export const NodeToolbar: React.FC<NodeToolbarProps> = ({
               className="px-2.5 py-1 text-[10px] font-bold rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white hover:scale-102 active:scale-98 transition-all flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Play size={10} fill="currentColor" />
-              <span>{node.status === 'completed' ? '重新渲染' : '镜头渲染'}</span>
+              <span>{node.status === 'completed' ? t('agents.canvas.nodeToolbar.regenerate') : t('agents.canvas.nodeToolbar.renderShot')}</span>
             </button>
           )}
         </>
@@ -346,7 +338,7 @@ export const NodeToolbar: React.FC<NodeToolbarProps> = ({
                   col === 'orange' ? "bg-orange-300" : "bg-purple-300",
                   node.color === col ? "ring-2 ring-black/40 scale-105" : ""
                 )}
-                title={`设为${col === 'yellow' ? '黄色' : col === 'pink' ? '粉色' : col === 'cyan' ? '蓝色' : col === 'emerald' ? '绿色' : col === 'orange' ? '橙色' : '紫色'}`}
+                title={t('agents.canvas.flowCard.setColor', { color: tCanvasColor(col) })}
               >
                 {node.color === col && <Check size={8} className="text-black/70 stroke-[3]" />}
               </button>
@@ -368,7 +360,7 @@ export const NodeToolbar: React.FC<NodeToolbarProps> = ({
             ? "hover:bg-rose-50 text-zinc-500 hover:text-rose-600"
             : "hover:bg-rose-500/15 text-zinc-400 hover:text-rose-400"
         )}
-        title="删除节点"
+        title={t('agents.canvas.nodeToolbar.deleteNode')}
       >
         <Trash2 size={11} />
       </button>

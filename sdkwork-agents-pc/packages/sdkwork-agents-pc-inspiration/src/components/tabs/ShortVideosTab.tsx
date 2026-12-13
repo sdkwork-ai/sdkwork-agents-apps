@@ -1,6 +1,7 @@
 import React from 'react';
 import { Play, Heart } from 'lucide-react';
 import type { ShortVideo } from '../../types';
+import { translateInspirationText as t } from '../../i18n';
 
 interface ShortVideosTabProps {
   filteredVideos: ShortVideo[];
@@ -12,7 +13,7 @@ export const ShortVideosTab: React.FC<ShortVideosTabProps> = ({ filteredVideos, 
     <div>
       {filteredVideos.length === 0 ? (
             <div className="text-center py-20 text-[var(--ag-color-text-tertiary,#8A97AD)] text-sm">
-              没有找到符合条件的短片作品
+              {t('agents.inspiration.shorts.empty')}
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-5">
