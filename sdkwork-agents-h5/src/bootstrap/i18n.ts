@@ -3,8 +3,9 @@
  *
  * Locale resolution belongs to the host, not to feature packages
  * (`I18N_SPEC.md` section 7), so this module is the only place in the H5 root
- * that reads `navigator.language`. Every package's locale is set from the same
- * resolved value so no surface renders a different language than its siblings.
+ * that reads browser/OS locale signals. It delegates the probe to
+ * `./localeDetection` and seeds every package's locale from the same resolved
+ * value so no surface renders a different language than its siblings.
  */
 
 import { configureAgentH5Locale, type AgentH5Locale } from "@sdkwork/agents-h5-agents";
@@ -63,24 +64,60 @@ import {
 import { configureAgentsLibraryLocale, type AgentsLibraryLocale } from "@sdkwork/agents-h5-library";
 import { configureAgentsProjectsLocale, type AgentsProjectsLocale } from "@sdkwork/agents-h5-projects";
 import { configureAgentsShellLocale, normalizeAgentsShellLocale } from "@sdkwork/agents-h5-shell";
+import {
+  detectLocaleEnvironment,
+  resolveDetectedLocale,
+  type LocaleRuntimeSources,
+  type LocaleSelection,
+} from "./localeDetection";
 
-/** Local preference key; a stored value wins over `navigator.language`. */
+/** Locales this client authors catalogs for. */
+export const AGENTS_H5_SUPPORTED_LOCALES = ["zh-CN", "en-US"] as const;
+
+/** Local preference key; a stored value wins over OS/browser detection. */
 export const AGENTS_H5_LOCALE_STORAGE_KEY = "sdkwork_agents_h5_locale";
 
 /** Platform setting that owns the interface language (`APP_IDENTITY_SETTINGS_COMPOSITION_SPEC.md`). */
 export const AGENTS_H5_SETTINGS_LANGUAGE_ID = "language.locale";
 
-/** Reads the browser language; the single locale source for this root. */
-export function detectAgentsH5Locale(): string {
+const AGENTS_H5_LOCALE_SELECTION_CONFIG = {
+  defaultLocale: "zh-CN",
+  supportedLocales: AGENTS_H5_SUPPORTED_LOCALES,
+} as const;
+
+/**
+ * The full adaptive selection for the current environment.
+ *
+ * Exposed for diagnostics and tests; the boot path only needs the resolved tag
+ * from `detectAgentsH5Locale`.
+ */
+export function resolveAgentsH5LocaleSelection(
+  sources: LocaleRuntimeSources = {},
+): LocaleSelection {
+  return resolveDetectedLocale(
+    AGENTS_H5_LOCALE_SELECTION_CONFIG,
+    detectLocaleEnvironment(sources),
+  );
+}
+
+/**
+ * Resolves the language the H5 client boots in.
+ *
+ * Priority (`I18N_SPEC.md` section 2): persisted user preference, then the
+ * browser language preference list, then the operating-system locale, then the
+ * application default (`zh-CN`). The detected language is not persisted, so a
+ * changed browser/OS language is honoured on the next visit.
+ */
+export function detectAgentsH5Locale(sources: LocaleRuntimeSources = {}): string {
   try {
     const stored = globalThis.localStorage?.getItem(AGENTS_H5_LOCALE_STORAGE_KEY);
     if (stored) {
-      return stored;
+      return normalizeAgentsShellLocale(stored);
     }
   } catch {
-    // A blocked storage surface falls back to the browser language.
+    // A blocked storage surface falls back to the OS/browser probe.
   }
-  return typeof navigator !== "undefined" ? navigator.language : "";
+  return resolveAgentsH5LocaleSelection(sources).locale;
 }
 
 /** Persists the chosen locale before the host reloads the app. */

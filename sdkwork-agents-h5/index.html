@@ -7,21 +7,172 @@
   </head>
   <body>
     <div id="root"></div>
-    <!-- Project the persisted interface language before the bundle imports any
-         module, so package copy tables resolve the same language the shell does
-         (`I18N_SPEC.md` section 7). Keys match `src/bootstrap/i18n.ts`. -->
-    <script>
+    <!-- Project the interface language before the bundle imports any module, so
+         package copy tables resolve the same language the shell does
+         (`I18N_SPEC.md` section 7). Detection mirrors
+         `src/bootstrap/localeDetection.ts`: a stored preference wins, otherwise the
+         browser's ordered language list is matched first and the operating-system
+         locale (`Intl` default) second. Keys match `src/bootstrap/i18n.ts`. -->
+    <script id="boot-locale">
       (function () {
         try {
-          var stored = window.localStorage.getItem('sdkwork_agents_h5_locale');
-          var locale = stored === 'en-US' || stored === 'zh-CN'
-            ? stored
-            : (window.navigator.language || '').toLowerCase().indexOf('zh') === 0
-              ? 'zh-CN'
-              : 'en-US';
-          document.documentElement.lang = locale;
+          var STORAGE_KEY = 'sdkwork_agents_h5_locale';
+          var SUPPORTED = ['zh-CN', 'en-US'];
+          var DEFAULT_LOCALE = 'zh-CN';
+
+          function canonicalize(tag) {
+            if (typeof tag !== 'string') {
+              return null;
+            }
+            var candidate = tag.replace(/_/g, '-').trim();
+            if (!candidate) {
+              return null;
+            }
+            try {
+              var canonical = Intl.getCanonicalLocales(candidate)[0];
+              if (!canonical || canonical.toLowerCase() === 'und') {
+                return null;
+              }
+              return canonical;
+            } catch (error) {
+              return null;
+            }
+          }
+
+          function matchLocale(tag) {
+            var canonical = canonicalize(tag);
+            if (!canonical) {
+              return null;
+            }
+            var lower = canonical.toLowerCase();
+            var index;
+            for (index = 0; index < SUPPORTED.length; index += 1) {
+              if (SUPPORTED[index].toLowerCase() === lower) {
+                return SUPPORTED[index];
+              }
+            }
+            var primary = lower.split('-')[0];
+            var sameLanguage = [];
+            for (index = 0; index < SUPPORTED.length; index += 1) {
+              if (SUPPORTED[index].toLowerCase().split('-')[0] === primary) {
+                sameLanguage.push(SUPPORTED[index]);
+              }
+            }
+            if (sameLanguage.length === 0) {
+              return null;
+            }
+            if (sameLanguage.length === 1) {
+              return sameLanguage[0];
+            }
+            var parts = lower.split('-');
+            var region = null;
+            for (index = 1; index < parts.length; index += 1) {
+              if (/^[a-z]{2}$/.test(parts[index])) {
+                region = parts[index].toUpperCase();
+                break;
+              }
+            }
+            if (region) {
+              for (index = 0; index < sameLanguage.length; index += 1) {
+                var supportedParts = sameLanguage[index].split('-');
+                for (var partIndex = 1; partIndex < supportedParts.length; partIndex += 1) {
+                  if (supportedParts[partIndex].toUpperCase() === region) {
+                    return sameLanguage[index];
+                  }
+                }
+              }
+            }
+            return sameLanguage[0];
+          }
+
+          function readStored() {
+            try {
+              var stored = window.localStorage.getItem(STORAGE_KEY);
+              if (typeof stored === 'string' && stored) {
+                return stored.toLowerCase().indexOf('en') === 0 ? 'en-US' : 'zh-CN';
+              }
+            } catch (error) {
+              // Fall through to OS/browser detection.
+            }
+            return null;
+          }
+
+          function pushUnique(list, value) {
+            if (typeof value !== 'string') {
+              return;
+            }
+            var trimmed = value.trim();
+            if (!trimmed) {
+              return;
+            }
+            var key = trimmed.toLowerCase();
+            for (var index = 0; index < list.length; index += 1) {
+              if (list[index].toLowerCase() === key) {
+                return;
+              }
+            }
+            list.push(trimmed);
+          }
+
+          function primaryLanguage(tag) {
+            return tag.toLowerCase().split('-')[0];
+          }
+
+          function detect() {
+            var nav = window.navigator || {};
+            var browserLanguages = [];
+            var userAgentData = nav.userAgentData;
+            var index;
+            if (userAgentData && userAgentData.languages) {
+              for (index = 0; index < userAgentData.languages.length; index += 1) {
+                pushUnique(browserLanguages, userAgentData.languages[index]);
+              }
+            }
+            if (nav.languages) {
+              for (index = 0; index < nav.languages.length; index += 1) {
+                pushUnique(browserLanguages, nav.languages[index]);
+              }
+            }
+            pushUnique(browserLanguages, nav.language);
+
+            var browserMatch = null;
+            for (index = 0; index < browserLanguages.length; index += 1) {
+              browserMatch = matchLocale(browserLanguages[index]);
+              if (browserMatch) {
+                break;
+              }
+            }
+
+            var osLocale = null;
+            try {
+              osLocale = Intl.DateTimeFormat().resolvedOptions().locale;
+            } catch (error) {
+              osLocale = null;
+            }
+            var osMatch = matchLocale(osLocale);
+
+            if (browserMatch && osMatch &&
+                primaryLanguage(browserMatch) === 'en' &&
+                primaryLanguage(osMatch) !== 'en') {
+              return { locale: osMatch, source: 'operating-system-language' };
+            }
+            if (browserMatch) {
+              return { locale: browserMatch, source: 'browser-language' };
+            }
+            if (osMatch) {
+              return { locale: osMatch, source: 'operating-system-language' };
+            }
+            return { locale: DEFAULT_LOCALE, source: 'application-default' };
+          }
+
+          var stored = readStored();
+          var resolved = stored
+            ? { locale: stored, source: 'preference' }
+            : detect();
+          document.documentElement.lang = resolved.locale;
+          document.documentElement.dataset.sdkLocaleSource = resolved.source;
         } catch (error) {
-          document.documentElement.lang = 'en-US';
+          document.documentElement.lang = 'zh-CN';
         }
       })();
     </script>
