@@ -58,6 +58,7 @@
     "@sdkwork/membership-pc-subscription": "workspace:*",
     "@sdkwork/membership-service": "workspace:*",
     "@sdkwork/order-service": "workspace:*",
+    "@sdkwork/sdk-common": "workspace:*",
     "@sdkwork/ui-pc-react": "workspace:*",
     "@sdkwork/utils": "workspace:*",
     "@tailwindcss/vite": "^4.1.14",
