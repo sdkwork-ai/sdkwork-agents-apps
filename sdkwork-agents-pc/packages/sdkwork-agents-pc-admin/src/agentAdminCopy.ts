@@ -221,7 +221,8 @@ const en = {
     restore: 'Restore record',
   },
   notices: {
-    created: 'Agent created.',
+    created:
+      'Agent created as a draft. Enable it and set its visibility before users can find and chat with it.',
     updated: (name: string) => `Agent ${name} updated.`,
     restored: (name: string) => `Agent ${name} restored.`,
     statusChanged: (name: string, status: string) => `Agent ${name} is now ${status}.`,
@@ -513,7 +514,7 @@ const zh: AgentAdminCopy = {
     restore: '恢复记录',
   },
   notices: {
-    created: 'Agent 已创建。',
+    created: '智能体已创建（草稿）。请先启用并设置可见性，用户才能找到并与之对话。',
     updated: (name) => `Agent「${name}」已更新。`,
     restored: (name) => `Agent「${name}」已恢复。`,
     statusChanged: (name, status) => `Agent「${name}」已切换为「${status}」。`,

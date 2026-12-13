@@ -13,6 +13,7 @@ import {
   managedAgentCategoryTaxonomy,
   type ManagedAgentCreateDraft,
 } from '../packages/sdkwork-agents-pc-admin/src/agentManagedCreationModel';
+import { buildAgentConfigFromBasics } from '../packages/sdkwork-agents-pc-agent-authoring/src/agentCreationModel';
 
 const CREATED_AT = '2026-01-01T00:00:00.000Z';
 
@@ -131,6 +132,116 @@ test('a local agent is created as a custom harness implementation with an archiv
   assert.equal(distribution.format, 'zip');
   assert.ok(distribution.archiveRef.length > 0);
   assert.deepEqual(request.tags, []);
+});
+
+/**
+ * Kernel keys `AgentManifest::from_json` reads before the record can exist.
+ *
+ * The management API parses `manifest` with that parser on create and update,
+ * so a missing key rejects the whole write with `400 validation - missing
+ * field`; this assertion is the contract test the transport otherwise lacks.
+ */
+const KERNEL_MANIFEST_STRING_KEYS = [
+  'schema_version',
+  'manifest_type',
+  'agent_id',
+  'name',
+  'display_name',
+  'description',
+  'version',
+  'domain',
+  'status',
+] as const;
+
+function assertKernelManifest(
+  manifest: Record<string, unknown>,
+  agentId: string,
+): void {
+  for (const key of KERNEL_MANIFEST_STRING_KEYS) {
+    assert.equal(typeof manifest[key], 'string', `manifest.${key} must be a string`);
+    assert.notEqual((manifest[key] as string).length, 0, `manifest.${key} must not be empty`);
+  }
+  assert.equal(manifest.manifest_type, 'agent');
+  assert.equal(manifest.agent_id, agentId);
+  assert.equal(manifest.name, agentId);
+  assert.ok(Array.isArray(manifest.event_families), 'event_families must be an array');
+  assert.ok((manifest.event_families as unknown[]).every((entry) => typeof entry === 'string'));
+  // Capability requirements are objects on the write path; a bare id list is
+  // accepted by the parser but narrows the record to zero capabilities.
+  for (const key of ['required_capabilities', 'optional_capabilities'] as const) {
+    const requirements = manifest[key] as Array<{ capability_id?: unknown }>;
+    assert.ok(Array.isArray(requirements), `${key} must be an array`);
+    assert.ok(requirements.length > 0, `${key} must carry at least one requirement`);
+    for (const requirement of requirements) {
+      assert.equal(typeof requirement.capability_id, 'string');
+    }
+  }
+  const owner = manifest.owner as { name?: unknown };
+  assert.equal(typeof owner?.name, 'string');
+  assert.notEqual((owner.name as string).length, 0);
+}
+
+test('a create payload carries every kernel-required manifest key', () => {
+  const agentId = 'agent.pc.contract-reviewer.abc123def456';
+  const request = buildManagedAgentCreateRequest(conversationConfig(), agentId);
+  assertKernelManifest(request.manifest, agentId);
+
+  const local = buildManagedAgentCreateRequest(
+    conversationConfig({ agentKind: 'local-execution', runtimeEngine: 'codex', categoryId: '' }),
+    'agent.pc.local.abc123def456',
+  );
+  assertKernelManifest(local.manifest, 'agent.pc.local.abc123def456');
+});
+
+test('an update keeps the kernel manifest complete and normalizes capabilities', () => {
+  const record = managedRecord({
+    manifest: {
+      // Wire shape the API returns: capabilities are bare ids.
+      ...managedRecord().manifest,
+      schema_version: '1.0.0',
+      manifest_type: 'agent',
+      agent_id: 'agent.pc.contract-reviewer.abc123def456',
+      name: 'agent.pc.contract-reviewer.abc123def456',
+      display_name: 'Contract reviewer',
+      description: 'Reviews procurement contracts.',
+      version: '0.1.0',
+      domain: 'legal',
+      required_capabilities: ['model.chat'],
+      optional_capabilities: ['tool.invoke', 'knowledge.read'],
+      event_families: ['agent.lifecycle'],
+      owner: { name: 'console' },
+      status: 'active',
+    },
+  });
+  const request = buildManagedAgentUpdateRequest(record, { avatar: 'drive://avatar.png' });
+  const manifest = request.manifest as Record<string, unknown>;
+
+  assertKernelManifest(manifest, record.agentId);
+  assert.deepEqual(manifest.required_capabilities, [{ capability_id: 'model.chat' }]);
+  assert.deepEqual(manifest.optional_capabilities, [
+    { capability_id: 'tool.invoke' },
+    { capability_id: 'knowledge.read' },
+  ]);
+  assert.deepEqual(manifest.owner, { name: 'console' });
+  assert.equal(manifest.authored_by, 'console');
+});
+
+test('a local agent keeps the host execution route in its management profile', () => {
+  // The creation flow derives the route from the basics draft; the transport
+  // must persist it instead of falling back to the deployment default.
+  const localConfig = buildAgentConfigFromBasics({
+    name: 'Local runner',
+    description: 'Runs on the host.',
+    categoryId: '',
+    agentKind: 'local-execution',
+    runtimeEngine: 'codex',
+  });
+  const request = buildManagedAgentCreateRequest(
+    localConfig,
+    'agent.pc.local.abc123def456',
+  );
+  assert.equal(request.managementProfile?.executionRoute, 'host');
+  assert.equal(request.managementProfile?.type, 'normal');
 });
 
 test('an update merges the record and never writes governance', () => {

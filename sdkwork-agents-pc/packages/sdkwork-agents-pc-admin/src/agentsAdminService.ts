@@ -162,7 +162,7 @@ export async function updateManagedAgentStatus(
 export async function setManagedAgentsStatus(
   body: Omit<BulkAgentStatusRequest, 'requestedAt'>,
 ): Promise<BulkAgentStatusResult> {
-  return getAgentsAdminBackendSdkClient().ai.agents.bulkStatus.update({
+  return getAgentsAdminBackendSdkClient().ai.agents.bulkStatus({
     ...body,
     requestedAt: nowIso(),
   });
@@ -174,7 +174,7 @@ export async function setManagedAgentsStatus(
 export async function setAgentCategoriesStatus(
   body: AgentCategoryBulkStatusRequest,
 ): Promise<AgentCategoryBulkStatusResult> {
-  return getAgentsAdminBackendSdkClient().ai.agentCategories.bulkStatus.update(body);
+  return getAgentsAdminBackendSdkClient().ai.agentCategories.bulkStatus(body);
 }
 
 export async function restoreManagedAgent(

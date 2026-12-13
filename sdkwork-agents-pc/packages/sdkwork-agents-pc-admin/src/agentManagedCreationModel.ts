@@ -115,6 +115,89 @@ function manifestDistribution(manifest: Record<string, unknown>) {
 }
 
 /**
+ * Kernel manifest defaults a managed record must carry.
+ *
+ * The management API parses `manifest` with the kernel `AgentManifest` parser,
+ * which rejects the whole create/update with `400 validation - missing field`
+ * when a required key is absent. The creation flow only collects presentation
+ * fields, so creation fills the same delivery-neutral defaults the console
+ * sends; an update inherits whatever the record already carries.
+ */
+const KERNEL_MANIFEST_SCHEMA_VERSION = '1.0.0';
+const KERNEL_MANIFEST_VERSION = '0.1.0';
+const KERNEL_MANIFEST_DOMAIN = 'intelligence';
+const KERNEL_MANIFEST_OWNER_NAME = 'sdkwork-agents-pc';
+const KERNEL_MANIFEST_STATUS = 'active';
+const DEFAULT_REQUIRED_CAPABILITY_IDS = ['model.chat'] as const;
+const DEFAULT_OPTIONAL_CAPABILITY_IDS = ['tool.invoke', 'knowledge.read', 'memory.query'] as const;
+const DEFAULT_EVENT_FAMILIES = ['agent.lifecycle'] as const;
+
+function readManifestString(
+  manifest: Record<string, unknown>,
+  key: string,
+): string | undefined {
+  const value = manifest[key];
+  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : undefined;
+}
+
+function readManifestStringArray(
+  manifest: Record<string, unknown>,
+  key: string,
+): string[] | undefined {
+  const value = manifest[key];
+  if (!Array.isArray(value)) {
+    return undefined;
+  }
+  const entries = value.filter((entry): entry is string => typeof entry === 'string');
+  return entries.length > 0 ? entries : undefined;
+}
+
+/**
+ * Normalizes a capability list onto the kernel wire shape.
+ *
+ * The kernel parser reads capability requirements as objects carrying
+ * `capability_id`, while the management response projects the same list as
+ * plain ids. Normalizing on write keeps a replayed record's capabilities
+ * instead of silently narrowing them to whatever the fallback lists.
+ */
+function capabilityRequirements(
+  manifest: Record<string, unknown>,
+  key: string,
+  fallback: readonly string[],
+): Array<{ capability_id: string }> {
+  const value = manifest[key];
+  const ids: string[] = [];
+  if (Array.isArray(value)) {
+    for (const entry of value) {
+      if (typeof entry === 'string' && entry.trim().length > 0) {
+        ids.push(entry.trim());
+        continue;
+      }
+      if (entry && typeof entry === 'object') {
+        const capabilityId = (entry as { capability_id?: unknown }).capability_id;
+        if (typeof capabilityId === 'string' && capabilityId.trim().length > 0) {
+          ids.push(capabilityId.trim());
+        }
+      }
+    }
+  }
+  const effective = ids.length > 0 ? ids : fallback;
+  return effective.map((capabilityId) => ({ capability_id: capabilityId }));
+}
+
+/** Reads the owner name a stored manifest carries, tolerating both shapes. */
+function manifestOwnerName(manifest: Record<string, unknown>): string {
+  const owner = manifest.owner;
+  if (owner && typeof owner === 'object') {
+    const name = (owner as { name?: unknown }).name;
+    if (typeof name === 'string' && name.trim().length > 0) {
+      return name.trim();
+    }
+  }
+  return readManifestString(manifest, 'owner_name') ?? KERNEL_MANIFEST_OWNER_NAME;
+}
+
+/**
  * Builds the manifest of a managed agent.
  *
  * The manifest is the only place a managed record carries its delivery shape,
@@ -144,12 +227,30 @@ function buildManagedAgentManifest(
 
   const manifest: Record<string, unknown> = {
     ...base,
+    schema_version: readManifestString(base, 'schema_version') ?? KERNEL_MANIFEST_SCHEMA_VERSION,
+    manifest_type: 'agent',
     agent_id: agentId,
     name: agentId,
-    display_name: config.name ?? base.display_name ?? agentId,
-    description: config.description ?? base.description ?? '',
+    display_name: (config.name ?? readManifestString(base, 'display_name') ?? agentId).trim()
+      || agentId,
+    description: (config.description ?? readManifestString(base, 'description') ?? '').trim(),
+    version: readManifestString(base, 'version') ?? KERNEL_MANIFEST_VERSION,
+    domain: categoryCode || readManifestString(base, 'domain') || KERNEL_MANIFEST_DOMAIN,
     agent_kind: agentKind,
     runtime,
+    required_capabilities: capabilityRequirements(
+      base,
+      'required_capabilities',
+      DEFAULT_REQUIRED_CAPABILITY_IDS,
+    ),
+    optional_capabilities: capabilityRequirements(
+      base,
+      'optional_capabilities',
+      DEFAULT_OPTIONAL_CAPABILITY_IDS,
+    ),
+    event_families: readManifestStringArray(base, 'event_families') ?? [...DEFAULT_EVENT_FAMILIES],
+    owner: { name: manifestOwnerName(base) },
+    status: readManifestString(base, 'status') ?? KERNEL_MANIFEST_STATUS,
     ...(distribution ? { distribution } : {}),
   };
   if (categoryCode) {
@@ -177,6 +278,11 @@ function buildManagedAgentProfile(
 ): ManagedAgentProfile {
   const categoryId = (config.categoryId ?? base.categoryId ?? '').trim();
   const avatar = (config.avatar ?? base.avatar ?? '').trim();
+  // A local agent executes on the host: the managed in-process route would
+  // place it where its archive does not exist, so the flow's route choice is
+  // persisted like the console's, not dropped on the way to the API.
+  const executionRoute = config.executionRoute ?? base.executionRoute;
+  const type = config.type ?? base.type;
   const profile: ManagedAgentProfile = { ...base };
   if (categoryId) {
     profile.categoryId = categoryId;
@@ -187,6 +293,16 @@ function buildManagedAgentProfile(
     profile.avatar = avatar;
   } else {
     delete profile.avatar;
+  }
+  if (executionRoute) {
+    profile.executionRoute = executionRoute;
+  } else {
+    delete profile.executionRoute;
+  }
+  if (type) {
+    profile.type = type;
+  } else {
+    delete profile.type;
   }
   return profile;
 }

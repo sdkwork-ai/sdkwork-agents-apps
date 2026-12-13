@@ -58,6 +58,20 @@ type FlowStep = 'basics' | 'package';
 
 const DEFAULT_BASE_CONFIG: AgentCreationBaseConfig = { type: 'normal' };
 
+/**
+ * Message for a failed create/update write.
+ *
+ * The transport reports the server's `ProblemDetail` (validation, conflict,
+ * permission) through the rejected error, so the dialog shows that reason
+ * instead of replacing every failure — including a 400 from an invalid manifest
+ * — with a connection hint the operator cannot act on.
+ */
+function describeAgentWriteFailure(error: unknown, editing: boolean): string {
+  const action = editing ? '保存智能体失败' : '创建智能体失败';
+  const detail = error instanceof Error ? error.message.trim() : String(error ?? '').trim();
+  return detail ? `${action}：${detail}` : `${action}，请稍后重试`;
+}
+
 function draftFromExistingAgent(agent: AgentAuthoringConfig): AgentBasicsDraft {
   return {
     name: agent.name,
@@ -157,9 +171,17 @@ export function AgentCreationFlow({
         throw new Error('Agent id is required');
       }
       if (avatar.hasPending) {
-        const avatarUri = await avatar.uploadPending(agent.id);
-        if (avatarUri) {
-          agent = await services.updateAgent(agent.id, { avatar: avatarUri });
+        try {
+          const avatarUri = await avatar.uploadPending(agent.id);
+          if (avatarUri) {
+            agent = await services.updateAgent(agent.id, { avatar: avatarUri });
+          }
+        } catch (avatarError) {
+          // The record already exists: reporting the whole save as failed would
+          // make the operator retry a create and produce a duplicate. Persisting
+          // the avatar is a follow-up write, so it degrades to a visible warning.
+          console.error('Agent avatar persist failed', avatarError);
+          toast('智能体已保存，但头像未能保存，请在编辑页重新设置', 'error');
         }
       }
       if (requiresPackageUpload(nextDraft)) {
@@ -176,11 +198,7 @@ export function AgentCreationFlow({
       finish(agent);
     } catch (submitError) {
       console.error('Agent save failed', submitError);
-      setError(
-        editingId
-          ? '保存智能体失败，请检查服务连接后重试'
-          : '创建智能体失败，请检查服务连接后重试',
-      );
+      setError(describeAgentWriteFailure(submitError, Boolean(editingId)));
     } finally {
       setBusy(false);
     }
@@ -333,7 +351,16 @@ export function AgentCreationFlow({
               {editingId ? null : (
                 <button
                   className="text-[12px] text-slate-500 hover:text-slate-700 dark:text-gray-400 dark:hover:text-gray-200"
-                  onClick={close}
+                  onClick={() => {
+                    // Keeping the archive for later still finishes the creation:
+                    // the record exists, so the host has to hear about it instead
+                    // of receiving a silent close.
+                    if (agentRecord) {
+                      finish(agentRecord);
+                      return;
+                    }
+                    close();
+                  }}
                   type="button"
                 >
                   稍后上传，保留为草稿

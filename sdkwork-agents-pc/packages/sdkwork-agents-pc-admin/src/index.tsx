@@ -856,6 +856,10 @@ export function AgentsAdminPage({
           onCompleted={() => {
             setCreateOpen(false);
             setNotice(copy.notices.created);
+            // New records sort by `updated_at DESC`, so the created draft is on
+            // the first page; jumping there keeps it visible when the operator
+            // was paging deeper into the catalog.
+            list.setPage(1);
             list.reload();
           }}
           open
