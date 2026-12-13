@@ -1,32 +1,60 @@
 import { resolveBrowserDistOutDir } from '../../../sdkwork-specs/tools/browser-dist-layout.mjs';
 import { DEV_SERVER_WATCH_IGNORED, createDevApiProxy } from '../../tools/dev-server-config.mjs';
 function resolveViteEnvironment(mode: string | undefined, processEnv = process.env) {
-  const profileMatch = /^(standalone|cloud)\.(development|test|staging|production)$/u.exec(mode ?? '');
+  const profileMatch = /^(standalone|cloud)\.(development|test|staging|demo|production)$/u.exec(mode ?? '');
   return profileMatch?.[2]
-    ?? (['development', 'test', 'staging', 'production'].includes(processEnv.SDKWORK_ENVIRONMENT ?? '')
+    ?? (['development', 'test', 'staging', 'demo', 'production'].includes(processEnv.SDKWORK_ENVIRONMENT ?? '')
       ? (processEnv.SDKWORK_ENVIRONMENT ?? 'production')
       : 'production');
 }
 import path from 'node:path';
 
-import { createSdkworkCredentialEntryBootstrapVitePlugin } from '@sdkwork/iam-credential-entry/vite';
+import {
+  createSdkworkCredentialEntryBootstrapVitePlugin,
+  createSdkworkPublicApplicationAccessTokenVitePlugin,
+} from '@sdkwork/iam-credential-entry/vite';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
+
+const PROFILE_MODE_PATTERN = /^(standalone|cloud)\.(development|test|staging|demo|production)$/u;
 
 export default defineConfig(({ mode }) => {
+  const environment = resolveViteEnvironment(mode, process.env);
+  const env = loadEnv(mode, __dirname, '');
   const credentialEntryBootstrapAccessToken = process.env.SDKWORK_ACCESS_TOKEN ?? '';
+  // The committed public application access token is public isolation material
+  // (`APP_ACCESS_TOKEN_SPEC.md`): the selected per-scope file is the only
+  // credential a renderer may carry, and a private operator or session
+  // credential must never be embedded.
+  const publicApplicationAccessToken = env.SDKWORK_ACCESS_TOKEN
+    ?? process.env.SDKWORK_ACCESS_TOKEN;
+  const profileMode = PROFILE_MODE_PATTERN.test(mode ?? '') ? mode : undefined;
 
   return {
     plugins: [
+      // Every lifecycle, production included, carries the committed public
+      // application access token. Without it the first credential-entry request
+      // fails before dispatch with "access-token-only request requires
+      // Access-Token before request dispatch"
+      // (IAM_CREDENTIAL_ENTRY_SPEC.md section 4/5).
+      ...(profileMode
+        ? [createSdkworkPublicApplicationAccessTokenVitePlugin({
+          accessToken: publicApplicationAccessToken,
+          environment,
+          profileId: profileMode,
+        })]
+        : []),
       // The bootstrap credential reaches the renderer only through the shared
       // IAM plugin (dev-server HTML injection as
       // `globalThis.__SDKWORK_CREDENTIAL_ENTRY_BOOTSTRAP_ACCESS_TOKEN__`).
       // Applications MUST NOT fork the serialization or lifecycle gating
-      // (IAM_CREDENTIAL_ENTRY_SPEC.md section 2/4/5).
+      // (IAM_CREDENTIAL_ENTRY_SPEC.md section 2/4/5). This is the development-only
+      // user-private handoff; the public application token above is a different
+      // credential class and is injected first.
       createSdkworkCredentialEntryBootstrapVitePlugin({
         accessToken: credentialEntryBootstrapAccessToken,
-        environment: resolveViteEnvironment(mode, process.env),
+        environment,
         repoRoot: path.resolve(__dirname, '../..'),
       }),
       react(),
@@ -46,7 +74,7 @@ export default defineConfig(({ mode }) => {
       // pre-bundle resolves that stale copy for every importer, and consumers
       // that use the workspace surface (1.0.10, e.g. `getApiHostForEnvironment`
       // from `sdkwork-core-pc-react`) fail with "does not provide an export".
-      dedupe: ['react', 'react-dom', '@sdkwork/sdk-common'],
+      dedupe: ['react', 'react-dom', '@sdkwork/sdk-common', '@sdkwork/utils'],
     },
     build: {
       outDir: resolveBrowserDistOutDir(resolveViteEnvironment(mode, process.env)),

@@ -1,9 +1,12 @@
 /// Access-token holder for the Agents Flutter mobile root.
 ///
-/// The root has no sign-in flow yet, so the token comes from the build
-/// environment (`--dart-define=SDKWORK_ACCESS_TOKEN=...`) or from a caller that
-/// completes an external sign-in and calls [install]. Keeping the holder at the
-/// root is what lets `createSdkClients()` stay declarative
+/// The root has no sign-in flow yet, so the token comes from the selected
+/// committed profile file (`env/sdkwork.<profile-id>.json`, passed as
+/// `--dart-define-from-file=...` so `SDKWORK_ACCESS_TOKEN` is initialized per
+/// `IAM_CREDENTIAL_ENTRY_SPEC.md` section 5.3), from an explicit
+/// `--dart-define=SDKWORK_ACCESS_TOKEN=...`, or from a caller that completes an
+/// external sign-in and calls [install]. Keeping the holder at the root is what
+/// lets `createSdkClients()` stay declarative
 /// (`FLUTTER_APP_MOBILE_ARCHITECTURE_SPEC.md` — the root owns credential
 /// wiring).
 library;

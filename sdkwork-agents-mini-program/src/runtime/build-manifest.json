@@ -41,5 +41,6 @@
     "pages/creative/index",
     "pages/discover/index",
     "pages/profile/index"
-  ]
+  ],
+  "onlineDevEdgeOrigin": null
 }

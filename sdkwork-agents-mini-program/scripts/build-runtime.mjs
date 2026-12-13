@@ -13,6 +13,10 @@ const { values } = parseArgs({
   options: {
     "deployment-profile": { type: "string", default: "standalone" },
     environment: { type: "string", default: "development" },
+    // Online dev overlay (`APP_ONLINE_DEV_SPEC.md` §4): pin one declared
+    // deployed edge in the generated runtime env instead of the multi-brand
+    // build family. Never written back to a committed profile file.
+    "api-origin": { type: "string" },
   },
   strict: true,
 });
@@ -35,6 +39,39 @@ if (!existsSync(runtimeConfigPath)) {
   throw new Error(`Mini program runtime profile does not exist: ${runtimeConfigPath}`);
 }
 const runtimeConfig = JSON.parse(readFileSync(runtimeConfigPath, "utf8"));
+
+function resolveOnlineDevEdgeOrigin(raw) {
+  const value = String(raw ?? "").trim();
+  if (!value) {
+    return "";
+  }
+  let parsed;
+  try {
+    parsed = new URL(value);
+  } catch {
+    throw new Error(`--api-origin must be an absolute HTTPS origin, got ${value}`);
+  }
+  if (parsed.protocol !== "https:") {
+    throw new Error(`--api-origin must use HTTPS, got ${value}`);
+  }
+  if (parsed.port !== "" || parsed.username !== "" || parsed.password !== "") {
+    throw new Error(`--api-origin must be a domain-only origin without a port or credentials, got ${value}`);
+  }
+  if (parsed.pathname !== "/" || parsed.search !== "" || parsed.hash !== "") {
+    throw new Error(`--api-origin must be an origin without path, query, or fragment, got ${value}`);
+  }
+  return parsed.origin;
+}
+
+const onlineDevEdgeOrigin = resolveOnlineDevEdgeOrigin(values["api-origin"]);
+if (onlineDevEdgeOrigin) {
+  // The runtime reads these keys from the generated module; both the app API
+  // base and the platform gateway base belong to the selected edge.
+  runtimeConfig.SDKWORK_AGENTS_APP_API_BASE_URL = `${onlineDevEdgeOrigin}/app/v3/api`;
+  if (typeof runtimeConfig.SDKWORK_AGENTS_PLATFORM_API_GATEWAY_HTTP_URL === "string") {
+    runtimeConfig.SDKWORK_AGENTS_PLATFORM_API_GATEWAY_HTTP_URL = onlineDevEdgeOrigin;
+  }
+}
 for (const [key, expected] of Object.entries({
   SDKWORK_DEPLOYMENT_PROFILE: deploymentProfile,
   SDKWORK_ENVIRONMENT: environment,
@@ -58,12 +95,24 @@ const subPackages = (appJson.subPackages ?? []).map((entry) => ({
   pages: [...entry.pages],
 }));
 
+// Generated sibling SDK trees pin their own `@sdkwork/sdk-common` (1.0.9)
+// inside their npm `node_modules`. That copy is incomplete for a bundle build
+// (its dist imports sibling files it does not ship), so the runtime bundle
+// resolves the workspace package this app declares (workspace:*) instead.
+const sdkCommonRoot = path.join(appRoot, "node_modules", "@sdkwork", "sdk-common");
+if (!existsSync(path.join(sdkCommonRoot, "dist", "index.js"))) {
+  throw new Error(`@sdkwork/sdk-common is not built at ${sdkCommonRoot}; run pnpm install/build first.`);
+}
+
 await esbuild.build({
   entryPoints: [path.join(appRoot, "src/bootstrap/runtimeBundle.ts")],
   bundle: true,
   outfile: path.join(runtimeDir, "agents-app.js"),
   platform: "browser",
   format: "cjs",
+  alias: {
+    "@sdkwork/sdk-common": sdkCommonRoot,
+  },
   // The devtools run the bundle as ES6+ (`project.config.json` sets `es6: true`),
   // so the target tracks the language level the runtime actually executes.
   // es2020 keeps BigInt literals from `@sdkwork/utils` intact instead of emitting
@@ -92,6 +141,7 @@ writeFileSync(
     pages: appJson.pages,
     subPackages,
     tabBarPages,
+    onlineDevEdgeOrigin: onlineDevEdgeOrigin || null,
   }, null, 2)}\n`,
   "utf8",
 );

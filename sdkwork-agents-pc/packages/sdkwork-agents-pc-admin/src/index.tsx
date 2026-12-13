@@ -43,6 +43,7 @@ import { useAgentAdminCopy } from './agentAdminCopy.ts';
 import { AdminListPagination } from './components/AdminListPagination.tsx';
 import { AgentCategorySelect } from './components/AgentCategorySelect.tsx';
 import { AgentPackageField } from './components/AgentPackageField.tsx';
+import { RowActionsMenu } from './components/RowActionsMenu.tsx';
 import { SurfaceDrawer } from './components/SurfaceOverlay.tsx';
 import { ExpertsFeaturedPage } from './expertFeaturedPage.tsx';
 import { useExpertFeaturedCopy } from './expertFeaturedCopy.ts';
@@ -216,6 +217,24 @@ const STATUS_TRANSITIONS: Record<string, readonly StatusTransition[]> = {
   archived: [{ label: 'activate', targetStatus: 'active' }],
   deleted: [{ label: 'restore', restore: true, targetStatus: 'active' }],
 };
+
+/**
+ * The lifecycle command that keeps a permanent button in the row.
+ *
+ * Enable, disable and restore are the switch an operator flips while scanning
+ * the catalog, so exactly one of them stays inline. Archiving is a different
+ * decision with a different outcome, so it moves into the row's overflow menu
+ * beside the visibility editor instead of competing for the same weight.
+ */
+function primaryStatusTransition(status: string): StatusTransition | undefined {
+  return (STATUS_TRANSITIONS[status] ?? []).find((transition) => transition.label !== 'archive');
+}
+
+/** Lifecycle commands that are not the row's inline enable/disable switch. */
+function overflowStatusTransitions(status: string): readonly StatusTransition[] {
+  const primary = primaryStatusTransition(status);
+  return (STATUS_TRANSITIONS[status] ?? []).filter((transition) => transition !== primary);
+}
 
 /**
  * Top-level view of the Agent administration page.
@@ -717,7 +736,6 @@ export function AgentsAdminPage({
                     <td className="text-xs text-slate-500 dark:text-zinc-400">{record.updatedAt}</td>
                     <td>
                       <div className="flex flex-wrap gap-2">
-                        {agentActions?.(record)}
                         <button
                           type="button"
                           className="admin-button admin-button--secondary"
@@ -725,43 +743,76 @@ export function AgentsAdminPage({
                         >
                           {copy.table.edit}
                         </button>
-                        {onOpenVisibility ? (
-                          <button
-                            type="button"
-                            className="admin-button admin-button--secondary"
-                            onClick={() => onOpenVisibility(record)}
-                          >
-                            {copy.visibilityPage.edit}
-                          </button>
-                        ) : null}
-                        {(STATUS_TRANSITIONS[record.status] ?? []).map((transition) => (
-                          <button
-                            key={transition.label}
-                            type="button"
-                            className="admin-button admin-button--secondary"
-                            onClick={() =>
-                              void (transition.restore
-                                ? runAction(
-                                    () => restoreManagedAgent(record.agentId, String(record.version)),
-                                    copy.notices.restored(record.displayName),
-                                  )
-                                : runAction(
-                                    () =>
-                                      updateManagedAgentStatus(
-                                        record.agentId,
-                                        transition.targetStatus,
-                                        String(record.version),
+                        {(() => {
+                          const transition = primaryStatusTransition(record.status);
+                          if (!transition) return null;
+                          return (
+                            <button
+                              type="button"
+                              className="admin-button admin-button--secondary"
+                              onClick={() =>
+                                void (transition.restore
+                                  ? runAction(
+                                      () => restoreManagedAgent(record.agentId, String(record.version)),
+                                      copy.notices.restored(record.displayName),
+                                    )
+                                  : runAction(
+                                      () =>
+                                        updateManagedAgentStatus(
+                                          record.agentId,
+                                          transition.targetStatus,
+                                          String(record.version),
+                                        ),
+                                      copy.notices.statusChanged(
+                                        record.displayName,
+                                        agentStatusLabel(copy, transition.targetStatus),
                                       ),
-                                    copy.notices.statusChanged(
-                                      record.displayName,
-                                      agentStatusLabel(copy, transition.targetStatus),
-                                    ),
-                                  ))
-                            }
-                          >
-                            {copy.transitions[transition.label]}
-                          </button>
-                        ))}
+                                    ))
+                              }
+                            >
+                              {copy.transitions[transition.label]}
+                            </button>
+                          );
+                        })()}
+                        <RowActionsMenu
+                          items={[
+                            ...(onOpenVisibility
+                              ? [
+                                  {
+                                    key: 'visibility',
+                                    label: copy.visibilityPage.edit,
+                                    onSelect: () => onOpenVisibility(record),
+                                  },
+                                ]
+                              : []),
+                            ...overflowStatusTransitions(record.status).map((transition) => ({
+                              key: `status-${transition.label}`,
+                              label: copy.transitions[transition.label],
+                              onSelect: () =>
+                                void (transition.restore
+                                  ? runAction(
+                                      () => restoreManagedAgent(record.agentId, String(record.version)),
+                                      copy.notices.restored(record.displayName),
+                                    )
+                                  : runAction(
+                                      () =>
+                                        updateManagedAgentStatus(
+                                          record.agentId,
+                                          transition.targetStatus,
+                                          String(record.version),
+                                        ),
+                                      copy.notices.statusChanged(
+                                        record.displayName,
+                                        agentStatusLabel(copy, transition.targetStatus),
+                                      ),
+                                    )),
+                            })),
+                          ]}
+                          label={copy.table.more}
+                          testId="agent-catalog"
+                        >
+                          {agentActions?.(record)}
+                        </RowActionsMenu>
                       </div>
                     </td>
                   </tr>

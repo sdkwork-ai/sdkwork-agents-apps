@@ -10,6 +10,10 @@ const runtimeEnv = require("./runtime/runtime-env");
 const ACCESS_TOKEN_STORAGE_KEY = "sdkwork.accessToken";
 const LOGIN_PAGE = "/pages/home/index";
 const CHAT_TAB_PAGE = "/pages/conversation/index";
+// The committed public application access token of the selected profile. It is
+// SaaS isolation material, never a session credential (`APP_ACCESS_TOKEN_SPEC.md`),
+// and it seeds the SDK bootstrap before an interactive login exists.
+const BOOTSTRAP_ACCESS_TOKEN = runtimeEnv.SDKWORK_ACCESS_TOKEN;
 
 /**
  * Reads the session access token the IAM bridge stored after login.
@@ -41,6 +45,7 @@ App({
     sdkworkProfileId: runtimeEnv.SDKWORK_PROFILE_ID,
     agentsAppApiBaseUrl: runtimeEnv.SDKWORK_AGENTS_APP_API_BASE_URL,
     sdkworkAccessToken: readStoredAccessToken(),
+    sdkworkBootstrapAccessToken: BOOTSTRAP_ACCESS_TOKEN,
   },
   onLaunch() {
     try {
@@ -51,7 +56,10 @@ App({
     try {
       bootstrapAgentsMiniProgram({
         appApiBaseUrl: this.globalData.agentsAppApiBaseUrl,
-        accessToken: this.globalData.sdkworkAccessToken,
+        // Session token first (it replaces the bootstrap credential after
+        // login); the committed public application token keeps credential-entry
+        // dispatch possible before a session exists.
+        accessToken: this.globalData.sdkworkAccessToken ?? this.globalData.sdkworkBootstrapAccessToken,
         locale: readStoredLocale(),
       });
     } catch {
