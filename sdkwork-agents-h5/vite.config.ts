@@ -1,5 +1,6 @@
 import { resolveBrowserDistOutDir } from '../../../sdkwork-specs/tools/browser-dist-layout.mjs';
 import { DEV_SERVER_WATCH_IGNORED, createDevApiProxy } from '../../tools/dev-server-config.mjs';
+import { readFileSync } from 'node:fs';
 function resolveViteEnvironment(mode: string | undefined, processEnv = process.env) {
   const profileMatch = /^(standalone|cloud)\.(development|test|staging|demo|production)$/u.exec(mode ?? '');
   return profileMatch?.[2]
@@ -61,6 +62,24 @@ export default defineConfig(({ mode }) => {
       }),
       react(),
       tailwindcss(),
+      {
+        // Dev shadow (BROWSER_RUNTIME_ENV_SPEC section 2-3): serve the
+        // per-profile etc/browser source for public/runtime-env.json so a
+        // deploy-time document cannot poison the dev server.
+        name: 'sdkwork-agents-h5-runtime-env-dev-shadow',
+        configureServer(server) {
+          server.middlewares.use('/runtime-env.json', (req, res, next) => {
+            if (req.method !== 'GET' && req.method !== 'HEAD') {
+              next();
+              return;
+            }
+            const profileId = profileMode ?? 'standalone.development';
+            const source = path.resolve(appRoot, 'etc', 'browser', `runtime-env.${profileId}.json`);
+            res.setHeader('Content-Type', 'application/json');
+            res.end(readFileSync(source, 'utf8'));
+          });
+        },
+      },
     ],
     resolve: {
       alias: {
