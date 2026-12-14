@@ -22,10 +22,12 @@
     "@tiptap/starter-kit": "catalog:",
     "emoji-picker-react": "catalog:",
     "lucide-react": "catalog:",
-    "motion": "catalog:",
-    "react": "catalog:"
+    "motion": "catalog:"
   },
   "devDependencies": {
     "@types/react": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "catalog:"
   }
 }

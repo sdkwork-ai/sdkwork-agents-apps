@@ -6,8 +6,11 @@
   "type": "module",
   "sdkwork": {
     "workspace": "sdkwork-agents",
+    "architecture": "pc-react",
+    "domain": "agents",
+    "capability": "agent-authoring",
     "surface": "shared",
-    "architecture": "pc-react"
+    "status": "ready"
   },
   "description": "SDKWork Agents reusable agent authoring surface (creation flow, basic information, package upload) shared by the app and admin surfaces through host-injected transports.",
   "main": "./src/index.ts",
@@ -39,22 +42,14 @@
     "@sdkwork/drive-upload-image-core": "workspace:*",
     "@sdkwork/utils": "workspace:*",
     "lucide-react": "catalog:",
-    "react": "catalog:",
     "sdkwork-drive-pc-upload-image": "workspace:*"
   },
   "peerDependencies": {
-    "react-dom": ">=19.0.0 <20.0.0"
+    "react-dom": ">=19.0.0 <20.0.0",
+    "react": "catalog:"
   },
   "devDependencies": {
     "@types/react": "catalog:",
     "typescript": "~5.8.2"
-  },
-  "sdkwork": {
-    "workspace": "sdkwork-agents",
-    "architecture": "pc-react",
-    "domain": "agents",
-    "capability": "agent-authoring",
-    "surface": "shared",
-    "status": "ready"
   }
 }

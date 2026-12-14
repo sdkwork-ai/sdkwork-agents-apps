@@ -67,8 +67,10 @@
     "emoji-picker-react": "catalog:",
     "lucide-react": "catalog:",
     "motion": "catalog:",
-    "react": "catalog:",
-    "react-dom": "catalog:",
     "react-i18next": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "catalog:",
+    "react-dom": "catalog:"
   }
 }

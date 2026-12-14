@@ -17,7 +17,9 @@
   "dependencies": {
     "@sdkwork/agents-pc-commons": "workspace:*",
     "@sdkwork/agents-pc-core": "workspace:*",
-    "lucide-react": "catalog:",
+    "lucide-react": "catalog:"
+  },
+  "peerDependencies": {
     "react": "catalog:"
   }
 }

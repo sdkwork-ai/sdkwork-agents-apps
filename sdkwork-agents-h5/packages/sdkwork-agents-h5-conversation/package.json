@@ -13,10 +13,12 @@
   "dependencies": {
     "@sdkwork/agents-h5-commons": "workspace:*",
     "@sdkwork/agents-h5-shell": "workspace:*",
-    "lucide-react": "catalog:",
-    "react": "catalog:"
+    "lucide-react": "catalog:"
   },
   "devDependencies": {
     "@types/react": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "catalog:"
   }
 }

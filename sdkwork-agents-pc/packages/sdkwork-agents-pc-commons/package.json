@@ -29,11 +29,13 @@
     "i18next": "catalog:",
     "lucide-react": "catalog:",
     "motion": "catalog:",
-    "react": "catalog:",
     "react-i18next": "catalog:",
     "react-markdown": "catalog:",
     "rehype-sanitize": "^6.0.0",
     "remark-gfm": "^4.0.1",
     "tailwind-merge": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "catalog:"
   }
 }

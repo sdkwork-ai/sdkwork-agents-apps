@@ -18,7 +18,9 @@
     "@monaco-editor/react": "catalog:",
     "@sdkwork/agents-pc-commons": "workspace:*",
     "lucide-react": "catalog:",
-    "react": "catalog:",
     "react-i18next": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "catalog:"
   }
 }

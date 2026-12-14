@@ -20,7 +20,9 @@
     "@sdkwork/agents-pc-inspiration": "workspace:*",
     "@sdkwork/utils": "workspace:*",
     "lucide-react": "catalog:",
-    "react": "catalog:",
     "react-i18next": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "catalog:"
   }
 }

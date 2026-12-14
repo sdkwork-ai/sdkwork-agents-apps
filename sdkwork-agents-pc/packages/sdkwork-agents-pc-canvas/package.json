@@ -19,7 +19,9 @@
     "@sdkwork/agents-pc-core": "workspace:*",
     "html-to-image": "^1.11.13",
     "jspdf": "^4.2.1",
-    "lucide-react": "catalog:",
+    "lucide-react": "catalog:"
+  },
+  "peerDependencies": {
     "react": "catalog:"
   }
 }

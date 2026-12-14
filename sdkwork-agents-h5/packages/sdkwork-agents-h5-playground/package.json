@@ -13,10 +13,12 @@
   "dependencies": {
     "@sdkwork/agents-h5-agents": "workspace:*",
     "@sdkwork/agents-h5-core": "workspace:*",
-    "@sdkwork/agents-h5-conversation": "workspace:*",
-    "react": "catalog:"
+    "@sdkwork/agents-h5-conversation": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "catalog:"
   }
 }
