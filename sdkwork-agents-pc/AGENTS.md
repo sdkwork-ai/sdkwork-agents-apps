@@ -49,42 +49,143 @@ API work loads `../../../sdkwork-specs/API_SPEC.md` and its validators. List/sea
 
 Human review is required for public API changes, security exceptions, database migrations, generated SDK ownership changes, destructive operations, and kernel dependency boundary changes.
 
-<!-- SDKWORK-TENANT-IDENTITY-STANDARD: v1 -->
-## Tenant Identity Is Server-Resolved (API_SPEC §10, FRONTEND_SPEC §6)
+<!-- SDKWORK-TENANT-IDENTITY-STANDARD: v3 -->
+## Tenant And Organization Login Scope Is Server-Resolved (API_SPEC §10.4, IAM_SPEC §5.1)
 
-The caller's tenant and organization are resolved by the server from the verified credential.
-A client does not choose them.
+The caller's login scope, tenant, and organization are resolved by the server from the verified
+credential. Two login scopes exist; every protected page and endpoint reachable under a scope
+MUST behave correctly for it. An application MAY be organization-only by IAM login policy
+(`requiredLoginScope`), enforced server-side rather than by a hard-coded client assumption:
 
-- A client MUST NOT supply `tenantId`, `organizationId`, `tenant_id`, `organization_id`,
-  `X-Tenant-Id`, or an equivalent value to identify **the caller's own** tenant or organization.
-  Ordinary business traffic is authenticated by `Authorization` and `Access-Token` alone; the
-  server resolves ambient scope from those credentials. Passing the caller's own tenant id is a
-  defect even when the server would verify it, because it creates a second tenant authority that
-  disagrees across surfaces — a desktop WebView and a browser tab hold separate token stores — and
-  then fails closed for reasons unrelated to the request.
-- A client MUST NOT decode a JWT to obtain `tenant_id`, `organization_id`, `user_id`, or any
-  authorization-bearing claim and send it as request context. A tenant value the server
-  *projected* into a session response MAY be read for display, but it is not a credential.
-- The only permitted client-supplied tenant and organization ids are **target** ids of an
-  administration operation: tenant or organization CRUD, cross-tenant membership, installation or
-  application provisioning, or an organization-scoped business resource the caller is explicitly
-  authorized to act in. Those operations are `backend-admin` or platform scoped, declare a
-  platform/cross-tenant permission, and are verified server-side; a caller lacking the permission
-  is rejected with `40301`/`40303`, never silently defaulted to a scope.
-- When a client cannot resolve a tenant projection, it MUST still send the request with its
-  credential and let the server resolve scope or reject it. A client-side throw before dispatch is
-  a defect: it makes routing, account-group selection, and mock accounts unreachable and surfaces
-  as "the request was never sent".
+| Login scope | Verified token claims | Resolved `organization_id` | Data rule |
+| --- | --- | --- | --- |
+| `TENANT` | `login_scope = "TENANT"`, organization absent or `0` | sentinel `0` | only tenant-level rows (`organization_id = 0`); never every organization — except an explicitly declared cross-scope analytics read model (API_SPEC §10.4.1) |
+| `ORGANIZATION` | `login_scope = "ORGANIZATION"`, positive `organization_id` bound to tenant/user membership | that organization id | only that organization's rows inside the verified tenant; never the sentinel or another organization |
 
-Authority: `../../../sdkwork-specs/API_SPEC.md` section 10, `../../../sdkwork-specs/FRONTEND_SPEC.md` section 6.
+- The verified `auth_token` decides whether this is a `TENANT` or an `ORGANIZATION` login; the
+  matching `access_token` MUST carry the same `login_scope`, `organization_id`, `tenant_id`,
+  subject, and session. Missing, unsupported, or contradictory claims fail `40103`. Never infer scope
+  from the route, host, application mode, membership list, a request field, or a deployment default.
+- Server: project the resolved scope once into
+  `WebRequestContext.tenancy.organization_id` — `0` for a `TENANT` login and the positive claim
+  id for an `ORGANIZATION` login. Every read, write, uniqueness check, join/CTE/subquery, aggregate,
+  cache/idempotency/rate-limit key, queue partition, object-storage prefix, audit record, and
+  database seed/initialization MUST bind both `tenant_id` and this organization scope. A
+  NULL-optional predicate, a widening to all organizations, or a fallback to a default
+  organization is a defect. A target organization id in a path/body is a resource identifier
+  authorized against the resolved scope, never an ambient selector; mismatches fail `40304`.
+- A `TENANT` login is tenant-level isolation, not an unscoped admin credential. An operation
+  contractually bound to one non-zero organization MUST reject a `TENANT` request with `40304`
+  instead of degrading to tenant-level data or selecting an organization.
+- The only exception to the tenant-level sentinel is a read-only analytics operation that the
+  owning API contract explicitly declares as a cross-scope read model and registers in
+  `API_SPEC.md` §10.4.1. For such an operation a `TENANT` login aggregates every organization
+  row of its verified tenant while an `ORGANIZATION` login still binds only its own organization;
+  the tenant predicate is always bound and no other operation inherits the exception. Any read or
+  write not registered there follows the sentinel rule above.
+- Frontend: when the application login policy permits both scopes, the same page/service MUST work
+  in both without sending its own tenant or organization as request context. A client MUST NOT
+  decode a JWT to obtain scope, hard-code an organization id, pick the first membership, or append
+  the caller's own id to make a request pass. An organization-only application relies on the
+  server-enforced IAM login policy and MUST NOT emulate a tenant-level view.
+  A server-projected `loginScope`/`organizationId` MAY drive display, copy, and cache namespacing
+  only; it is not a credential. On `40304` under `TENANT`, render an honest organization-login-
+  required/unavailable state — never silently fall back to tenant-level data, choose an
+  organization, or render an empty list as success.
+- A tenant/organization switch or a `40304` scope response MUST invalidate organization-derived
+  caches and state and use only the newly issued token pair. The same rules apply to app-api,
+  backend-api, and open-api credential records.
+- The only permitted client-supplied tenant and organization ids are **target** ids of a
+  `backend-admin` or platform-scoped administration operation (tenant/organization CRUD,
+  cross-tenant membership, installation or application provisioning) verified server-side; a
+  caller lacking the permission is rejected with `40301`/`40303`, never defaulted to a scope.
+- When the client cannot resolve a tenant projection it MUST still send the request with its
+  credential and let the server resolve or reject it. A client-side throw before dispatch is a
+  defect.
+
+Authority (load only the section the current task reaches):
+`../../../sdkwork-specs/API_SPEC.md` §10.4-10.6, `../../../sdkwork-specs/IAM_SPEC.md` §5.1,
+`../../../sdkwork-specs/DATABASE_SPEC.md` §16, `../../../sdkwork-specs/FRONTEND_SPEC.md` §6.
 
 Verification (from the repository root):
 
 ```bash
 node ../../../sdkwork-specs/tools/check-api-operation-patterns.mjs --workspace .
+node ../../../sdkwork-specs/tools/check-tenant-isolation-sql.mjs --root .
 node ../../../sdkwork-specs/tools/sync-agent-tenant-identity-standard.mjs --root . --check
 ```
 
-The first fails when a protected contract declares a current-tenant selector; the second fails
-when this block is out of date.
-<!-- /SDKWORK-TENANT-IDENTITY-STANDARD: v1 -->
+The first fails when a protected contract declares a current-tenant selector, the second when an
+executable SQL predicate makes tenant/organization scope optional or nullable, and the third when
+this block is out of date.
+<!-- /SDKWORK-TENANT-IDENTITY-STANDARD: v3 -->
+
+<!-- SDKWORK-OEM-DEPLOYMENT-STANDARD: v1 -->
+## OEM Deployment And Release (Progressive Loading)
+
+An OEM/white-label build selects exactly one binding from `etc/oem/oem.catalog.json` and
+`etc/oem/<key>/oem.json`. Load the following authority sections only when the current task
+touches OEM binding, domain selection, release/packaging, access-token generation, operator
+credentials, or deployment. Do not eagerly load them for unrelated work.
+
+1. `../../../sdkwork-specs/OEM_DEPLOYMENT_SPEC.md` §2-§9 — catalog/binding, selection, lifecycle origins,
+   surface anchors and set validation.
+2. `../../../sdkwork-specs/OEM_SURFACE_CONFIG_SPEC.md` §2-§7 — explicit `--oem-domain`, domain-named
+   surface-config sets, build context and artifact readback.
+3. `../../../sdkwork-specs/APP_ACCESS_TOKEN_SPEC.md` §2.1, §8 — OEM token matrix and runtime API refresh.
+4. `../../../sdkwork-specs/IAM_APPLICATION_BOOTSTRAP_SPEC.md` §5.2 — domain-isolated local operator profile.
+5. `../../../sdkwork-specs/PACKAGING_SPEC.md` §4.0, `../../../sdkwork-specs/RELEASE_SPEC.md` §4, and
+   `../../../sdkwork-specs/GITHUB_WORKFLOW_SPEC.md` §4 — access-token env hook, artifact identity, and
+   release preflight.
+6. `../../../sdkwork-specs/SDKWORK_DEPLOY_SPEC.md` §16 — OEM deployment and remote access.
+7. `../../../sdkwork-specs/OEM_BRANDING_SPEC.md` — only when installed/desktop brand identity is touched.
+
+Rules (the linked specs remain authoritative):
+
+- Release, package, and public-token generation MUST pass `--oem-domain <domain>` or
+  `SDKWORK_OEM_DOMAIN`; the catalog default is never a release input.
+- Before building, packaging, creating an image/installer, or deploying, materialize/verify the
+  selected domain's build context:
+  `node ../../../sdkwork-specs/tools/oem-build-context.mjs --root . --oem-domain <domain>`
+  (add `--check` in a read-only gate). This writes the canonical carriers and the
+  domain-named OEM env set `etc/oem/<key>/config/<domain>/<domain>.<surfaceId>.<profileId>.<env|json>`.
+- The OEM env file is the build input. It carries the selected binding's API base URL, application
+  entry base URL, and public application token. Build, package, and deploy MUST use the file for
+  the same domain; never build from the canonical default-brand env and rewrite its base URL or
+  token after compilation. That pairs another brand's token with the customer IAM and fails with
+  `40103 invalid or expired IAM access token`.
+- Build and package wrappers MUST accept/forward `--oem-domain <domain>` (or export
+  `SDKWORK_OEM_DOMAIN` to every child tool), including `sdkwork-app build`, browser/app builds,
+  `bin/apps-build.sh`, `bin/apps-package.sh`, `bin/apps-pkg-installer.sh`, and
+  `bin/docker-image.sh build`. A missing domain for an OEM-hosting module fails before output and
+  names the OEM env path to use.
+- The GitHub packaging entrypoint MUST pass the `oem_domain` input to the reusable
+  `sdkwork-package.yml` workflow (falling back to the repository variable
+  `SDKWORK_OEM_DOMAIN`). A reusable workflow run for a module with `etc/oem/oem.catalog.json`
+  and no domain fails at the release-token preflight.
+- Public application tokens are generated locally but require the OEM domain. A signed runtime
+  token refresh MUST call the selected binding's `environments.<environment>.iamBaseUrl` at
+  `appAccessTokens.create`; a missing local operator fails closed.
+- Local operator profiles live only at `~/.sdkwork/iam-bootstrap/<domain>/<profile>.json`;
+  issued credential bundles live only at
+  `~/.sdkwork/oem/<domain>/<application-code>/credentials/<profile-id>.json`. Never read the
+  flat/legacy profile or a sibling domain's credential.
+- Packaging of every application architecture/OS runs `../../../sdkwork-specs/tools/release-access-token-hook.mjs`
+  (or the reusable workflow's release-token preflight) before build, with anchor enforcement;
+  a missing, stale, foreign or placeholder token env file blocks the run.
+- Remote deployment for a selected OEM domain uses key-based non-interactive
+  `ssh ubuntu@api.<brand.primaryDomain>` (production API role host; tier hosts use
+  `api-<tier>.<brand.primaryDomain>`). Never deploy to another OEM's host, prompt for a password,
+  or fall back when the key/operator is missing.
+- Deployment entrypoints (`bin/apps-deploy.sh`, `bin/docker-deploy.sh`, and the bundle
+  `deploy.sh`) MUST require `--oem-domain <domain>` for an OEM-hosting module, verify the built
+  artifact/runtime document records that OEM key, binding digest, API origin, and application
+  origin (and, for browser artifacts, that the dist embeds the selected OEM env token), and print
+  the OEM env configuration paths they verified. A deployment without a domain or with an
+  artifact from a sibling/default OEM fails before SSH or mutation.
+- The server's default invite-free login (`login_required=false`) never substitutes for the
+  domain-local operator credential.
+
+Do not hand-edit this block; edit the owning sync tool or authority spec and rerun:
+`node ../../../sdkwork-specs/tools/sync-agent-oem-standard.mjs --root . --apply`.
+<!-- /SDKWORK-OEM-DEPLOYMENT-STANDARD: v1 -->
