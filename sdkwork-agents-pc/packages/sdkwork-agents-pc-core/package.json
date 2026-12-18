@@ -14,6 +14,7 @@
       "default": "./src/index.ts"
     },
     "./sdk": "./src/sdk/index.ts",
+    "./sdk/agentGenerationPort": "./src/sdk/agentGenerationPort.ts",
     "./sdk/agentsBackendSdkClient": "./src/sdk/agentsBackendSdkClient.ts",
     "./sdk/agentsAppSdkClient": "./src/sdk/agentsAppSdkClient.ts",
     "./sdk/assetsAppSdkClient": "./src/sdk/assetsAppSdkClient.ts",

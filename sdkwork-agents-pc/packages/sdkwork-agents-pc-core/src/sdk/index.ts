@@ -1,3 +1,4 @@
+export * from "./agentGenerationPort";
 export * from "./agentsAppSdkClient";
 export * from "./assetsAppSdkClient";
 export * from "./driveAppSdkClient";

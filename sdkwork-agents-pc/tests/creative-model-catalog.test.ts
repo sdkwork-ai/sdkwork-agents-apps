@@ -213,6 +213,34 @@ describe('static creative catalog', () => {
     ])
   })
 
+  it('names real vendor model ids for the digital-human and action pickers', () => {
+    // The generations adapter forwards the picker id as the vendor `model_name`
+    // (Kling avatar / motion-control). Picker-only mode labels such as
+    // `master_mode` or `master` are not Kling model ids and the vendor rejects
+    // them, so these pickers must publish the ids the sdkwork-models catalog
+    // actually declares for the avatar / motion_control profiles.
+    assert.deepEqual(
+      STATIC_CREATIVE_MODELS.digital_human.map((model) => model.id),
+      ['kling-ai-avatar-v2', 'kling-v3'],
+    );
+    assert.deepEqual(
+      STATIC_CREATIVE_MODELS.action.map((model) => model.id),
+      ['kling-v3'],
+    );
+    for (const model of [
+      ...STATIC_CREATIVE_MODELS.digital_human,
+      ...STATIC_CREATIVE_MODELS.action,
+    ]) {
+      assert.equal(model.vendorCode, 'kuaishou', `${model.id}: catalog vendor code`)
+      assert.ok(model.label.trim().length > 0, `${model.id}: label`)
+      assert.ok(model.desc.trim().length > 0, `${model.id}: description`)
+    }
+    assert.deepEqual(
+      [STATIC_DEFAULT_MODEL_IDS.digital_human, STATIC_DEFAULT_MODEL_IDS.action],
+      ['kling-ai-avatar-v2', 'kling-v3'],
+    )
+  })
+
   it('declares the vendor image count limits', () => {
     const maxCounts = new Map(
       STATIC_CREATIVE_MODELS.image.map((model) => [model.vendorCode, model.parameters?.image?.maxCount]),

@@ -1,0 +1,149 @@
+/**
+ * Creative "Agent 模式" — host agent runtime port.
+ *
+ * When a host configures an agent runner, an agent-mode submit must go to
+ * that runtime (not to a generations image command) and stream its progress
+ * into the creative turn: thinking → loading (text deltas / artifacts) →
+ * completed, with the final media view and the composer snapshot preserved.
+ *
+ * Runs with `node --import tsx --test` (no browser, no network).
+ */
+import assert from 'node:assert/strict';
+import { after, test } from 'node:test';
+
+import {
+  configureAgentGenerationPort,
+  resetAgentGenerationPort,
+} from '@sdkwork/agents-pc-core/sdk/agentGenerationPort';
+
+import { CreativeService } from '../packages/sdkwork-agents-pc-creative/src/services/CreativeService';
+import type { CreativeMessage } from '../packages/sdkwork-agents-pc-creative/src/types';
+
+after(() => resetAgentGenerationPort());
+
+const SETTINGS = {
+  agentLlmModel: 'gpt-4o',
+  agentImageModels: ['gemini-3-pro-image'],
+  agentVideoModels: ['viduq3-pro'],
+  ratio: '16:9',
+};
+
+test('agent mode hands the submit to the configured host runtime and streams its progress', async () => {
+  const updates: CreativeMessage[] = [];
+  let received:
+    | { prompt: string; conversationId?: string; settings: Record<string, unknown> }
+    | undefined;
+  configureAgentGenerationPort(async (request, onUpdate) => {
+    received = request;
+    onUpdate({ stage: 'loading', stageLabel: '规划中', text: 'planning...' });
+    onUpdate({
+      stage: 'loading',
+      artifacts: [
+        { kind: 'image', url: 'https://cdn.example/agent-1.png', resultId: 'r1' },
+        { kind: 'video', url: 'https://cdn.example/agent-1.mp4', resultId: 'r2' },
+      ],
+    });
+    return {
+      stage: 'completed',
+      artifacts: [
+        { kind: 'image', url: 'https://cdn.example/agent-1.png', resultId: 'r1', assetId: 'asset-1' },
+        { kind: 'video', url: 'https://cdn.example/agent-1.mp4', resultId: 'r2' },
+      ],
+      text: 'Done',
+      modelInfo: 'gpt-4o',
+    };
+  });
+
+  const final = await CreativeService.generateContent(
+    'make a poster and a teaser',
+    'agent',
+    (message) => updates.push(message),
+    undefined,
+    { conversationId: 'creative-session-1', replaySettings: SETTINGS },
+  );
+
+  assert.ok(received, 'the host agent runner received the submit');
+  assert.equal(received.prompt, 'make a poster and a teaser');
+  assert.equal(received.conversationId, 'creative-session-1');
+  assert.equal(received.settings.agentLlmModel, 'gpt-4o');
+  assert.deepEqual(received.settings.agentImageModels, ['gemini-3-pro-image']);
+
+  // Pending turn, a loading text delta, an artifacts patch, then the terminal turn.
+  assert.equal(updates[0].stage, 'thinking');
+  assert.equal(updates[0].mode, 'agent');
+  assert.ok(updates.some((message) => message.text === 'planning...'), 'text deltas reach the card');
+  assert.ok(
+    updates.some((message) => message.stage === 'loading' && message.media?.length === 2),
+    'streamed artifacts reach the card',
+  );
+  assert.equal(final.stage, 'completed');
+  assert.equal(final.mode, 'agent');
+  assert.equal(final.text, 'Done');
+  assert.equal(final.modelInfo, 'gpt-4o');
+  assert.equal(final.progress, 100);
+  assert.deepEqual(final.media, [
+    { kind: 'image', url: 'https://cdn.example/agent-1.png' },
+    { kind: 'video', url: 'https://cdn.example/agent-1.mp4' },
+  ]);
+  assert.equal(final.imageUrl, 'https://cdn.example/agent-1.png');
+  assert.equal(final.videoUrl, 'https://cdn.example/agent-1.mp4');
+  assert.deepEqual(
+    final.media?.map((item) => item.kind),
+    ['image', 'video'],
+    'an agent turn may mix media kinds',
+  );
+  assert.deepEqual(final.results, [
+    { resultId: 'r1', kind: 'image', assetId: 'asset-1' },
+    { resultId: 'r2', kind: 'video' },
+  ]);
+  assert.deepEqual(final.settings, SETTINGS, 'the composer snapshot is kept for replay');
+  assert.equal(updates[updates.length - 1], final, 'the final turn is emitted once');
+});
+
+test('a failed agent run ends the turn as failed with the runtime error', async () => {
+  configureAgentGenerationPort(async () => ({
+    stage: 'failed',
+    artifacts: [],
+    errorText: 'agent runtime unavailable',
+  }));
+
+  const final = await CreativeService.generateContent(
+    'try again',
+    'agent',
+    () => undefined,
+    undefined,
+    { replaySettings: SETTINGS },
+  );
+  assert.equal(final.stage, 'failed');
+  assert.equal(final.errorText, 'agent runtime unavailable');
+  assert.equal(final.mode, 'agent');
+  assert.equal(final.progress, 0);
+});
+
+test('a throwing agent runner rejects, like a failing generation command', async () => {
+  configureAgentGenerationPort(async () => {
+    throw new Error('agent runtime unavailable');
+  });
+  await assert.rejects(
+    () => CreativeService.generateContent('fail', 'agent', () => undefined, undefined, {
+      replaySettings: SETTINGS,
+    }),
+    /agent runtime unavailable/u,
+  );
+});
+
+test('clearing the configured runner stops the branch from calling the old runtime', async () => {
+  let calls = 0;
+  configureAgentGenerationPort(async () => {
+    calls += 1;
+    return { stage: 'completed', artifacts: [] };
+  });
+  resetAgentGenerationPort();
+  assert.equal(calls, 0);
+  // With no runner the vendor-api suite pins the assisted-image fallback;
+  // here the getter is what the service branches on.
+  const { getAgentGenerationPort } = await import(
+    '@sdkwork/agents-pc-core/sdk/agentGenerationPort'
+  );
+  assert.equal(getAgentGenerationPort(), null);
+});

@@ -32,9 +32,14 @@ import {
 } from '@sdkwork/agents-pc-membership/runtime';
 import { configureChatBalancePort, type ChatBalancePort } from '@sdkwork/agents-pc-chat';
 import { configureAgentsWorkbenchPorts } from './ports';
+import {
+  configureAgentGenerationPort,
+  type AgentGenerationRunner,
+} from '@sdkwork/agents-pc-core/sdk/agentGenerationPort';
 
 export { configureAgentsWorkbenchPorts } from './ports';
 export type { ChatBalancePort } from '@sdkwork/agents-pc-chat';
+export type { AgentGenerationRunner } from '@sdkwork/agents-pc-core/sdk/agentGenerationPort';
 
 export interface AgentsWorkbenchRuntime extends AgentsHomeRuntime {
   getMemoryAppSdkClient: () => SdkworkAgentsMemoryAppClient;
@@ -54,6 +59,13 @@ export interface AgentsWorkbenchRuntime extends AgentsHomeRuntime {
    * insufficient and offers a direct link into the Token Plan purchase page.
    */
   balance?: ChatBalancePort;
+  /**
+   * Optional host-owned agent runtime for the creative "Agent 模式" submit.
+   * When configured, the creative page hands agent-mode prompts to it (the
+   * runtime plans and calls media tools); without it the creative page keeps
+   * its previous assisted-image behaviour.
+   */
+  agentGeneration?: AgentGenerationRunner;
 }
 
 export function configureAgentsWorkbenchRuntime(runtime: AgentsWorkbenchRuntime): void {
@@ -74,5 +86,6 @@ export function configureAgentsWorkbenchRuntime(runtime: AgentsWorkbenchRuntime)
   }
   configureAgentsTokenPlanRuntime(runtime.tokenPlan ?? null);
   configureChatBalancePort(runtime.balance ?? null);
+  configureAgentGenerationPort(runtime.agentGeneration ?? null);
   configureAgentsWorkbenchPorts();
 }

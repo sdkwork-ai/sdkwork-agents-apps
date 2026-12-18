@@ -1090,13 +1090,24 @@ export const STATIC_SOUND_EFFECT_MODELS: CreativeModelDefinition[] = [
   ),
 ];
 
+/**
+ * Digital-human models.
+ *
+ * The ids are the real vendor model ids the generations adapter sends as
+ * `model_name` to the Kling avatar endpoint (and that the sdkwork-models
+ * catalog publishes). The previous `master_mode` / `fast_mode` / `basic_mode`
+ * ids were picker-only mode labels: not a catalog model, so the vendor
+ * rejected every avatar submit with an unknown model name.
+ */
 export const STATIC_DIGITAL_HUMAN_MODELS: CreativeModelDefinition[] = [
   staticModel(
     'digital_human',
     0,
     {
-      id: 'master_mode',
-      vendorCode: 'kling',
+      id: 'kling-ai-avatar-v2',
+      label: 'Kling Avatar v2',
+      desc: 'Kling Avatar v2 turns a character image and driving audio into a lip-synced digital-human video.',
+      vendorCode: 'kuaishou',
       spark: true,
     },
   ),
@@ -1104,46 +1115,31 @@ export const STATIC_DIGITAL_HUMAN_MODELS: CreativeModelDefinition[] = [
     'digital_human',
     1,
     {
-      id: 'fast_mode',
-      vendorCode: 'kling',
-    },
-  ),
-  staticModel(
-    'digital_human',
-    2,
-    {
-      id: 'basic_mode',
-      vendorCode: 'kling',
+      id: 'kling-v3',
+      label: 'Kling v3',
+      desc: 'Kling Video 3.0 also exposes the digital-human avatar surface at up to 1080p.',
+      vendorCode: 'kuaishou',
     },
   ),
 ];
 
+/**
+ * Motion-mimicry models.
+ *
+ * Same alignment rule: `kling-v3` is the catalog model whose vendor profile
+ * declares the `motion_control` generation mode. The old `master` / `vivid` /
+ * `fast` ids were mode labels, never a Kling model id.
+ */
 export const STATIC_ACTION_MODELS: CreativeModelDefinition[] = [
   staticModel(
     'action',
     0,
     {
-      id: 'master',
-      vendorCode: 'kling',
+      id: 'kling-v3',
+      label: 'Kling v3',
+      desc: 'Kling Video 3.0 motion control: a performance reference video drives the character image at up to 1080p.',
+      vendorCode: 'kuaishou',
       spark: true,
-      isNew: true,
-    },
-  ),
-  staticModel(
-    'action',
-    1,
-    {
-      id: 'vivid',
-      vendorCode: 'kling',
-      isNew: true,
-    },
-  ),
-  staticModel(
-    'action',
-    2,
-    {
-      id: 'fast',
-      vendorCode: 'kling',
       isNew: true,
     },
   ),
@@ -1170,8 +1166,8 @@ export const STATIC_DEFAULT_MODEL_IDS: Readonly<
   music: 'suno-v6',
   voice: 'eleven_flash_v2_5',
   sound_effects: 'eleven_text_to_sound_v2',
-  digital_human: 'master_mode',
-  action: 'master',
+  digital_human: 'kling-ai-avatar-v2',
+  action: 'kling-v3',
 });
 
 /**

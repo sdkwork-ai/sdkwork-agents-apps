@@ -3,6 +3,12 @@ import type {
   GenerationRecord,
 } from '@sdkwork/agents-pc-core/sdk/generationsService';
 import {
+  getAgentGenerationPort,
+  type AgentGenerationArtifact,
+  type AgentGenerationRunner,
+  type AgentGenerationUpdate,
+} from '@sdkwork/agents-pc-core/sdk/agentGenerationPort';
+import {
   resolveCreativeCreationType,
 } from '@sdkwork/agents-pc-core/sdk/creationTypes';
 import { creativeModelCatalogService, resolveCreativeDispatch } from '@sdkwork/agents-pc-commons';
@@ -159,6 +165,8 @@ export interface CreativeGenerationOptions {
   agentImageModels?: string[];
   /** Media models the agent may use for video generation. */
   agentVideoModels?: string[];
+  /** Composer snapshot to retain on the turn for an exact regenerate / agent runner. */
+  replaySettings?: Record<string, unknown>;
 }
 
 /** Drop blank entries so absent settings never widen the command payload. */
@@ -175,6 +183,46 @@ function compactCreativeCommandParameters(
     )),
   );
   return Object.keys(compacted).length > 0 ? compacted : undefined;
+}
+
+/**
+ * Media view of an agent turn's artifacts.
+ *
+ * The conversation renders the ordered `media` list; the per-family arrays
+ * stay for callers that only need one family. Artifacts without a renderable
+ * URL are dropped instead of producing an empty tile.
+ */
+function agentMediaFields(
+  artifacts: readonly AgentGenerationArtifact[],
+): Pick<
+  CreativeMessage,
+  'media' | 'imageUrl' | 'imageUrls' | 'videoUrl' | 'videoUrls' | 'audioUrl' | 'audioUrls' | 'results'
+> {
+  const media = artifacts
+    .filter((artifact) => artifact.url.trim().length > 0)
+    .map((artifact) => ({ kind: artifact.kind, url: artifact.url.trim() }));
+  const urlsOf = (kind: AgentGenerationArtifact['kind']): string[] => media
+    .filter((item) => item.kind === kind)
+    .map((item) => item.url);
+  const imageUrls = urlsOf('image');
+  const videoUrls = urlsOf('video');
+  const audioUrls = urlsOf('audio');
+  return {
+    media,
+    imageUrl: imageUrls[0],
+    imageUrls,
+    videoUrl: videoUrls[0],
+    videoUrls,
+    audioUrl: audioUrls[0],
+    audioUrls,
+    results: artifacts
+      .filter((artifact) => Boolean(artifact.resultId?.trim()))
+      .map((artifact) => ({
+        resultId: artifact.resultId!.trim(),
+        kind: artifact.kind,
+        ...(artifact.assetId?.trim() ? { assetId: artifact.assetId.trim() } : {}),
+      })),
+  };
 }
 
 /** The slice of the generations service the conversation builder consumes. */
@@ -463,6 +511,16 @@ export class CreativeService {
     model?: string,
     options: CreativeGenerationOptions = {},
   ): Promise<CreativeMessage> {
+    // Agent mode is owned by the host agent runtime when one is configured:
+    // the runtime plans the work and calls the media tools, so it can produce
+    // any of the creation types. A host without an agent runtime keeps the
+    // previous assisted-image path below.
+    if (mode === 'agent') {
+      const agentRunner = getAgentGenerationPort();
+      if (agentRunner) {
+        return CreativeService.generateWithAgent(prompt, onUpdate, options, agentRunner);
+      }
+    }
     const generationsService = await loadGenerationsService();
     // The mode is preserved. It used to be collapsed by
     // `mode === 'video' ? 'video' : 'image'`, which silently replayed music,
@@ -562,6 +620,90 @@ export class CreativeService {
     // a reloaded turn must show (and be able to replay) what the user wrote.
     CreativeSessionStore.rememberPrompt(record.id, prompt);
     const finalMessage = toAssistantMessage(record, media, pendingMessage.id, prompt);
+    onUpdate(finalMessage);
+    return finalMessage;
+  }
+
+  /**
+   * Agent-mode submit.
+   *
+   * The host runtime owns planning and tool calls; this method only
+   * translates its progress into the creative turn model. The pending turn is
+   * emitted immediately, every streamed update patches it, and the returned
+   * turn is the terminal message. A failing runtime rejects (the caller shows
+   * the failure), mirroring `generateContent`.
+   *
+   * @param prompt - the user's prompt text.
+   * @param onUpdate - receives the pending and every patched turn.
+   * @param options - submit options; `replaySettings` carries the composer
+   *   snapshot the host runner needs (agent model, media models, knobs).
+   * @param runner - the configured host agent runner.
+   * @returns the terminal assistant turn.
+   */
+  static async generateWithAgent(
+    prompt: string,
+    onUpdate: (message: CreativeMessage) => void,
+    options: CreativeGenerationOptions,
+    runner: AgentGenerationRunner,
+  ): Promise<CreativeMessage> {
+    const agentModel = options.agentLlmModel?.trim();
+    const pendingMessage: CreativeMessage = {
+      id: uuid(),
+      role: 'assistant',
+      text: prompt,
+      stage: 'thinking',
+      progress: 0,
+      stageLabel: translateCreativeText('agents.creative.service.queued'),
+      previewUrl: options.previewImageUrl,
+      mode: 'agent',
+      ...(agentModel ? { modelInfo: agentModel } : {}),
+      imageUrls: [],
+      videoUrls: [],
+      audioUrls: [],
+      ...(options.replaySettings ? { settings: options.replaySettings } : {}),
+    };
+    onUpdate(pendingMessage);
+    let message = pendingMessage;
+    const applyUpdate = (update: AgentGenerationUpdate): void => {
+      message = {
+        ...message,
+        ...(update.stage ? { stage: update.stage } : {}),
+        ...(update.stageLabel ? { stageLabel: update.stageLabel } : {}),
+        ...(update.stage === 'loading' && !update.stageLabel
+          ? { stageLabel: translateCreativeText('agents.creative.service.generating') }
+          : {}),
+        ...(update.progress !== undefined ? { progress: update.progress } : {}),
+        ...(update.text !== undefined ? { text: update.text } : {}),
+        ...(update.modelInfo ? { modelInfo: update.modelInfo } : {}),
+        ...(update.errorText ? { errorText: update.errorText } : {}),
+        ...(update.artifacts ? agentMediaFields(update.artifacts) : {}),
+      };
+      onUpdate(message);
+    };
+    const result = await runner(
+      {
+        prompt,
+        ...(options.conversationId?.trim()
+          ? { conversationId: options.conversationId.trim() }
+          : {}),
+        settings: options.replaySettings ?? {},
+      },
+      applyUpdate,
+    );
+    const finalStage: CreativeMessage['stage'] = result.stage
+      ?? (result.errorText ? 'failed' : 'completed');
+    const finalMessage: CreativeMessage = {
+      ...message,
+      ...agentMediaFields(result.artifacts ?? []),
+      ...(result.text !== undefined ? { text: result.text } : {}),
+      ...(result.stageLabel ? { stageLabel: result.stageLabel } : {}),
+      ...(result.modelInfo ? { modelInfo: result.modelInfo } : {}),
+      ...(result.errorText ? { errorText: result.errorText } : {}),
+      stage: finalStage,
+      ...(finalStage === 'completed' ? { progress: 100 } : {}),
+      mode: 'agent',
+      ...(options.replaySettings ? { settings: options.replaySettings } : {}),
+    };
     onUpdate(finalMessage);
     return finalMessage;
   }

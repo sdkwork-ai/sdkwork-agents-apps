@@ -534,6 +534,10 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
           ? settings.mediaResources : [])
           .map((resource) => resource.url || resource.uri)
           .find((url): url is string => Boolean(url)),
+        // Keep the composer snapshot on the turn: the agent-mode host runner
+        // reads the orchestration model / media models / knobs from it, and an
+        // exact regenerate after a reload replays the same settings.
+        replaySettings: settings as Record<string, unknown> | undefined,
       });
     } catch (error) {
       const reason = error instanceof Error

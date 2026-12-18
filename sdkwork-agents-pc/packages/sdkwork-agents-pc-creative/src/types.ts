@@ -71,6 +71,12 @@ export interface CreativeMessage {
   generationId?: string;
   /** Per-result asset-catalog state of a completed turn. */
   results?: CreativeResultAssetState[];
+  /**
+   * Composer settings that produced the turn, kept so "regenerate" replays the
+   * same model, output parameters and reference assets — and so the agent-mode
+   * host runner receives the orchestration / media model choices.
+   */
+  settings?: Record<string, unknown>;
 }
 
 /** Whether a completed turn has every result saved to the asset catalog. */
