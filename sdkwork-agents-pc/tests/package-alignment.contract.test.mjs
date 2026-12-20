@@ -16,7 +16,6 @@ const TEXT_FILE_PATTERN = /\.(?:cjs|css|html|js|json|jsx|lock|md|mjs|scss|toml|t
 const EXCLUDED_DIRECTORIES = new Set(['.git', 'dist', 'node_modules', 'target']);
 
 const EXPECTED_PACKAGES = [
-  'sdkwork-agents-pc-agent-selector',
   'sdkwork-agents-pc-agents',
   'sdkwork-agents-pc-assets',
   'sdkwork-agents-pc-canvas',
@@ -47,6 +46,7 @@ const EXPECTED_ADMIN_PACKAGES = [
 // must not be classified as an app or admin page package.
 const EXPECTED_SHARED_PACKAGES = [
   'sdkwork-agents-pc-agent-authoring',
+  'sdkwork-agents-pc-agent-selector',
 ];
 
 function activeFiles(root) {

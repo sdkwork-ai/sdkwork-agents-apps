@@ -2,14 +2,14 @@
   "schemaVersion": 1,
   "kind": "sdkwork.component.spec",
   "component": {
-    "name": "sdkwork-agents-pc-agent-selector",
+    "name": "@sdkwork/agents-pc-agent-selector",
     "displayName": "SDKWork Agents PC Agent Selector",
     "version": "0.1.0",
-    "type": "typescript-package",
+    "type": "react-package",
     "root": "apps/sdkwork-agents-pc/packages/sdkwork-agents-pc-agent-selector",
     "domain": "agents",
     "capability": "agent-selector",
-    "surface": "app",
+    "surface": "shared",
     "languages": [
       "typescript",
       "react"
@@ -61,18 +61,26 @@
     "publicExports": [
       "."
     ],
-    "layerRole": "frontend-commons",
+    "layerRole": "frontend-feature",
     "sdkClients": [],
     "sdkDependencies": [],
     "dependencyApiExports": [],
     "dependencyApiSurfaces": [],
     "injectedPorts": [
+      "AgentSelectionDialogProps",
       "AgentSelectorDirectory"
+    ],
+    "providedPorts": [
+      {
+        "name": "agents.agentSelectionDialog",
+        "export": "."
+      }
     ]
   },
   "verification": {
     "commands": [
-      "pnpm --dir apps/sdkwork-agents-pc exec tsc -p packages/sdkwork-agents-pc-agent-selector/tsconfig.json --noEmit"
+      "pnpm --filter @sdkwork/agents-pc-agent-selector typecheck",
+      "pnpm --filter @sdkwork/agents-pc-agent-selector test"
     ]
   }
 }
