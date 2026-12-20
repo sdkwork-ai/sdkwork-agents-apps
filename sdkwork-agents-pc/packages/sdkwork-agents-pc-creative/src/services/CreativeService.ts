@@ -601,7 +601,7 @@ export class CreativeService {
         ? { inputAssetIds: options.commandInputAssetIds }
         : {}),
     });
-    const record = await generationsService.waitForCompletion(command.generation, {
+    const record = await generationsService.waitForCompletion(command, {
       onStatus(current) {
         onUpdate({
           ...pendingMessage,

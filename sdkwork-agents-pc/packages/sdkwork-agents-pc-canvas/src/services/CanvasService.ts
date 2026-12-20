@@ -172,7 +172,7 @@ export class CanvasService {
       model: model ? creativeModelCatalogService.resolveSelection('image', model) : undefined,
       parameters: { aspectRatio: ratio },
     });
-    const record = await generationsService.waitForCompletion(command.generation, {
+    const record = await generationsService.waitForCompletion(command, {
       onStatus(current) {
         onProgress(
           CanvasService.toProgress(current),
@@ -196,7 +196,7 @@ export class CanvasService {
       prompt,
       model: model ? creativeModelCatalogService.resolveSelection('video', model) : undefined,
     });
-    const record = await generationsService.waitForCompletion(command.generation, {
+    const record = await generationsService.waitForCompletion(command, {
       onStatus(current) {
         onProgress(
           CanvasService.toProgress(current),

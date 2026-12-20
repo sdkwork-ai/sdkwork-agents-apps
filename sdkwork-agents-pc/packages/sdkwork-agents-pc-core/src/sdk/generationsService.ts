@@ -241,7 +241,9 @@ export class AgentsGenerationsService {
     const client = await this.getClient();
     const request: GenerationPricingEstimateRequest = {
       modality: GENERATION_ESTIMATE_MODALITY[input.modality],
-      ...(input.operationType ? { operationType: input.operationType } : {}),
+      // The pricing contract names the avatar operation `avatar_video`; the
+      // creative dispatch vocabulary still calls it `avatar` (creationTypes).
+      ...(input.operationType ? { operationType: input.operationType === 'avatar' ? 'avatar_video' : input.operationType } : {}),
       ...(input.model?.trim() ? { model: input.model.trim() } : {}),
       ...(input.parameters ? { parameters: input.parameters } : {}),
       ...(input.prompt?.trim() ? { prompt: input.prompt.trim() } : {}),
