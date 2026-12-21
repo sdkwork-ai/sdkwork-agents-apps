@@ -19,7 +19,11 @@ import {
 } from '@sdkwork/agents-pc-core/session';
 import { uuid } from '@sdkwork/utils';
 
-import type { CreativeMessage, CreativeSession } from '../types';
+import {
+  readCreativeResultExpiresAt,
+  type CreativeMessage,
+  type CreativeSession,
+} from '../types';
 import { creativeModeLabel, resolveCreativeMode } from '../presentation';
 import { translateCreativeText } from '../i18n';
 
@@ -127,13 +131,17 @@ function toAssistantMessage(
     // show "saved to assets" and offer a manual save for results the server
     // auto-save could not persist.
     generationId: record.id,
-    results: media.map((item) => ({
-      resultId: item.generationResult.id,
-      kind: item.kind,
-      ...(item.generationResult.assetId?.trim()
-        ? { assetId: item.generationResult.assetId.trim() }
-        : {}),
-    })),
+    results: media.map((item) => {
+      const expiresAt = readCreativeResultExpiresAt(item.generationResult);
+      return {
+        resultId: item.generationResult.id,
+        kind: item.kind,
+        ...(item.generationResult.assetId?.trim()
+          ? { assetId: item.generationResult.assetId.trim() }
+          : {}),
+        ...(expiresAt ? { expiresAt } : {}),
+      };
+    }),
   };
 }
 
@@ -752,5 +760,17 @@ export class CreativeService {
       onUpdate?.(next);
     }
     return next;
+  }
+
+  /** Reads the caller's automatic Drive sync preference. */
+  static async getAutoSaveToDrive(): Promise<boolean> {
+    const generations = await loadGenerationsService();
+    return generations.getAutoSaveToDrive();
+  }
+
+  /** Switches automatic Drive sync of generated media on or off. */
+  static async setAutoSaveToDrive(enabled: boolean): Promise<boolean> {
+    const generations = await loadGenerationsService();
+    return generations.setAutoSaveToDrive(enabled);
   }
 }

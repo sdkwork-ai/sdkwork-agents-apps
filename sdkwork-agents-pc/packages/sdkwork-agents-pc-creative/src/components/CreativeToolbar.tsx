@@ -1,5 +1,5 @@
 import React from 'react';
-import { FolderOpen } from 'lucide-react';
+import { CloudUpload, FolderOpen } from 'lucide-react';
 import { formatCreativeTime } from '../presentation';
 import { translateCreativeText } from '../i18n';
 
@@ -11,6 +11,14 @@ interface CreativeToolbarProps {
   lastUpdatedAt?: string;
   /** Switches the workbench to the asset catalog. */
   onOpenAssets: () => void;
+  /** Whether the caller's automatic Drive sync is switched on. */
+  autoSaveToDrive?: boolean;
+  /** True while the auto-save switch is being persisted. */
+  autoSaveBusy?: boolean;
+  /** False when the preference endpoint is unavailable in this deployment. */
+  autoSaveAvailable?: boolean;
+  /** Switches automatic Drive sync of generated media on or off. */
+  onToggleAutoSave?: () => void;
 }
 
 /**
@@ -26,6 +34,10 @@ export const CreativeToolbar: React.FC<CreativeToolbarProps> = ({
   turnCount,
   lastUpdatedAt,
   onOpenAssets,
+  autoSaveToDrive,
+  autoSaveBusy,
+  autoSaveAvailable,
+  onToggleAutoSave,
 }) => {
   const updated = formatCreativeTime(lastUpdatedAt);
   return (
@@ -47,6 +59,27 @@ export const CreativeToolbar: React.FC<CreativeToolbarProps> = ({
           <span className="hidden sm:inline text-[var(--ag-color-text-tertiary,#8A97AD)]">
             {translateCreativeText('agents.creative.toolbar.updatedAt', { time: updated })}
           </span>
+        )}
+        {autoSaveAvailable !== false && onToggleAutoSave && (
+          <button
+            type="button"
+            disabled={autoSaveBusy === true}
+            aria-pressed={autoSaveToDrive === true}
+            title={translateCreativeText('agents.creative.toolbar.autoSaveHint')}
+            onClick={onToggleAutoSave}
+            className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4080FF] disabled:cursor-wait disabled:opacity-60 ${
+              autoSaveToDrive
+                ? 'bg-[var(--ag-color-primary-subtle,#E8F0FF)] text-[var(--ag-color-primary,#165DFF)]'
+                : 'text-[var(--ag-color-text-secondary,#5B6B88)] hover:bg-[var(--ag-color-primary-subtle,#E8F0FF)] hover:text-[var(--ag-color-primary,#165DFF)]'
+            }`}
+          >
+            <CloudUpload size={13} />
+            {translateCreativeText(
+              autoSaveToDrive
+                ? 'agents.creative.toolbar.autoSaveOn'
+                : 'agents.creative.toolbar.autoSaveOff',
+            )}
+          </button>
         )}
         <button
           type="button"

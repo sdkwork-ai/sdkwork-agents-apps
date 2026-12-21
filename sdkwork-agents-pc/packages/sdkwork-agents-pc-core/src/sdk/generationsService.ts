@@ -7,7 +7,6 @@ import {
   type CreativeGenerationOperationType,
 } from "./creationTypes";
 import type {
-  GenerationCommandResponse,
   GenerationModality,
   GenerationPricingEstimate,
   GenerationPricingEstimateRequest,
@@ -191,7 +190,7 @@ type GenerationOperationSender = (
   client: SdkworkGenerationsAppClient,
   body: CreateGenerationCommandBody,
   params: GenerationCommandParams,
-) => Promise<GenerationCommandResponse>;
+) => Promise<GenerationRecord>;
 
 /**
  * One sender per operation. The previous implementation branched on four
@@ -251,7 +250,7 @@ export class AgentsGenerationsService {
     return client.generations.pricing.estimate(request);
   }
 
-  async create(input: GenerationCommandInput): Promise<GenerationCommandResponse> {
+  async create(input: GenerationCommandInput): Promise<GenerationRecord> {
     const prompt = input.prompt.trim();
     if (!prompt) {
       throw new Error("Generation prompt is required.");
@@ -383,6 +382,28 @@ export class AgentsGenerationsService {
       },
       { idempotencyKey: `agents-generation-save-${uuid()}` },
     );
+  }
+
+  /**
+   * Reads the caller's automatic Drive sync preference.
+   *
+   * Generated media stays remote (provider URL + expiry) by default; when the
+   * caller switched auto-save on and the storage-center policy grants Drive
+   * delivery, completed results are copied into SDKWork Drive automatically.
+   */
+  async getAutoSaveToDrive(): Promise<boolean> {
+    const client = await this.getClient();
+    const preference = await client.generations.storagePreferences.get();
+    return preference.autoSaveToDrive;
+  }
+
+  /** Switches automatic Drive sync of generated media on or off for the caller. */
+  async setAutoSaveToDrive(enabled: boolean): Promise<boolean> {
+    const client = await this.getClient();
+    const preference = await client.generations.storagePreferences.update({
+      autoSaveToDrive: enabled,
+    });
+    return preference.autoSaveToDrive;
   }
 }
 
