@@ -94,6 +94,9 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
   const [currentDefaultValue, setCurrentDefaultValue] = useState('');
   const [currentInitialMode, setCurrentInitialMode] = useState(defaultCreationMode);
   const [currentInitialSettings, setCurrentInitialSettings] = useState<CreativeComposerInitialSettings>(undefined);
+  const [autoSaveToDrive, setAutoSaveToDrive] = useState(false);
+  const [autoSaveBusy, setAutoSaveBusy] = useState(false);
+  const [autoSaveAvailable, setAutoSaveAvailable] = useState(true);
 
   /**
    * Follows a host URL that names the creation sub-surface.
@@ -114,6 +117,43 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
     setCurrentInitialMode(defaultCreationMode);
     setInputKey((key) => key + 1);
   }, [defaultCreationMode]);
+
+  /**
+   * Loads the caller's automatic Drive sync switch once on mount. A
+   * deployment without the preference endpoint simply hides the toggle; the
+   * storage-center policy still decides whether a result may be copied.
+   */
+  useEffect(() => {
+    let cancelled = false;
+    void CreativeService.getAutoSaveToDrive()
+      .then((enabled) => {
+        if (!cancelled) setAutoSaveToDrive(enabled);
+      })
+      .catch(() => {
+        if (!cancelled) setAutoSaveAvailable(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const toggleAutoSaveToDrive = async () => {
+    if (autoSaveBusy) return;
+    setAutoSaveBusy(true);
+    try {
+      const enabled = await CreativeService.setAutoSaveToDrive(!autoSaveToDrive);
+      setAutoSaveToDrive(enabled);
+      showToast(translateCreativeText(
+        enabled
+          ? 'agents.creative.toolbar.autoSaveOnToast'
+          : 'agents.creative.toolbar.autoSaveOffToast',
+      ));
+    } catch {
+      showToast(translateCreativeText('agents.creative.toolbar.autoSaveFailed'));
+    } finally {
+      setAutoSaveBusy(false);
+    }
+  };
 
   const onLoadConfig = (item: PromptHistoryItem) => {
     setCurrentDefaultValue(item.prompt);
@@ -690,6 +730,10 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
               turnCount={userTurnCount}
               lastUpdatedAt={lastUpdatedAt}
               onOpenAssets={openAssetLibrary}
+              autoSaveToDrive={autoSaveToDrive}
+              autoSaveBusy={autoSaveBusy}
+              autoSaveAvailable={autoSaveAvailable}
+              onToggleAutoSave={() => { void toggleAutoSaveToDrive(); }}
             />
 
             {/* Scrollable conversation transcript */}

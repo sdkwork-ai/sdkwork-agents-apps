@@ -1,5 +1,11 @@
 /** Result media, toolbar and empty-state copy (zh-CN). */
 export const agentsPcCreativeMediaZhCn = {
+  "agents.creative.toolbar.autoSaveOn": "自动保存到网盘：已开启",
+  "agents.creative.toolbar.autoSaveOff": "自动保存到网盘：未开启",
+  "agents.creative.toolbar.autoSaveHint": "开启后，生成结果会自动同步到 sdkwork-drive；需要已开通存储空间能力",
+  "agents.creative.toolbar.autoSaveOnToast": "已开启自动保存到网盘",
+  "agents.creative.toolbar.autoSaveOffToast": "已关闭自动保存到网盘",
+  "agents.creative.toolbar.autoSaveFailed": "自动保存设置失败，请稍后重试",
   "agents.creative.media.video": "视频",
   "agents.creative.media.viewImage": "查看大图",
   "agents.creative.media.viewImageAria": "查看第 {{index}} 张生成图片",

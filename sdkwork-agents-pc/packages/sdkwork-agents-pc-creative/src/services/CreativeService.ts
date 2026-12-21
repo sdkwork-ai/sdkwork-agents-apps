@@ -761,4 +761,16 @@ export class CreativeService {
     }
     return next;
   }
+
+  /** Reads the caller's automatic Drive sync preference. */
+  static async getAutoSaveToDrive(): Promise<boolean> {
+    const generations = await loadGenerationsService();
+    return generations.getAutoSaveToDrive();
+  }
+
+  /** Switches automatic Drive sync of generated media on or off. */
+  static async setAutoSaveToDrive(enabled: boolean): Promise<boolean> {
+    const generations = await loadGenerationsService();
+    return generations.setAutoSaveToDrive(enabled);
+  }
 }

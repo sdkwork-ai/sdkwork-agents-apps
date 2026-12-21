@@ -1,5 +1,11 @@
 /** Result media, toolbar and empty-state copy (en-US). */
 export const agentsPcCreativeMediaEnUs = {
+  "agents.creative.toolbar.autoSaveOn": "Auto-save to Drive: on",
+  "agents.creative.toolbar.autoSaveOff": "Auto-save to Drive: off",
+  "agents.creative.toolbar.autoSaveHint": "When on, finished generations are copied into sdkwork-drive automatically; a storage capability is required.",
+  "agents.creative.toolbar.autoSaveOnToast": "Auto-save to Drive switched on",
+  "agents.creative.toolbar.autoSaveOffToast": "Auto-save to Drive switched off",
+  "agents.creative.toolbar.autoSaveFailed": "Could not update the auto-save setting. Try again later.",
   "agents.creative.media.video": "Video",
   "agents.creative.media.viewImage": "View full size",
   "agents.creative.media.viewImageAria": "View generated image {{index}}",
