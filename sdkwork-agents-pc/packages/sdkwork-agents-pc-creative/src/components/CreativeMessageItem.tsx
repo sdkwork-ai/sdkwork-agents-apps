@@ -13,7 +13,12 @@ import {
   Trash2,
 } from 'lucide-react';
 import type { CreativeMessage } from '../types';
-import { hasUnsavedResults, isSavedToAssets } from '../types';
+import {
+  formatCreativeResultExpiry,
+  hasUnsavedResults,
+  isSavedToAssets,
+  readCreativeUnsavedResultExpiry,
+} from '../types';
 import {
   creativeAudioCaption,
   creativeAudioFamily,
@@ -87,6 +92,7 @@ export const CreativeMessageItem: React.FC<CreativeMessageItemProps> = ({
   const audioFamily = creativeAudioFamily(m.mode, m.operationType);
   const timestamp = formatCreativeTime(m.createdAt);
   const prompt = (m.text ?? '').trim();
+  const resultExpiry = readCreativeUnsavedResultExpiry(m);
 
   const handleSaveToAssets = async () => {
     if (savingAssets) return;
@@ -334,8 +340,34 @@ export const CreativeMessageItem: React.FC<CreativeMessageItemProps> = ({
                 {translateCreativeText('agents.creative.message.toggleLayout')}
               </button>
             )}
-            {/* Asset catalog state: the server auto-saves finished results; the
-                button only appears for results that still need a manual save. */}
+            {/* Provider URL lifetime: a result that is not saved into assets
+                lives on the vendor URL, which expires. Warn before it does. */}
+            {resultExpiry && (
+              <span
+                className={`flex select-none items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium ${
+                  resultExpiry.state === 'expired'
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : resultExpiry.state === 'expiring'
+                      ? 'text-amber-600 dark:text-amber-400'
+                      : 'text-[var(--ag-color-text-secondary,#5B6B88)]'
+                }`}
+                title={translateCreativeText('agents.creative.message.providerUrlExpiryHint')}
+              >
+                <Clock size={13} />
+                {resultExpiry.state === 'expired'
+                  ? translateCreativeText('agents.creative.message.providerUrlExpired')
+                  : resultExpiry.state === 'expiring'
+                    ? translateCreativeText('agents.creative.message.providerUrlExpiring', {
+                        time: formatCreativeResultExpiry(resultExpiry.expiresAt),
+                      })
+                    : translateCreativeText('agents.creative.message.providerUrlExpires', {
+                        time: formatCreativeResultExpiry(resultExpiry.expiresAt),
+                      })}
+              </span>
+            )}
+            {/* Asset catalog state: auto-save only happens when the storage
+                policy opts in (storage capability + auto-save enabled); the
+                button appears for results that still need a manual save. */}
             {isSavedToAssets(m) ? (
               <span
                 className="flex select-none items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400"

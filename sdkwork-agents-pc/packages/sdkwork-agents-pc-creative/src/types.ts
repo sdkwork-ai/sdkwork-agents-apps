@@ -22,6 +22,12 @@ export interface CreativeResultAssetState {
   resultId: string;
   kind: CreativeMediaKind;
   assetId?: string;
+  /**
+   * Expiry of the provider-hosted URL (`resourceSnapshot.expiresAt`). While a
+   * result is not saved into assets the provider link can expire; the message
+   * card warns the user before that happens.
+   */
+  expiresAt?: string;
 }
 
 export interface CreativeMessage {
@@ -89,6 +95,89 @@ export function isSavedToAssets(message: CreativeMessage): boolean {
 export function hasUnsavedResults(message: CreativeMessage): boolean {
   return Boolean(message.generationId)
     && (message.results ?? []).some((result) => !result.assetId);
+}
+
+/** Window before a provider URL expiry in which the card warns (24 hours). */
+export const CREATIVE_RESULT_EXPIRING_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+export type CreativeResultExpiryState = 'valid' | 'expiring' | 'expired';
+
+export interface CreativeResultExpiry {
+  expiresAt: string;
+  state: CreativeResultExpiryState;
+}
+
+/**
+ * Reads the provider URL expiry of one generation result.
+ *
+ * The expiry lives inside `resourceSnapshot.expiresAt` (or the assets-spec
+ * spelling `resourceSnapshot.access.expiresAt`). The generated SDK media type
+ * does not declare the newer field yet, so the snapshot is narrowed
+ * defensively.
+ */
+export function readCreativeResultExpiresAt(
+  result:
+    | { expiresAt?: string; resourceSnapshot?: unknown }
+    | null
+    | undefined,
+): string | undefined {
+  if (!result) return undefined;
+  if (typeof result.expiresAt === 'string' && result.expiresAt.trim()) {
+    return result.expiresAt.trim();
+  }
+  const snapshot = result.resourceSnapshot;
+  if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) {
+    return undefined;
+  }
+  const record = snapshot as Record<string, unknown>;
+  if (typeof record.expiresAt === 'string' && record.expiresAt.trim()) {
+    return record.expiresAt.trim();
+  }
+  const access = record.access;
+  if (access && typeof access === 'object' && !Array.isArray(access)) {
+    const nested = (access as Record<string, unknown>).expiresAt;
+    if (typeof nested === 'string' && nested.trim()) {
+      return nested.trim();
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Earliest provider URL expiry among the turn's results still not saved to
+ * assets. A saved result has an asset/drive identity and no longer depends on
+ * the expiring provider URL, so it is ignored here.
+ */
+export function readCreativeUnsavedResultExpiry(
+  message: Pick<CreativeMessage, 'results'>,
+  nowMs: number = Date.now(),
+): CreativeResultExpiry | undefined {
+  let earliest: { at: number; expiresAt: string } | undefined;
+  for (const result of message.results ?? []) {
+    if (result.assetId) continue;
+    const expiresAt = result.expiresAt?.trim();
+    if (!expiresAt) continue;
+    const at = Date.parse(expiresAt);
+    if (!Number.isFinite(at)) continue;
+    if (!earliest || at < earliest.at) {
+      earliest = { at, expiresAt };
+    }
+  }
+  if (!earliest) return undefined;
+  const state: CreativeResultExpiryState =
+    earliest.at <= nowMs
+      ? 'expired'
+      : earliest.at - nowMs <= CREATIVE_RESULT_EXPIRING_WINDOW_MS
+        ? 'expiring'
+        : 'valid';
+  return { expiresAt: earliest.expiresAt, state };
+}
+
+/** Local, compact rendering of an expiry instant for the result card. */
+export function formatCreativeResultExpiry(expiresAt: string): string {
+  const time = Date.parse(expiresAt);
+  if (!Number.isFinite(time)) return expiresAt;
+  return new Date(time).toLocaleString();
 }
 
 export interface CreativeSession {
