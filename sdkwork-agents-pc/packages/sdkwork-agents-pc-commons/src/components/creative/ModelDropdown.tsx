@@ -120,14 +120,17 @@ export const ModelDropdown: React.FC<ModelDropdownProps> = ({
     <div
       ref={dropdownRef}
       className={cn(
-        "absolute right-0 bg-white rounded-xl py-2 z-50 animate-in fade-in zoom-in-95 duration-100 flex flex-col w-[calc(100vw-32px)] max-w-[380px] sm:w-[380px] dark:bg-[#1B1B1E]",
+        "absolute right-0 bg-white rounded-xl py-2 z-50 animate-in fade-in zoom-in-95 duration-100 flex flex-col overflow-hidden w-[calc(100vw-32px)] max-w-[380px] sm:w-[380px] dark:bg-[#1B1B1E]",
         placement === 'top' ? "bottom-full mb-2" : "top-full mt-2",
         isAgent ? "sm:w-[420px] max-w-[420px]" : ""
       )}
       style={{ maxHeight: menuMaxHeight === null ? (isAgent ? '70vh' : '60vh') : `${menuMaxHeight}px` }}
     >
       {isAgent ? (
-        <div className="flex flex-col h-full">
+        // `min-h-0` on every flex ancestor lets the list shrink below its
+        // content height so `overflow-y-auto` scrolls instead of spilling
+        // past the capped menu (the default `min-height: auto` prevents it).
+        <div className="flex flex-col h-full min-h-0 overflow-hidden">
           <div className="flex items-center justify-between px-4 py-3 shrink-0">
             <span className="text-[14px] font-medium text-zinc-800 dark:text-zinc-200">{translateAgentsPcCreativeText('agents.creative.model.choose')}</span>
             <div className="flex items-center gap-2 cursor-pointer" onClick={() => {
@@ -193,7 +196,7 @@ export const ModelDropdown: React.FC<ModelDropdownProps> = ({
               )}
             </div>
           </div>
-          <div className="flex-1 overflow-y-auto custom-scrollbar">
+          <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
             {agentModelTab === 'llm' ? (
               visibleAgentLlmModels.length === 0 ? (
                 <div className="px-4 py-6 text-center text-[12px] text-zinc-400">
@@ -355,7 +358,7 @@ export const ModelDropdown: React.FC<ModelDropdownProps> = ({
               )}
             </div>
           </div>
-          <div className="flex-1 overflow-y-auto custom-scrollbar">
+          <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
             {visibleGroups.length === 0 && (
               <div className="px-4 py-6 text-center text-[12px] text-zinc-400">{translateAgentsPcCreativeText('agents.creative.model.empty')}</div>
             )}
