@@ -226,7 +226,11 @@ const SidebarRailItem: FC<SidebarRailItemProps> = ({
         type="button"
       >
         {Icon ? (
-          <Icon aria-hidden="true" size={22} />
+          <Icon
+            aria-hidden="true"
+            className={active ? 'fill-current' : undefined}
+            size={22}
+          />
         ) : (
           <span aria-hidden="true" className="h-[22px] w-[22px]" />
         )}

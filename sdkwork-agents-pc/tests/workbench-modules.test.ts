@@ -112,6 +112,15 @@ test('keeps the sidebar footer free of unused actions and membership counts', ()
   assert.doesNotMatch(sidebarSource, /\bSlidersHorizontal\b/);
 });
 
+test('fills the active workbench rail icon', () => {
+  const sidebarSource = readFileSync(
+    new URL('../src/components/GlobalSidebar.tsx', import.meta.url),
+    'utf8',
+  );
+
+  assert.match(sidebarSource, /className=\{active \? 'fill-current' : undefined\}/);
+});
+
 test('Token Plan uses public SDKWork services and the shared global TokenManager', () => {
   const bootstrapSource = readFileSync(
     new URL('../src/bootstrap/tokenPlanRuntime.ts', import.meta.url),
