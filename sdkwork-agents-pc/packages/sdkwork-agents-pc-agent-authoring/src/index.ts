@@ -13,3 +13,4 @@ export * from './agentCreationModel';
 export * from './agentRoleCatalog';
 export * from './agentTaxonomy';
 export * from './agentVisibility';
+export * from './localExpertPackage';

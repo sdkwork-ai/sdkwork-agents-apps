@@ -140,18 +140,8 @@ export function AgentsConsoleEmbed({
     setCreationOpen(true);
   }, []);
 
-  /**
-   * Local-execution agents are reconfigured through the package flow, not the
-   * conversation editor: their definition is the archive, and prompt/model
-   * panels do not apply.
-   */
   const handleEditRequest = useCallback(
     (agent: AgentConfig) => {
-      if (agent.agentKind === 'local-execution') {
-        setFlowAgent(agent);
-        setCreationOpen(true);
-        return;
-      }
       openEditor(agent.id);
     },
     [openEditor],

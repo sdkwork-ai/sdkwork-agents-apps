@@ -12,6 +12,10 @@ import { agentsDriveUploadService, createAgentAvatarUploadImageService } from '@
 import { toast } from '../components/Toast';
 import { agentService, type AgentConfig } from '../services/AgentService';
 import { EditBasicInfoModal } from '../components/EditBasicInfoModal';
+import { AgentPackageUpload } from '../editor/AgentPackageUpload';
+import { parseLocalExpertPackage, type LocalExpertPackagePatch } from '@sdkwork/agents-pc-agent-authoring';
+import { uploadAgentArchive } from '@sdkwork/agents-pc-agent-authoring/archive';
+import { buildLocalArchiveDistribution, type AgentArchiveDistribution } from '@sdkwork/agents-pc-core/domain/agentRuntimeCatalog';
 import { SelectVoiceModal } from '../components/SelectVoiceModal';
 import { SelectKnowledgeModal } from '../components/SelectKnowledgeModal';
 import { SelectToolsModal, type ToolItem } from '../components/SelectToolsModal';
@@ -274,6 +278,9 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, hidden
   );
   const [selectedSkillIds, setSelectedSkillIds] = useState<string[]>(DEFAULT_AGENT_CONFIG.skillIds);
   const [draftId, setDraftId] = useState<string | null>(initialAgentId || null);
+  const [agentKind, setAgentKind] = useState<'conversation' | 'local-execution'>('conversation');
+  const [runtimeEngine, setRuntimeEngine] = useState<string | undefined>(undefined);
+  const [distribution, setDistribution] = useState<AgentConfig['distribution']>(undefined);
 
   // Shared Drive image-upload service for the avatar field; built once from
   // the declared `agent.avatar` upload intent (DRIVE_SPEC.md section 18).
@@ -518,14 +525,10 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, hidden
           onBack();
           return;
         }
-        if (agent.agentKind === 'local-execution') {
-          // A local agent's definition is its archive; the prompt/model editor
-          // would rewrite a manifest whose host surfaces never apply.
-          toast(t('agents.editor.create.localAgentReadonly'), 'error');
-          onBack();
-          return;
-        }
         setDraftId(agent.id);
+        setAgentKind(agent.agentKind === 'local-execution' ? 'local-execution' : 'conversation');
+        setRuntimeEngine(agent.runtimeEngine);
+        setDistribution(agent.distribution);
         setName(agent.name);
         setDesc(agent.description || '');
         setPrompt(agent.systemPrompt ?? '');
@@ -602,6 +605,8 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, hidden
       cancelled = true;
     };
   }, [initialAgentId, onBack]);
+
+  const packageDistribution = distribution?.kind === 'archive' ? distribution : undefined;
 
   const resolveAgentDisplayAvatar = () => (
     avatarPreviewUrl || (!avatar.startsWith('drive://') ? avatar : '') || DEFAULT_AGENT_AVATAR
@@ -811,6 +816,79 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, hidden
     setIsTyping(false);
   };
 
+  const applyPackagePatch = (patch: LocalExpertPackagePatch): void => {
+    if (patch.name !== undefined) setName(patch.name);
+    if (patch.description !== undefined) setDesc(patch.description);
+    if (patch.avatar !== undefined) {
+      setAvatar(patch.avatar);
+      if (/^https?:\/\//u.test(patch.avatar)) setAvatarPreviewUrl(patch.avatar);
+    }
+    if (patch.model !== undefined) setModel(patch.model);
+    if (patch.systemPrompt !== undefined) setPrompt(patch.systemPrompt);
+    if (patch.temperature !== undefined) setTemperature(patch.temperature);
+    if (patch.memoryEnabled !== undefined) setMemoryEnabled(patch.memoryEnabled);
+    if (patch.memorySpaceId !== undefined) setChosenMemorySpaceId(patch.memorySpaceId);
+    if (patch.knowledgeBaseIds !== undefined) setSelectedKnowledgeIds([...patch.knowledgeBaseIds]);
+    if (patch.knowledgeTopK !== undefined) setKnowledgeTopK(patch.knowledgeTopK === null ? '' : String(patch.knowledgeTopK));
+    if (patch.knowledgeMinScore !== undefined) setKnowledgeMinScore(patch.knowledgeMinScore === null ? '' : String(patch.knowledgeMinScore));
+    if (patch.toolIds !== undefined) setSelectedToolIds([...patch.toolIds]);
+    if (patch.skillIds !== undefined) setSelectedSkillIds([...patch.skillIds]);
+    if (patch.mcpServerKeys !== undefined) setSelectedMcpServerKeys([...patch.mcpServerKeys]);
+    if (patch.voiceIds !== undefined) setSelectedVoiceIds([...patch.voiceIds]);
+    if (patch.welcomeMessage !== undefined) {
+      setWelcomeMessage(patch.welcomeMessage);
+      setTestMessages([createAgentWelcomeTestMessage(patch.welcomeMessage)]);
+    }
+    if (patch.suggestedPrompts !== undefined) setSuggestedPrompts([...patch.suggestedPrompts]);
+    if (patch.debugMode !== undefined) setDebugMode(patch.debugMode);
+    if (patch.jsonMode !== undefined) setJsonMode(patch.jsonMode);
+    if (patch.allowedRoleCodes !== undefined) setAllowedRoleCodes([...patch.allowedRoleCodes]);
+  };
+
+  const handleUploadPackageVersion = async (uploaded: AgentArchiveDistribution, file: File): Promise<void> => {
+    if (!draftId) return;
+    try {
+      const base = buildLocalArchiveDistribution(runtimeEngine);
+      const parsed = await parseLocalExpertPackage(file, base.entrypoint ?? 'manifest.json');
+      const patch = parsed.patch;
+      const distributionUpdate = {
+        ...base,
+        version: parsed.version,
+        entrypoint: parsed.entrypoint,
+        driveUri: uploaded.driveUri,
+        fileName: uploaded.fileName,
+        sizeBytes: uploaded.sizeBytes,
+        checksum: uploaded.checksum ?? null,
+      };
+      const saved = await agentService.updateAgent(draftId, {
+        distribution: distributionUpdate,
+        ...(patch.name === undefined ? {} : { name: patch.name }),
+        ...(patch.description === undefined ? {} : { description: patch.description }),
+        ...(patch.systemPrompt === undefined ? {} : { systemPrompt: patch.systemPrompt }),
+        ...(patch.model === undefined ? {} : { model: patch.model }),
+        ...(patch.temperature === undefined ? {} : { temperature: patch.temperature }),
+        ...(patch.memoryEnabled === undefined ? {} : { memoryEnabled: patch.memoryEnabled }),
+        ...(patch.memorySpaceId === undefined ? {} : { memorySpaceId: patch.memorySpaceId }),
+        ...(patch.knowledgeBaseIds === undefined ? {} : { knowledgeBaseIds: patch.knowledgeBaseIds }),
+        ...(patch.knowledgeTopK === undefined || patch.knowledgeTopK === null ? {} : { knowledgeTopK: patch.knowledgeTopK }),
+        ...(patch.knowledgeMinScore === undefined || patch.knowledgeMinScore === null ? {} : { knowledgeMinScore: patch.knowledgeMinScore }),
+        ...(patch.toolIds === undefined ? {} : { toolIds: patch.toolIds }),
+        ...(patch.skillIds === undefined ? {} : { skillIds: patch.skillIds }),
+        ...(patch.mcpServerKeys === undefined ? {} : { mcpServerKeys: patch.mcpServerKeys }),
+        ...(patch.voiceIds === undefined ? {} : { voiceIds: patch.voiceIds }),
+        ...(patch.welcomeMessage === undefined ? {} : { welcomeMessage: patch.welcomeMessage }),
+        ...(patch.suggestedPrompts === undefined ? {} : { suggestedPrompts: patch.suggestedPrompts }),
+        ...(patch.debugMode === undefined ? {} : { debugMode: patch.debugMode }),
+        ...(patch.jsonMode === undefined ? {} : { jsonMode: patch.jsonMode }),
+        ...(patch.allowedRoleCodes === undefined ? {} : { allowedRoleCodes: patch.allowedRoleCodes }),
+      });
+      setDistribution(saved.distribution ?? distributionUpdate);
+      applyPackagePatch(patch);
+    } catch (error) {
+      toast(error instanceof Error && error.message ? error.message : t('agents.editor.create.saveFailed'), 'error');
+    }
+  };
+
   const handleOptimizePrompt = async () => {
     setShowPromptOptimizer(true);
     try {
@@ -921,6 +999,36 @@ export const CreateAgentView: React.FC<CreateAgentViewProps> = ({ onBack, hidden
                 <div className="text-[12px] text-slate-500 dark:text-gray-400 line-clamp-2 leading-relaxed">{desc}</div>
               </div>
               </div>
+
+            {agentKind === 'local-execution' && draftId ? (
+              <div className="border-b border-slate-200/70 dark:border-white/5 p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="text-[13px] font-medium text-slate-800 dark:text-gray-200">
+                    {t('agents.catalog.home.updatePackage')}
+                  </h4>
+                  {packageDistribution?.version ? (
+                    <span className="rounded bg-slate-900/[0.05] dark:bg-white/[0.06] px-2 py-0.5 font-mono text-[11px] text-slate-500 dark:text-gray-400">
+                      {packageDistribution.version}
+                    </span>
+                  ) : null}
+                </div>
+                {packageDistribution?.driveUri ? (
+                  <div className="truncate text-[11px] text-slate-500 dark:text-gray-400">
+                    {packageDistribution.fileName ?? packageDistribution.driveUri}
+                  </div>
+                ) : null}
+                <AgentPackageUpload
+                  upload={(file, onProgress) => uploadAgentArchive({
+                    file,
+                    agentId: draftId,
+                    engineId: runtimeEngine,
+                    onProgress,
+                  })}
+                  submitLabel={t('agents.catalog.home.updatePackage')}
+                  onUploaded={(uploaded, file) => { void handleUploadPackageVersion(uploaded, file); }}
+                />
+              </div>
+            ) : null}
 
             {/* Model & Strategy */}
             <AccordionSection

@@ -14,6 +14,7 @@ import { formatAgentArchiveSize } from './agentArchivePackage';
 import { AgentBasicInfoDialog } from './AgentBasicInfoDialog';
 import { AgentPackageUpload } from './AgentPackageUpload';
 import { t } from './i18n';
+import { parseLocalExpertPackage } from './localExpertPackage';
 import {
   buildAgentConfigFromBasics,
   requiresPackageUpload,
@@ -211,6 +212,7 @@ export function AgentCreationFlow({
 
   const handleArchiveUploaded = async (
     distribution: AgentArchiveDistribution,
+    file: File,
   ): Promise<void> => {
     if (!agentRecord?.id) {
       return;
@@ -220,22 +222,52 @@ export function AgentCreationFlow({
     try {
       const engine = draft?.runtimeEngine ?? agentRecord.runtimeEngine;
       // Keep the catalog archive identity and entrypoint of the chosen engine;
-      // the upload only contributes the stable Drive locator and integrity
-      // evidence.
+      // the upload contributes the stable Drive locator and integrity evidence.
       const base = buildLocalArchiveDistribution(engine);
-      const updated = await services.updateAgent(agentRecord.id, {
+      const parsed = await parseLocalExpertPackage(file, base.entrypoint ?? 'manifest.json');
+      const patch = parsed.patch;
+      const update: Partial<AgentAuthoringConfig> = {
         distribution: {
           ...base,
+          version: parsed.version,
+          entrypoint: parsed.entrypoint,
           driveUri: distribution.driveUri,
           fileName: distribution.fileName,
           sizeBytes: distribution.sizeBytes,
           checksum: distribution.checksum ?? null,
         },
-      });
+        ...(patch.name === undefined ? {} : { name: patch.name }),
+        ...(patch.description === undefined ? {} : { description: patch.description }),
+        ...(patch.avatar === undefined ? {} : { avatar: patch.avatar }),
+        ...(patch.model === undefined ? {} : { model: patch.model }),
+        ...(patch.systemPrompt === undefined ? {} : { systemPrompt: patch.systemPrompt }),
+        ...(patch.temperature === undefined ? {} : { temperature: patch.temperature }),
+        ...(patch.memoryEnabled === undefined ? {} : { memoryEnabled: patch.memoryEnabled }),
+        ...(patch.memorySpaceId === undefined ? {} : { memorySpaceId: patch.memorySpaceId }),
+        ...(patch.knowledgeBaseIds === undefined ? {} : { knowledgeBaseIds: patch.knowledgeBaseIds }),
+        ...(patch.knowledgeTopK === undefined || patch.knowledgeTopK === null ? {} : { knowledgeTopK: patch.knowledgeTopK }),
+        ...(patch.knowledgeMinScore === undefined || patch.knowledgeMinScore === null ? {} : { knowledgeMinScore: patch.knowledgeMinScore }),
+        ...(patch.toolIds === undefined ? {} : { toolIds: patch.toolIds }),
+        ...(patch.skillIds === undefined ? {} : { skillIds: patch.skillIds }),
+        ...(patch.mcpServerKeys === undefined ? {} : { mcpServerKeys: patch.mcpServerKeys }),
+        ...(patch.voiceIds === undefined ? {} : { voiceIds: patch.voiceIds }),
+        ...(patch.welcomeMessage === undefined ? {} : { welcomeMessage: patch.welcomeMessage }),
+        ...(patch.suggestedPrompts === undefined ? {} : { suggestedPrompts: patch.suggestedPrompts }),
+        ...(patch.debugMode === undefined ? {} : { debugMode: patch.debugMode }),
+        ...(patch.jsonMode === undefined ? {} : { jsonMode: patch.jsonMode }),
+        ...(patch.allowedRoleCodes === undefined ? {} : { allowedRoleCodes: patch.allowedRoleCodes }),
+      };
+      const updated = await services.updateAgent(agentRecord.id, update);
+      if (onContinueToEditor) {
+        reset();
+        onContinueToEditor(updated);
+        return;
+      }
       finish(updated);
     } catch (updateError) {
-      console.error('Local agent package registration failed', updateError);
-      setError(t('agents.authoring.flow.packageWriteFailed'));
+      console.error('Local expert package registration failed', updateError);
+      const detail = updateError instanceof Error ? updateError.message.trim() : '';
+      setError(detail === '' ? t('agents.authoring.flow.packageWriteFailed') : detail);
     } finally {
       setBusy(false);
     }
@@ -318,7 +350,7 @@ export function AgentCreationFlow({
 
             <AgentPackageUpload
               disabled={busy}
-              onUploaded={(next) => void handleArchiveUploaded(next)}
+              onUploaded={(next, file) => void handleArchiveUploaded(next, file)}
               submitLabel={
                 editingId
                   ? t('agents.authoring.flow.uploadAndUpdate')

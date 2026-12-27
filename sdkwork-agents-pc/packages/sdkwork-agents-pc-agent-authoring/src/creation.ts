@@ -22,6 +22,7 @@ export * from './agentCreationModel';
 export * from './agentRoleCatalog';
 export * from './agentTaxonomy';
 export * from './agentVisibility';
+export * from './localExpertPackage';
 
 /**
  * Delivery-shape and runtime descriptors re-exported so a host can render the

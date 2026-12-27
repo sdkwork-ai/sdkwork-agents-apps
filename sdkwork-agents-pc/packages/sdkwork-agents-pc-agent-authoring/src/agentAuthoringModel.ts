@@ -39,6 +39,18 @@ export interface AgentAuthoringConfig {
   model?: string;
   temperature?: number;
   memoryEnabled?: boolean;
+  memorySpaceId?: string;
   suggestedPrompts?: string[];
+  systemPrompt?: string;
+  knowledgeBaseIds?: string[];
+  knowledgeTopK?: number;
+  knowledgeMinScore?: number;
+  toolIds?: string[];
+  skillIds?: string[];
+  mcpServerKeys?: string[];
+  voiceIds?: string[];
+  welcomeMessage?: string;
+  debugMode?: boolean;
+  jsonMode?: boolean;
   executionRoute?: 'in_process' | 'cloud' | 'host';
 }

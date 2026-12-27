@@ -23,16 +23,16 @@ export interface AgentPackageUploadProps {
    * handed to the flow as-is, so the archive is hashed exactly once per upload.
    */
   upload(file: File, onProgress: (ratio: number) => void): Promise<AgentArchiveDistribution>;
-  onUploaded(distribution: AgentArchiveDistribution): void;
+  onUploaded(distribution: AgentArchiveDistribution, file: File): void;
 }
 
 /**
  * Step two for a local-execution agent: upload the zip installation archive.
  *
- * The archive is the whole definition of a local agent — no prompt or model
- * composition is edited here. The component validates the format and size with
- * the shared archive rules, reports progress, and hands the descriptor the
- * transport resolved to the flow.
+ * The archive is stored in Drive and then parsed for the agent definition; the
+ * flow hands the uploaded file and descriptor to its consumer. The component
+ * validates the format and size with the shared archive rules, reports
+ * progress, and hands both to the flow.
  */
 export function AgentPackageUpload({
   disabled = false,
@@ -67,7 +67,7 @@ export function AgentPackageUpload({
     setBusy(true);
     setError('');
     try {
-      onUploaded(await upload(file, (ratio) => setProgress(ratio)));
+      onUploaded(await upload(file, (ratio) => setProgress(ratio)), file);
     } catch (uploadError) {
       console.error('Agent package upload failed', uploadError);
       setError(

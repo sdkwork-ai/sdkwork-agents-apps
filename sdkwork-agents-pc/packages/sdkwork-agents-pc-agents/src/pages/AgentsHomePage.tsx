@@ -255,14 +255,6 @@ export function AgentsHomePage({
       onEditRequest(agent);
       return;
     }
-    // A local agent's definition is its archive: it is reconfigured by the
-    // package flow instead of the prompt/model editor. Conversation agents open
-    // the same editor page the console uses.
-    if (agent.agentKind === 'local-execution') {
-      setFlowAgent(agent);
-      setCreationOpen(true);
-      return;
-    }
     if (agent.id) {
       setInlineEditorAgentId(agent.id);
     }
@@ -448,7 +440,7 @@ export function AgentsHomePage({
                     {agent.id ? (
                       <div className="flex items-center gap-3">
                         {!hideConversation && agent.agentKind !== 'local-execution' && <button className="flex items-center gap-1 text-slate-500 dark:text-zinc-400 hover:text-[#4080FF]" onClick={() => setChatAgent(agent)} type="button">{t('agents.catalog.home.chat')} <ChevronRight size={13} /></button>}
-                        {scope === 'mine' && <button className="flex items-center gap-1 text-slate-500 dark:text-zinc-400 hover:text-[#4080FF]" onClick={() => editAgent(agent)} type="button">{agent.agentKind === 'local-execution' ? t('agents.catalog.home.updatePackage') : t('agents.catalog.home.configure')} <ChevronRight size={13} /></button>}
+                        {scope === 'mine' && <button className="flex items-center gap-1 text-slate-500 dark:text-zinc-400 hover:text-[#4080FF]" onClick={() => editAgent(agent)} type="button">{t('agents.catalog.home.configure')} <ChevronRight size={13} /></button>}
                       </div>
                     ) : (
                       <span>{agent.author || 'SDKWork'}</span>
