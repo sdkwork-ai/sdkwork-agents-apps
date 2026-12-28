@@ -180,3 +180,40 @@ test('clearing the configured runner stops the branch from calling the old runti
   );
   assert.equal(getAgentGenerationPort(), null);
 });
+
+test('built-in media tool artifacts without a generation record remain saveable by URL', async () => {
+  configureAgentGenerationPort(async () => ({
+    stage: 'completed',
+    artifacts: [{ kind: 'image', url: 'https://cdn.example/tool-artifact.png' }],
+    text: 'Tool image ready.',
+  }));
+  const final = await CreativeService.generateContent(
+    'draw a tool image',
+    'agent',
+    () => undefined,
+    undefined,
+    { conversationId: 'creative-tool-artifact' },
+  );
+  assert.equal(final.results?.length, 1);
+  assert.match(final.results?.[0]?.resultId ?? '', /^local-image-/u);
+  assert.equal(final.results?.[0]?.url, 'https://cdn.example/tool-artifact.png');
+
+  const artifactSaves: Array<{ url: string; kind: string; title?: string }> = [];
+  const saved = await CreativeService.saveToAssets(
+    final,
+    undefined,
+    { saveToAssets: async () => { throw new Error('generations save must not be called without a record id'); } },
+    {
+      async saveArtifact(input) {
+        artifactSaves.push(input);
+        return { assetId: 'asset-tool-artifact' };
+      },
+    },
+  );
+  assert.deepEqual(artifactSaves, [{
+    url: 'https://cdn.example/tool-artifact.png',
+    kind: 'image',
+    title: 'Tool image ready.',
+  }]);
+  assert.equal(saved.results?.[0]?.assetId, 'asset-tool-artifact');
+});

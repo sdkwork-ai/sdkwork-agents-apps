@@ -214,6 +214,15 @@ function compactCreativeCommandParameters(
  * stay for callers that only need one family. Artifacts without a renderable
  * URL are dropped instead of producing an empty tile.
  */
+function localCreativeResultId(kind: CreativeMediaItem['kind'], url: string): string {
+  let hash = 2166136261;
+  for (let index = 0; index < url.length; index += 1) {
+    hash ^= url.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `local-${kind}-${(hash >>> 0).toString(16)}`;
+}
+
 function agentMediaFields(
   artifacts: readonly AgentGenerationArtifact[],
 ): Pick<
@@ -242,6 +251,22 @@ function agentMediaFields(
       .map((artifact) => artifact.generationId?.trim())
       .filter((value): value is string => Boolean(value)),
   )];
+  const seenResultIds = new Set<string>();
+  const results = artifacts.flatMap((artifact) => {
+    const url = artifact.url.trim();
+    const explicitResultId = artifact.resultId?.trim();
+    if (!explicitResultId && !url) return [];
+    const resultId = explicitResultId || localCreativeResultId(artifact.kind, url);
+    if (seenResultIds.has(resultId)) return [];
+    seenResultIds.add(resultId);
+    return [{
+      resultId,
+      kind: artifact.kind,
+      ...(explicitResultId ? {} : { url }),
+      ...(artifact.generationId?.trim() ? { generationId: artifact.generationId.trim() } : {}),
+      ...(artifact.assetId?.trim() ? { assetId: artifact.assetId.trim() } : {}),
+    }];
+  });
   return {
     media,
     imageUrl: imageUrls[0],
@@ -253,14 +278,7 @@ function agentMediaFields(
     // One generation backs the ordinary one-tool turn; a multi-tool agent
     // turn keeps the id on each result and uses the first as the display id.
     ...(generationIds.length > 0 ? { generationId: generationIds[0] } : {}),
-    results: artifacts
-      .filter((artifact) => Boolean(artifact.resultId?.trim()))
-      .map((artifact) => ({
-        resultId: artifact.resultId!.trim(),
-        kind: artifact.kind,
-        ...(artifact.generationId?.trim() ? { generationId: artifact.generationId.trim() } : {}),
-        ...(artifact.assetId?.trim() ? { assetId: artifact.assetId.trim() } : {}),
-      })),
+    results,
   };
 }
 
@@ -288,6 +306,77 @@ interface AgentsGenerationsSaveServiceLike {
     resultId: string;
     title?: string;
   }): Promise<{ assetId?: string }>;
+}
+
+/** Direct-URL artifact saver used when no generation record backs the result. */
+export interface CreativeArtifactSaveServiceLike {
+  saveArtifact(input: {
+    url: string;
+    kind: CreativeMediaItem['kind'];
+    title?: string;
+  }): Promise<{ assetId?: string }>;
+}
+
+function artifactContentType(kind: CreativeMediaItem['kind'], contentType?: string | null): string {
+  const normalized = (contentType ?? '').trim().toLowerCase();
+  if (normalized && normalized !== 'application/octet-stream') return normalized;
+  if (kind === 'video') return 'video/mp4';
+  if (kind === 'audio') return 'audio/mpeg';
+  return 'image/png';
+}
+
+function artifactFileExtension(kind: CreativeMediaItem['kind'], contentType: string): string {
+  if (contentType.includes('mp4')) return 'mp4';
+  if (contentType.includes('webm')) return 'webm';
+  if (contentType.includes('mpeg')) return 'mp3';
+  if (contentType.includes('wav')) return 'wav';
+  if (contentType.includes('png')) return 'png';
+  if (contentType.includes('webp')) return 'webp';
+  if (contentType.includes('jpeg') || contentType.includes('jpg')) return 'jpg';
+  if (kind === 'video') return 'mp4';
+  if (kind === 'audio') return 'mp3';
+  return 'png';
+}
+
+async function saveCreativeArtifactViaDrive(input: {
+  url: string;
+  kind: CreativeMediaItem['kind'];
+  title?: string;
+}): Promise<{ assetId?: string }> {
+  const [driveModule, assetsModule] = await Promise.all([
+    import('@sdkwork/agents-pc-core/sdk/driveUploadService'),
+    import('@sdkwork/agents-pc-core/sdk/assetsAppSdkClient'),
+  ]);
+  const response = await fetch(input.url);
+  if (!response.ok) {
+    throw new Error(`Artifact download failed with HTTP ${response.status}.`);
+  }
+  const blob = await response.blob();
+  const contentType = artifactContentType(input.kind, blob.type);
+  const fileName = `creative-${input.kind}.${artifactFileExtension(input.kind, contentType)}`;
+  const file = new File([blob], fileName, { type: contentType });
+  const purpose = input.kind === 'image'
+    ? 'agent-creative-image'
+    : input.kind === 'video'
+      ? 'agent-creative-video'
+      : 'agent-creative-audio';
+  const uploaded = await driveModule.agentsDriveUploadService.upload({
+    file,
+    purpose,
+    resourceId: `creative-artifact:${uuid()}`,
+  });
+  const driveNodeId = uploaded.metadata.driveNodeId
+    ?? /^drive:\/\/spaces\/[^/]+\/nodes\/([^/?#]+)$/u.exec(uploaded.uri)?.[1];
+  if (!driveNodeId) {
+    throw new Error('Drive upload did not return a node id for the artifact.');
+  }
+  const created = await assetsModule.getAssetsAppSdkClientWithSession().assets.create({
+    driveNodeId,
+    assetType: 'media',
+    title: input.title?.trim() || fileName,
+    source: 'sdkwork-agents-pc-creative',
+  });
+  return { assetId: created.assetId?.trim() || created.driveNodeId?.trim() };
 }
 
 // ---------------------------------------------------------------------------
@@ -443,17 +532,21 @@ function serverTurnToPair(
     kind: CreativeMediaItem['kind'];
     generationId?: string;
     assetId?: string;
+    url?: string;
   }> = [];
   for (const artifact of turn.artifacts) {
-    if (!artifact.url) continue;
-    if (!media.some((item) => item.kind === artifact.kind && item.url === artifact.url)) {
-      media.push({ kind: artifact.kind, url: artifact.url });
+    const url = artifact.url.trim();
+    if (!url) continue;
+    if (!media.some((item) => item.kind === artifact.kind && item.url === url)) {
+      media.push({ kind: artifact.kind, url });
     }
-    const resultId = artifact.resultId?.trim();
-    if (!resultId || results.some((result) => result.resultId === resultId)) continue;
+    const explicitResultId = artifact.resultId?.trim();
+    const resultId = explicitResultId || localCreativeResultId(artifact.kind, url);
+    if (results.some((result) => result.resultId === resultId)) continue;
     results.push({
       resultId,
       kind: artifact.kind,
+      ...(explicitResultId ? {} : { url }),
       ...(artifact.generationId?.trim() ? { generationId: artifact.generationId.trim() } : {}),
       ...(artifact.assetId?.trim() ? { assetId: artifact.assetId.trim() } : {}),
     });
@@ -1375,18 +1468,22 @@ export class CreativeService {
    * @param message - the completed assistant turn.
    * @param onUpdate - receives the card after each confirmed save.
    * @param generationsService - generations service; defaults to the app one.
+   * @param artifactSaver - direct-URL saver for results without a generation record.
    * @returns the card with the confirmed catalog identities.
    */
   static async saveToAssets(
     message: CreativeMessage,
     onUpdate?: (message: CreativeMessage) => void,
     generationsService?: AgentsGenerationsSaveServiceLike,
+    artifactSaver?: CreativeArtifactSaveServiceLike,
   ): Promise<CreativeMessage> {
     const fallbackGenerationId = message.generationId?.trim();
-    const hasResultGenerationId = (message.results ?? []).some(
-      (result) => !result.assetId && Boolean(result.generationId?.trim()),
+    const hasSaveableResult = (message.results ?? []).some(
+      (result) => !result.assetId && Boolean(
+        result.generationId?.trim() || fallbackGenerationId || result.url?.trim(),
+      ),
     );
-    if (!fallbackGenerationId && !hasResultGenerationId) {
+    if (!fallbackGenerationId && !hasSaveableResult) {
       throw new Error(translateCreativeText('agents.creative.service.missingGenerationId'));
     }
     const service = generationsService ?? await loadGenerationsService();
@@ -1394,15 +1491,23 @@ export class CreativeService {
     for (const result of message.results ?? []) {
       if (result.assetId) continue;
       const generationId = result.generationId?.trim() || fallbackGenerationId;
-      if (!generationId) {
+      let saved: { assetId?: string };
+      if (generationId) {
+        // One save in flight keeps the catalog write rate bounded.
+        saved = await service.saveToAssets({
+          generationId,
+          resultId: result.resultId,
+          title: message.text,
+        });
+      } else if (result.url?.trim()) {
+        saved = await (artifactSaver ?? { saveArtifact: saveCreativeArtifactViaDrive }).saveArtifact({
+          url: result.url.trim(),
+          kind: result.kind,
+          title: message.text,
+        });
+      } else {
         throw new Error(translateCreativeText('agents.creative.service.missingGenerationId'));
       }
-      // One save in flight keeps the catalog write rate bounded.
-      const saved = await service.saveToAssets({
-        generationId,
-        resultId: result.resultId,
-        title: message.text,
-      });
       const assetId = saved.assetId?.trim();
       if (!assetId) {
         throw new Error(translateCreativeText('agents.creative.service.missingAssetId'));

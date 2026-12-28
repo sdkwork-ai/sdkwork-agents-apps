@@ -33,7 +33,6 @@ import { configureAgentsPcConnectorLocale } from '@sdkwork/agents-pc-connector';
 import type { ExpertDivisionRecord, ExpertRecord } from '@sdkwork/agents-pc-core/sdk/agentsAppSdkClient';
 import type {
   McpCatalogEntryRecord,
-  McpServerCategoryRecord,
 } from '@sdkwork/agents-pc-core/sdk/mcpAppSdkClient';
 import type { SkillCategoryRecord, SkillRecord } from '@sdkwork/agents-pc-core/sdk/skillsAppSdkClient';
 import { resolveAgentsInitialLocale } from '../i18n/runtime';
@@ -231,14 +230,14 @@ function toConnectorCard(record: McpCatalogEntryRecord) {
 function createConnectorCatalogPort(): ConnectorCatalogPort {
   return {
     async listCategories() {
-      const response = await getMcpAppSdkClient().mcp.listCategories({ pageSize: 100 });
-      return response.items.map((record: McpServerCategoryRecord) => ({
+      const response = await getMcpAppSdkClient().mcp.categories.list({ pageSize: 100 });
+      return response.items.map((record) => ({
         code: record.category_code,
         name: record.name,
       }));
     },
     async list(request) {
-      const response = await getMcpAppSdkClient().mcp.listCatalogEntries({
+      const response = await getMcpAppSdkClient().mcp.catalog.entries.list({
         pageSize: request.pageSize ?? DISCOVER_PAGE_SIZE,
         ...(request.cursor ? { cursor: request.cursor } : {}),
         ...(request.query?.trim() ? { q: request.query.trim() } : {}),
@@ -252,7 +251,7 @@ function createConnectorCatalogPort(): ConnectorCatalogPort {
       };
     },
     async retrieve(entryKey) {
-      const record = await getMcpAppSdkClient().mcp.getCatalogEntry(entryKey);
+      const record = await getMcpAppSdkClient().mcp.catalog.entries.retrieve(entryKey);
       return {
         ...toConnectorCard(record),
         ...(record.description ? { description: record.description } : {}),

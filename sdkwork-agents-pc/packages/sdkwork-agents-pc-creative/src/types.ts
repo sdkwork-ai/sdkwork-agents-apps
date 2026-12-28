@@ -29,6 +29,13 @@ export interface CreativeResultAssetState {
   generationId?: string;
   assetId?: string;
   /**
+   * Direct media URL for results produced outside the generations record
+   * pipeline (for example an opt-in built-in media tool artifact). The save
+   * action imports this URL into Drive and the asset catalog instead of
+   * calling `save_to_assets`.
+   */
+  url?: string;
+  /**
    * Expiry of the provider-hosted URL (`resourceSnapshot.expiresAt`). While a
    * result is not saved into assets the provider link can expire; the message
    * card warns the user before that happens.
@@ -101,7 +108,7 @@ export function isSavedToAssets(message: CreativeMessage): boolean {
 export function hasUnsavedResults(message: CreativeMessage): boolean {
   return (message.results ?? []).some((result) => (
     !result.assetId
-    && Boolean(result.generationId?.trim() || message.generationId?.trim())
+    && Boolean(result.generationId?.trim() || message.generationId?.trim() || result.url?.trim())
   ));
 }
 
