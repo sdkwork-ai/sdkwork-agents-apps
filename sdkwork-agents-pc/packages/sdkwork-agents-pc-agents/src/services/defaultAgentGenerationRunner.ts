@@ -251,6 +251,16 @@ export function extractDefaultAgentArtifacts(
       if (isRecord(entry)) remember(entry, rootGenerationId);
     }
   }
+  if (Array.isArray(root.mediaUrls)) {
+    for (const url of root.mediaUrls) {
+      if (typeof url === 'string' && url.trim()) {
+        const trimmed = url.trim();
+        if (!metadataByUrl.has(trimmed)) {
+          metadataByUrl.set(trimmed, rootGenerationId ? { generationId: rootGenerationId } : {});
+        }
+      }
+    }
+  }
   if (metadataByUrl.size === 0) {
     remember(root);
   }
