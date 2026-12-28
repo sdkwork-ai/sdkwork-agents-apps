@@ -90,6 +90,10 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
 
   const [sessions, setSessions] = useState<CreativeSession[]>(() => [createDefaultCreativeSession()]);
   const [activeSessionId, setActiveSessionId] = useState('default');
+  const activeSessionIdRef = useRef(activeSessionId);
+  activeSessionIdRef.current = activeSessionId;
+  const sessionsRef = useRef(sessions);
+  sessionsRef.current = sessions;
 
   const [historyLogs, setHistoryLogs] = useState<PromptHistoryItem[]>(readPromptHistory);
 
@@ -215,9 +219,18 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
         return merged;
       });
       // Keep the conversation the user is looking at; only fall back to the
-      // newest loaded session when the active one no longer exists.
-      const active = data.some((session) => session.id === activeSessionId)
-        ? activeSessionId
+      // newest loaded session when the untouched placeholder has no local
+      // activity and the user has not created/started another conversation
+      // while the history request was in flight.
+      const currentActiveId = activeSessionIdRef.current;
+      const currentActiveSession = sessionsRef.current.find(
+        (session) => session.id === currentActiveId,
+      );
+      const hasLocalActivity = currentActiveId !== 'default'
+        || (currentActiveSession?.messages.length ?? 0) > 0;
+      const active = hasLocalActivity
+        && (currentActiveSession || data.some((session) => session.id === currentActiveId))
+        ? currentActiveId
         : data[0].id;
       setActiveSessionId(active);
       // The sidebar read defers per-turn media to the session load, so the
