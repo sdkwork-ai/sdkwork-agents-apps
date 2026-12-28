@@ -135,6 +135,18 @@ test('sound-effect settings carry the loop flag inside generationConfig', () => 
   });
 });
 
+test('music lyrics and instrumental controls ride command parameters', () => {
+  const options = buildCreativeCommandOptions({
+    lyrics: '  [Verse] moonlight  ',
+    instrumental: true,
+  });
+  assert.equal(options.commandParameters?.lyrics, '[Verse] moonlight');
+  assert.equal(options.commandParameters?.instrumental, true);
+  const off = buildCreativeCommandOptions({ instrumental: false, lyrics: '   ' });
+  assert.equal(off.commandParameters?.instrumental, undefined);
+  assert.equal(off.commandParameters?.lyrics, undefined);
+});
+
 test('an audio upload reaches the avatar driving-audio field', () => {
   const options = buildCreativeCommandOptions({
     mediaResources: [media('audio', 'https://cdn.example/driving.mp3', { kind: 'audio' })],

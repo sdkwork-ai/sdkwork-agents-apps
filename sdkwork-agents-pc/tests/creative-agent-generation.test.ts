@@ -39,15 +39,21 @@ test('agent mode hands the submit to the configured host runtime and streams its
     onUpdate({
       stage: 'loading',
       artifacts: [
-        { kind: 'image', url: 'https://cdn.example/agent-1.png', resultId: 'r1' },
-        { kind: 'video', url: 'https://cdn.example/agent-1.mp4', resultId: 'r2' },
+        { kind: 'image', url: 'https://cdn.example/agent-1.png', generationId: 'g-agent-1', resultId: 'r1' },
+        { kind: 'video', url: 'https://cdn.example/agent-1.mp4', generationId: 'g-agent-2', resultId: 'r2' },
       ],
     });
     return {
       stage: 'completed',
       artifacts: [
-        { kind: 'image', url: 'https://cdn.example/agent-1.png', resultId: 'r1', assetId: 'asset-1' },
-        { kind: 'video', url: 'https://cdn.example/agent-1.mp4', resultId: 'r2' },
+        {
+          kind: 'image',
+          url: 'https://cdn.example/agent-1.png',
+          generationId: 'g-agent-1',
+          resultId: 'r1',
+          assetId: 'asset-1',
+        },
+        { kind: 'video', url: 'https://cdn.example/agent-1.mp4', generationId: 'g-agent-2', resultId: 'r2' },
       ],
       text: 'Done',
       modelInfo: 'gpt-4o',
@@ -92,9 +98,10 @@ test('agent mode hands the submit to the configured host runtime and streams its
     ['image', 'video'],
     'an agent turn may mix media kinds',
   );
+  assert.equal(final.generationId, 'g-agent-1', 'the turn exposes the first owning generation id');
   assert.deepEqual(final.results, [
-    { resultId: 'r1', kind: 'image', assetId: 'asset-1' },
-    { resultId: 'r2', kind: 'video' },
+    { resultId: 'r1', kind: 'image', generationId: 'g-agent-1', assetId: 'asset-1' },
+    { resultId: 'r2', kind: 'video', generationId: 'g-agent-2' },
   ]);
   assert.deepEqual(final.settings, SETTINGS, 'the composer snapshot is kept for replay');
   assert.equal(updates[updates.length - 1], final, 'the final turn is emitted once');

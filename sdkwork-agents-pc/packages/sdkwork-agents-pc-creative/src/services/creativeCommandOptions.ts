@@ -138,6 +138,11 @@ export function buildCreativeCommandOptions(
     generationMode: settings?.generationMode,
     // Vendor voice id for speech synthesis.
     voice: settings?.voiceId,
+    // Music composer controls: user lyrics and the instrumental-only flag.
+    lyrics: typeof settings?.lyrics === 'string' ? settings.lyrics.trim() : undefined,
+    instrumental: typeof settings?.instrumental === 'boolean'
+      ? (settings.instrumental ? true : undefined)
+      : undefined,
     generationConfig,
     referenceImages: imageResources.map(toCreativeReference),
     referenceVideos: videoResources.map(toCreativeReference),

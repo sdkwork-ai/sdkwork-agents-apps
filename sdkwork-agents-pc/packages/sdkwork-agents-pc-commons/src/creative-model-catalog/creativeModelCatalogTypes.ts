@@ -101,6 +101,10 @@ export interface CreativeModelMusicParameters {
   duration: CreativeModelDuration | null;
   /** Whether the vendor can choose a length itself ("智能时长"). */
   smartDuration: boolean;
+  /** Whether the vendor accepts user-supplied lyrics for the song. */
+  supportsLyrics: boolean;
+  /** Whether the vendor accepts an instrumental-only flag. */
+  supportsInstrumental: boolean;
 }
 
 /** One selectable voice for a speech model. */

@@ -54,6 +54,10 @@ export interface CreativeInputSettings {
   agentVideoModels?: string[];
   /** Selected vendor voice id for speech synthesis. */
   voiceId?: string;
+  /** User-supplied lyrics for music generation. */
+  lyrics?: string;
+  /** Request an instrumental-only music track. */
+  instrumental?: boolean;
   /** Seamless looping for sound effects. */
   loop?: boolean;
   /** Whether the generated video carries synchronized audio. */
@@ -136,6 +140,12 @@ export interface CreativeInputBoxState {
   imageCustomSize: boolean | undefined;
   musicDurationRange: CreativeModelDuration | null;
   musicSmartDurationAllowed: boolean;
+  musicSupportsLyrics: boolean;
+  musicSupportsInstrumental: boolean;
+  musicLyrics: string;
+  setMusicLyrics: Dispatch<SetStateAction<string>>;
+  musicInstrumental: boolean;
+  setMusicInstrumental: Dispatch<SetStateAction<boolean>>;
   voiceOptions: readonly CreativeModelVoiceOption[] | undefined;
   imageRatio: string;
   setImageRatio: Dispatch<SetStateAction<string>>;
@@ -285,6 +295,12 @@ export function useCreativeInputBox(
 
   const [musicSmartDuration, setMusicSmartDuration] = useState(true);
   const [musicDuration, setMusicDuration] = useState(120);
+  const [musicLyrics, setMusicLyrics] = useState(
+    typeof initialSettings?.lyrics === 'string' ? initialSettings.lyrics : '',
+  );
+  const [musicInstrumental, setMusicInstrumental] = useState(
+    initialSettings?.instrumental === true,
+  );
   const [sfxDuration, setSfxDuration] = useState(initialSettings?.duration && initialSettings.duration > 0 ? initialSettings.duration : 4);
   const [sfxLoop, setSfxLoop] = useState(false);
   const [selectedVoice, setSelectedVoice] = useState('zh_male_1');
@@ -654,6 +670,8 @@ export function useCreativeInputBox(
       generationMode: isVideo ? videoGenerationMode : undefined,
       audio: isVideo ? videoAudio : undefined,
       voiceId: isVoice ? selectedVoice : undefined,
+      lyrics: isMusic && musicParameters?.supportsLyrics ? (musicLyrics.trim() || undefined) : undefined,
+      instrumental: isMusic && musicParameters?.supportsInstrumental ? musicInstrumental : undefined,
       count: isImage ? imageCount : undefined,
       loop: isSfx ? sfxLoop : undefined,
     };
@@ -672,6 +690,9 @@ export function useCreativeInputBox(
     videoDuration,
     musicDuration,
     musicSmartDuration,
+    musicLyrics,
+    musicInstrumental,
+    musicParameters,
     sfxDuration,
     sfxLoop,
     videoSettingsMode,
@@ -755,6 +776,8 @@ export function useCreativeInputBox(
     imageCustomSize: imageParameters?.customSize,
     musicDurationRange: musicParameters?.duration ?? null,
     musicSmartDurationAllowed: musicParameters?.smartDuration ?? false,
+    musicSupportsLyrics: musicParameters?.supportsLyrics ?? false,
+    musicSupportsInstrumental: musicParameters?.supportsInstrumental ?? false,
     voiceOptions,
     imageRatio, setImageRatio,
     imageResolution, setImageResolution,
@@ -764,6 +787,8 @@ export function useCreativeInputBox(
     imageAspectRatioLocked, setImageAspectRatioLocked,
     musicSmartDuration, setMusicSmartDuration,
     musicDuration, setMusicDuration,
+    musicLyrics, setMusicLyrics,
+    musicInstrumental, setMusicInstrumental,
     sfxDuration, setSfxDuration,
     sfxLoop, setSfxLoop,
     sfxDurationRange: sfxParameters?.duration ?? null,

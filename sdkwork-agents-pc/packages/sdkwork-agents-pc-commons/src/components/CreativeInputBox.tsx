@@ -121,6 +121,8 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
     imageAspectRatioLocked, setImageAspectRatioLocked,
     musicSmartDuration, setMusicSmartDuration,
     musicDuration, setMusicDuration,
+    musicLyrics, setMusicLyrics,
+    musicInstrumental, setMusicInstrumental,
     sfxDuration, setSfxDuration,
     sfxLoop, setSfxLoop,
     sfxDurationRange,
@@ -176,6 +178,8 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
     imageMaxCount,
     musicDurationRange,
     musicSmartDurationAllowed,
+    musicSupportsLyrics,
+    musicSupportsInstrumental,
     voiceOptions
   } = useCreativeInputBox(defaultValue, initialMode, initialSettings, onSettingsChange);
 
@@ -271,10 +275,18 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
     });
   };
 
+  const hasActionInput = isAction && Boolean(characterImage && (selectedTemplate || uploadedMotionVideo));
+  // A digital human needs its portrait plus one driver: a text prompt or an
+  // uploaded driving audio clip. Audio-only is a first-class submit, so the
+  // empty prompt must not block it.
+  const hasDigitalHumanInput = isDigitalHuman
+    && uploadedImageResources.length > 0
+    && (Boolean(input.trim()) || Boolean(uploadedAudioResource));
+  const canSubmit = Boolean(input.trim()) || hasActionInput || hasDigitalHumanInput;
+
   const handleSubmit = () => {
     if (onSubmit) {
-      const hasActionInput = isAction && (characterImage && (selectedTemplate || uploadedMotionVideo));
-      if (!input.trim() && !hasActionInput) {
+      if (!canSubmit) {
         return;
       }
       onSubmit(input, creationType, {
@@ -300,6 +312,9 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
         generationMode: isVideo ? videoGenerationMode : undefined,
         // Speech synthesis must send the vendor voice id the user selected.
         voiceId: isVoice ? selectedVoice : undefined,
+        // Music controls the selected model's vendor surface can forward.
+        lyrics: isMusic && musicSupportsLyrics ? (musicLyrics.trim() || undefined) : undefined,
+        instrumental: isMusic && musicSupportsInstrumental ? musicInstrumental : undefined,
         audio: isVideo ? videoAudio : undefined,
         refImages: isAction
           ? [characterImageResource?.uri].filter(Boolean)
@@ -1069,10 +1084,10 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
 
           <button
             onClick={handleSubmit}
-            disabled={!input.trim()}
+            disabled={!canSubmit}
             className={cn(
               "w-8 h-8 rounded-full flex items-center justify-center transition-all ml-1.5",
-              input.trim()
+              canSubmit
               ? "bg-[#165DFF] text-white hover:bg-[#4080FF] active:bg-[#0E42D2] cursor-pointer"
               : "bg-[#EAF1FB] text-[#8A97AD] cursor-not-allowed dark:bg-[#202024] dark:text-[#8A8E96]"
             )}
@@ -1149,6 +1164,12 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
             dropdownRef={musicSettingsDropdownRef}
             durationRange={musicDurationRange}
             smartDuration={musicSmartDurationAllowed}
+            supportsLyrics={musicSupportsLyrics}
+            lyrics={musicLyrics}
+            setLyrics={setMusicLyrics}
+            supportsInstrumental={musicSupportsInstrumental}
+            instrumental={musicInstrumental}
+            setInstrumental={setMusicInstrumental}
           />
         )}
 

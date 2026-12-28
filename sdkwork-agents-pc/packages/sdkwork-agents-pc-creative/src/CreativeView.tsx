@@ -312,9 +312,19 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
       // The reply and the prompt it answers are removed together. Deletion is
       // presentational (the generations surface has no record delete), so the
       // server record id is hidden locally or a reload resurrects the turn.
+      const generatedIds = new Set<string>();
       if (message.generationId?.trim()) {
-        CreativeSessionStore.hideRecord(message.generationId.trim());
+        generatedIds.add(message.generationId.trim());
       }
+      for (const result of message.results ?? []) {
+        if (result.generationId?.trim()) {
+          generatedIds.add(result.generationId.trim());
+        }
+      }
+      for (const generationId of generatedIds) {
+        CreativeSessionStore.hideRecord(generationId);
+      }
+      CreativeService.forgetAgentTurn(activeSessionId, message.id);
       const removeFrom = index > 0 && session.messages[index - 1].role === 'user' ? index - 1 : index;
       return {
         ...session,

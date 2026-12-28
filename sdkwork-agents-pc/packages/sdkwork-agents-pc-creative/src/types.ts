@@ -21,6 +21,12 @@ export interface CreativeMediaItem {
 export interface CreativeResultAssetState {
   resultId: string;
   kind: CreativeMediaKind;
+  /**
+   * Generations record that owns this result. An agent turn can call the
+   * media tools several times, so results on one turn may come from different
+   * generation records; the save action needs the per-result id.
+   */
+  generationId?: string;
   assetId?: string;
   /**
    * Expiry of the provider-hosted URL (`resourceSnapshot.expiresAt`). While a
@@ -93,8 +99,10 @@ export function isSavedToAssets(message: CreativeMessage): boolean {
 
 /** Whether a completed turn still has results the user can save by hand. */
 export function hasUnsavedResults(message: CreativeMessage): boolean {
-  return Boolean(message.generationId)
-    && (message.results ?? []).some((result) => !result.assetId);
+  return (message.results ?? []).some((result) => (
+    !result.assetId
+    && Boolean(result.generationId?.trim() || message.generationId?.trim())
+  ));
 }
 
 /** Window before a provider URL expiry in which the card warns (24 hours). */

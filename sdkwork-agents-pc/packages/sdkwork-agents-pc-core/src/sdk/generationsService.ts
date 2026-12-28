@@ -251,10 +251,12 @@ export class AgentsGenerationsService {
   }
 
   async create(input: GenerationCommandInput): Promise<GenerationRecord> {
+    // A prompt is not required for every operation: a digital-human avatar can
+    // be driven by an uploaded audio clip, and transcription/translation take
+    // an audio locator instead. Let the operation's server-side validator
+    // decide whether the caller supplied a supported driver instead of
+    // rejecting an audio-only avatar command on the client.
     const prompt = input.prompt.trim();
-    if (!prompt) {
-      throw new Error("Generation prompt is required.");
-    }
     // API_SPEC §10.0/§14: tenant/organization are session context, not body
     // fields. The app-api boundary resolves them from the verified credential,
     // so the command carries only business fields and never a tenant selector.

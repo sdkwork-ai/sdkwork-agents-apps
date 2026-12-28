@@ -6,6 +6,7 @@ export {
 export type { CreativeHandoffPayload } from "./creativeHandoff";
 export {
   creativeModelCatalogService,
+  resetAgentLlmModelsCache,
   useCreativeModelCatalog,
   STATIC_DEFAULT_MODEL_IDS,
   clampDurationSeconds,

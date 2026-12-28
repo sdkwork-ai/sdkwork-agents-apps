@@ -88,7 +88,8 @@ function createGenerationApiMock(): GenerationApiMock {
   ) => {
     calls.push({ operation, body, params });
     last = { operation };
-    return { generation: generationRecord(`gen-${calls.length}`, modality, operationType) };
+    // The generated SDK unwraps the envelope and returns the record directly.
+    return generationRecord(`gen-${calls.length}`, modality, operationType);
   };
 
   const client = {
@@ -433,6 +434,9 @@ test('digital-human generation reaches videos.avatar with the character image an
   const call = mock.calls[0];
   assert.equal(call.operation, 'videos.avatar');
   assert.equal(call.body.model, 'kling-ai-avatar-v2');
+  // The avatar surface accepts exactly one driver: prompt or driving audio.
+  // With driving audio attached the command must not also send the prompt.
+  assert.equal(call.body.prompt, '');
   const parameters = call.body.parameters as Record<string, unknown>;
   assert.equal(parameters.vendor, 'kuaishou');
   // The provider adapter reads `audioUrl` for the avatar driving audio and
@@ -449,6 +453,68 @@ test('digital-human generation reaches videos.avatar with the character image an
   // The character image also rides the Drive asset id list so the server can
   // resolve it; the driving audio is addressed by its locator/role instead.
   assert.deepEqual(call.body.inputAssetIds, ['asset-image']);
+});
+
+test('audio-only digital-human generation is not rejected by the client prompt guard', async () => {
+  const mock = createGenerationApiMock();
+  const characterImage = media('image', 'https://cdn.example/character.png');
+  const drivingAudio = media('audio', 'https://cdn.example/driving.mp3');
+  await submit(
+    mock,
+    'digital_human',
+    '',
+    {
+      model: 'kling-ai-avatar-v2',
+      ratio: '1:1',
+      mediaResources: [characterImage, drivingAudio],
+      referenceAssets: [
+        {
+          kind: 'image',
+          role: 'reference_image',
+          name: 'character.png',
+          mimeType: 'image/png',
+          resource: characterImage,
+        },
+        {
+          kind: 'audio',
+          role: 'reference_audio',
+          name: 'driving.mp3',
+          mimeType: 'audio/mpeg',
+          resource: drivingAudio,
+        },
+      ],
+    },
+    { hasReferenceImages: true },
+  );
+
+  assert.equal(mock.calls.length, 1);
+  const call = mock.calls[0];
+  assert.equal(call.operation, 'videos.avatar');
+  assert.equal(call.body.prompt, '');
+  const parameters = call.body.parameters as Record<string, unknown>;
+  assert.equal(parameters.audioUrl, 'https://cdn.example/driving.mp3');
+});
+
+test('music lyrics select the lyrics_to_music surface and carry the lyrics field', async () => {
+  const mock = createGenerationApiMock();
+  await submit(
+    mock,
+    'music',
+    'a warm lo-fi track',
+    {
+      model: 'suno-v6',
+      ratio: '1:1',
+      duration: 30,
+      lyrics: '[Verse]\nlate night coding',
+    },
+  );
+
+  assert.equal(mock.calls.length, 1);
+  const call = mock.calls[0];
+  assert.equal(call.operation, 'music.lyricsToMusic');
+  const parameters = call.body.parameters as Record<string, unknown>;
+  assert.equal(parameters.vendor, 'suno');
+  assert.equal(parameters.lyrics, '[Verse]\nlate night coding');
 });
 
 test('motion-mimicry generation reaches videos.motionMimicry with the character image and motion video', async () => {
@@ -568,7 +634,7 @@ test('the credit estimate prices the same modality and model as the submitted co
   );
   assert.deepEqual(
     estimateRequests.map((request) => request.operationType),
-    ['avatar', 'motion_mimicry', 'sound_effects'],
+    ['avatar_video', 'motion_mimicry', 'sound_effects'],
   );
 });
 

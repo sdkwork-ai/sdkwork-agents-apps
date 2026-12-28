@@ -441,3 +441,83 @@ test('saveToAssets surfaces a catalog answer without assetId instead of marking 
     /assetId/u,
   );
 });
+
+test('saveToAssets resolves each result generationId on a multi-tool agent turn', async () => {
+  const saved: string[] = [];
+  const message: CreativeMessage = {
+    id: 'm-agent',
+    role: 'assistant',
+    mode: 'agent',
+    results: [
+      { resultId: 'r-1', kind: 'image', generationId: 'g-a' },
+      { resultId: 'r-2', kind: 'video', generationId: 'g-b' },
+    ],
+  };
+  const finalMessage = await CreativeService.saveToAssets(
+    message,
+    undefined,
+    {
+      async saveToAssets(input) {
+        saved.push(`${input.generationId}/${input.resultId}`);
+        return { assetId: `asset-${input.resultId}` };
+      },
+    },
+  );
+  assert.deepEqual(saved, ['g-a/r-1', 'g-b/r-2']);
+  assert.equal(isSavedToAssets(finalMessage), true);
+  assert.equal(hasUnsavedResults(finalMessage), false);
+});
+
+test('an agent turn survives a reload with its prompt and rehydrated media', async () => {
+  const previousLocalStorage = (globalThis as { localStorage?: unknown }).localStorage;
+  const backingStore = new Map<string, string>();
+  (globalThis as { localStorage?: unknown }).localStorage = {
+    getItem: (key: string) => backingStore.get(key) ?? null,
+    setItem: (key: string, value: string) => { backingStore.set(key, value); },
+    removeItem: (key: string) => { backingStore.delete(key); },
+  };
+  try {
+    CreativeService.rememberAgentTurn('conv-agent', 'make a voiceover', {
+      id: 'agent-msg-1',
+      role: 'assistant',
+      text: 'Done',
+      stage: 'completed',
+      mode: 'agent',
+      createdAt: '2026-12-20T10:00:00Z',
+      generationId: 'g-agent-src',
+      media: [{ kind: 'audio', url: 'data:audio/mpeg;base64,AAAA' }],
+      results: [{ resultId: 'res-agent-1', kind: 'audio', generationId: 'g-agent-src' }],
+    });
+    const session = await CreativeService.buildConversationSession(
+      fakeMediaService({
+        'g-agent-src': [
+          mediaResult('res-agent-1', 'audio', 'https://cdn.example/rehydrated.mp3'),
+        ],
+      }),
+      'conv-agent',
+      [],
+    );
+    assert.ok(session);
+    assert.equal(session.title, 'make a voiceover');
+    assert.deepEqual(
+      session.messages.map((message) => [message.role, message.text]),
+      [['user', 'make a voiceover'], ['assistant', 'Done']],
+    );
+    const assistant = session.messages[1];
+    assert.equal(assistant.audioUrl, 'https://cdn.example/rehydrated.mp3');
+    assert.equal(assistant.generationId, 'g-agent-src');
+    assert.deepEqual(assistant.results, [
+      { resultId: 'res-agent-1', kind: 'audio', generationId: 'g-agent-src' },
+    ]);
+
+    CreativeService.forgetAgentTurn('conv-agent', 'agent-msg-1');
+    const afterDelete = await CreativeService.buildConversationSession(
+      fakeMediaService({}),
+      'conv-agent',
+      [],
+    );
+    assert.equal(afterDelete, null, 'a deleted agent turn does not resurrect');
+  } finally {
+    (globalThis as { localStorage?: unknown }).localStorage = previousLocalStorage;
+  }
+});

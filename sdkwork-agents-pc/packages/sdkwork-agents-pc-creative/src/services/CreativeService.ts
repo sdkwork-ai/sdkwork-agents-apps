@@ -21,6 +21,7 @@ import { uuid } from '@sdkwork/utils';
 
 import {
   readCreativeResultExpiresAt,
+  type CreativeMediaItem,
   type CreativeMessage,
   type CreativeSession,
 } from '../types';
@@ -204,7 +205,15 @@ function agentMediaFields(
   artifacts: readonly AgentGenerationArtifact[],
 ): Pick<
   CreativeMessage,
-  'media' | 'imageUrl' | 'imageUrls' | 'videoUrl' | 'videoUrls' | 'audioUrl' | 'audioUrls' | 'results'
+  | 'media'
+  | 'imageUrl'
+  | 'imageUrls'
+  | 'videoUrl'
+  | 'videoUrls'
+  | 'audioUrl'
+  | 'audioUrls'
+  | 'generationId'
+  | 'results'
 > {
   const media = artifacts
     .filter((artifact) => artifact.url.trim().length > 0)
@@ -215,6 +224,11 @@ function agentMediaFields(
   const imageUrls = urlsOf('image');
   const videoUrls = urlsOf('video');
   const audioUrls = urlsOf('audio');
+  const generationIds = [...new Set(
+    artifacts
+      .map((artifact) => artifact.generationId?.trim())
+      .filter((value): value is string => Boolean(value)),
+  )];
   return {
     media,
     imageUrl: imageUrls[0],
@@ -223,11 +237,15 @@ function agentMediaFields(
     videoUrls,
     audioUrl: audioUrls[0],
     audioUrls,
+    // One generation backs the ordinary one-tool turn; a multi-tool agent
+    // turn keeps the id on each result and uses the first as the display id.
+    ...(generationIds.length > 0 ? { generationId: generationIds[0] } : {}),
     results: artifacts
       .filter((artifact) => Boolean(artifact.resultId?.trim()))
       .map((artifact) => ({
         resultId: artifact.resultId!.trim(),
         kind: artifact.kind,
+        ...(artifact.generationId?.trim() ? { generationId: artifact.generationId.trim() } : {}),
         ...(artifact.assetId?.trim() ? { assetId: artifact.assetId.trim() } : {}),
       })),
   };
@@ -264,6 +282,117 @@ const HIDDEN_RECORD_IDS_KEY = 'creative_hidden_record_ids';
 const RECORD_PROMPTS_KEY = 'creative_record_prompts';
 /** Kept prompts are only a display/replay cache; cap the account-scoped map. */
 const RECORD_PROMPTS_LIMIT = 200;
+/**
+ * Agent-mode turns are produced by the host agent runtime (tool calls), not
+ * by one generations command, so no generations record backs the conversation
+ * turn. Persist the terminal turn account-scoped so a reload keeps it in the
+ * creative history; media URLs are rehydrated from the result ids when the
+ * stored URL is too large for browser storage (for example a data URI).
+ */
+const AGENT_TURNS_KEY = 'creative_agent_turns';
+const AGENT_TURNS_PER_CONVERSATION_LIMIT = 100;
+const AGENT_TURN_CONVERSATIONS_LIMIT = 50;
+const AGENT_TURN_URL_MAX_CHARS = 2048;
+
+interface StoredAgentTurn {
+  prompt: string;
+  createdAt: string;
+  message: CreativeMessage;
+}
+
+function readStoredAgentTurns(): Record<string, StoredAgentTurn[]> {
+  try {
+    const raw = readAccountScopedItem(AGENT_TURNS_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const result: Record<string, StoredAgentTurn[]> = {};
+    for (const [conversationId, value] of Object.entries(parsed as Record<string, unknown>)) {
+      if (!Array.isArray(value)) continue;
+      const turns: StoredAgentTurn[] = [];
+      for (const entry of value) {
+        if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+        const candidate = entry as Partial<StoredAgentTurn>;
+        if (typeof candidate.prompt !== 'string') continue;
+        if (!candidate.message || typeof candidate.message !== 'object') continue;
+        turns.push({
+          prompt: candidate.prompt,
+          createdAt: typeof candidate.createdAt === 'string'
+            ? candidate.createdAt
+            : (typeof candidate.message.createdAt === 'string' ? candidate.message.createdAt : ''),
+          message: candidate.message as CreativeMessage,
+        });
+      }
+      if (turns.length > 0) result[conversationId] = turns;
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+function writeStoredAgentTurns(turns: Record<string, StoredAgentTurn[]>): void {
+  try {
+    writeAccountScopedItem(AGENT_TURNS_KEY, JSON.stringify(turns));
+  } catch {
+    // Storage can be unavailable or full; the live session still works.
+  }
+}
+
+function storableMediaUrl(url: string | undefined): string | undefined {
+  const trimmed = url?.trim();
+  if (!trimmed || trimmed.startsWith('data:')) return undefined;
+  return trimmed.length <= AGENT_TURN_URL_MAX_CHARS ? trimmed : undefined;
+}
+
+function sanitizeAgentMessageForStorage(message: CreativeMessage): CreativeMessage {
+  const media = (message.media ?? [])
+    .map((item) => ({ kind: item.kind, url: storableMediaUrl(item.url) ?? '' }))
+    .filter((item) => item.url.length > 0);
+  const urlsOf = (kind: CreativeMediaItem['kind']): string[] => media
+    .filter((item) => item.kind === kind)
+    .map((item) => item.url);
+  const imageUrls = urlsOf('image');
+  const videoUrls = urlsOf('video');
+  const audioUrls = urlsOf('audio');
+  const sanitized: CreativeMessage = {
+    ...message,
+    media: media.length > 0 ? media : undefined,
+    imageUrl: imageUrls[0],
+    imageUrls: imageUrls.length > 0 ? imageUrls : undefined,
+    videoUrl: videoUrls[0],
+    videoUrls: videoUrls.length > 0 ? videoUrls : undefined,
+    audioUrl: audioUrls[0],
+    audioUrls: audioUrls.length > 0 ? audioUrls : undefined,
+    // Result metadata stays: `generationId`/`resultId` rehydrate media whose
+    // provider URL was stripped here.
+    results: message.results?.filter((result) => result.resultId?.trim()),
+  };
+  return sanitized;
+}
+
+function applyMediaToMessage(
+  message: CreativeMessage,
+  media: readonly CreativeMediaItem[],
+): CreativeMessage {
+  const urlsOf = (kind: CreativeMediaItem['kind']): string[] => media
+    .filter((item) => item.kind === kind)
+    .map((item) => item.url);
+  const imageUrls = urlsOf('image');
+  const videoUrls = urlsOf('video');
+  const audioUrls = urlsOf('audio');
+  return {
+    ...message,
+    media: [...media],
+    imageUrl: imageUrls[0],
+    imageUrls,
+    videoUrl: videoUrls[0],
+    videoUrls,
+    audioUrl: audioUrls[0],
+    audioUrls,
+    mediaPending: false,
+  };
+}
 /** Sidebar history read ceiling: 5 keyset pages of 100 records. */
 const GET_SESSIONS_MAX_PAGES = 5;
 
@@ -379,12 +508,19 @@ export class CreativeService {
     const turns = [...records]
       .filter((record) => !hiddenRecords.has(record.id))
       .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
+    // Agent-mode turns have no generations record of their own; merge the
+    // account-scoped local turns with the server records in chronological order.
+    const storedAgentTurns = (readStoredAgentTurns()[conversationId] ?? []).filter((turn) => (
+      !hiddenRecords.has(turn.message.id)
+      && !(turn.message.generationId && hiddenRecords.has(turn.message.generationId))
+    ));
     // Result URLs resolve per record in parallel; sequential awaits made a
     // long conversation's load linear in its turn count. The sidebar list
     // defers media to the per-session load so a full history read costs list
     // queries only; only the session the user actually opens pays the
     // per-turn result fetches.
     const mediaByRecord = new Map<string, GenerationMediaResult[]>();
+    const resultUrls = new Map<string, string>();
     if (options.resolveMedia !== false) {
       await Promise.all(turns
         .filter((record) => record.status === 'succeeded')
@@ -394,28 +530,87 @@ export class CreativeService {
             .catch(() => [] as GenerationMediaResult[]);
           mediaByRecord.set(record.id, media);
         }));
+      const storedGenerationIds = new Set<string>();
+      for (const turn of storedAgentTurns) {
+        for (const result of turn.message.results ?? []) {
+          if (result.generationId?.trim() && result.resultId?.trim()) {
+            storedGenerationIds.add(result.generationId.trim());
+          }
+        }
+      }
+      await Promise.all([...storedGenerationIds].map(async (generationId) => {
+        const media = await generationsService
+          .listMediaResults(generationId)
+          .catch(() => [] as GenerationMediaResult[]);
+        for (const item of media) {
+          const resultId = item.generationResult.id?.trim();
+          if (resultId && item.url) {
+            resultUrls.set(resultId, item.url);
+          }
+        }
+      }));
     }
-    const messages: CreativeMessage[] = [];
+    const pairs: Array<{ createdAt: string; order: number; messages: CreativeMessage[] }> = [];
+    let order = 0;
     for (const record of turns) {
       const media = mediaByRecord.get(record.id) ?? [];
       const storedPrompt = CreativeSessionStore.promptFor(record.id);
       const promptPreview = record.promptPreview?.trim();
       const prompt = storedPrompt || promptPreview || record.operationType;
-      messages.push({
+      const userMessage: CreativeMessage = {
         id: `${record.id}-prompt`,
         role: 'user',
         text: prompt,
         createdAt: record.createdAt,
         promptMissing: !storedPrompt && !promptPreview,
-      });
+      };
       const assistantMessage = toAssistantMessage(record, media, record.id, prompt);
-      messages.push(
-        options.resolveMedia === false && assistantMessage.stage === 'completed'
-          ? { ...assistantMessage, mediaPending: true }
-          : assistantMessage,
-      );
+      pairs.push({
+        createdAt: record.createdAt,
+        order: order++,
+        messages: [
+          userMessage,
+          options.resolveMedia === false && assistantMessage.stage === 'completed'
+            ? { ...assistantMessage, mediaPending: true }
+            : assistantMessage,
+        ],
+      });
     }
-    const firstPrompt = turns[0]?.promptPreview || '';
+    for (const turn of storedAgentTurns) {
+      let message = turn.message;
+      const media: CreativeMediaItem[] = [...(message.media ?? [])];
+      for (const result of message.results ?? []) {
+        const url = resultUrls.get(result.resultId);
+        if (url && !media.some((item) => item.kind === result.kind && item.url === url)) {
+          media.push({ kind: result.kind, url });
+        }
+      }
+      if (media.length > 0) {
+        message = applyMediaToMessage(message, media);
+      } else if (options.resolveMedia === false && (message.results?.length ?? 0) > 0) {
+        message = { ...message, mediaPending: true };
+      }
+      const createdAt = turn.createdAt || message.createdAt || '';
+      pairs.push({
+        createdAt,
+        order: order++,
+        messages: [
+          {
+            id: `${message.id}-prompt`,
+            role: 'user',
+            text: turn.prompt,
+            createdAt,
+          },
+          message,
+        ],
+      });
+    }
+    if (pairs.length === 0) return null;
+    pairs.sort((left, right) => (
+      left.createdAt.localeCompare(right.createdAt) || left.order - right.order
+    ));
+    const messages = pairs.flatMap((pair) => pair.messages);
+    const firstPrompt = pairs[0]?.messages[0]?.text?.trim() || '';
     const storedTitle = CreativeSessionStore.title(conversationId);
     return {
       id: conversationId,
@@ -482,6 +677,13 @@ export class CreativeService {
         const bucket = groups.get(conversationId);
         if (bucket) bucket.push(record);
         else groups.set(conversationId, [record]);
+      }
+      // Agent-only conversations have no generation records; restore them from
+      // the local agent-turn store so a reload keeps them in the sidebar.
+      for (const conversationId of Object.keys(readStoredAgentTurns())) {
+        if (!groups.has(conversationId)) {
+          groups.set(conversationId, []);
+        }
       }
       // Groups inherit the page's newest-first order; the first group is the
       // conversation the view opens, and the only one that pays the media
@@ -579,6 +781,14 @@ export class CreativeService {
         : {}),
       ...options.commandParameters,
     });
+    // User-supplied lyrics select the lyrics_to_music surface: the vendor
+    // adapters only read the lyrics field on that operation (Suno composes the
+    // lyrics into its prompt; MiniMax forwards them as the lyrics input).
+    const hasLyrics = typeof commandParameters?.lyrics === 'string'
+      && commandParameters.lyrics.trim().length > 0;
+    const operationType = modality === 'music' && hasLyrics
+      ? 'lyrics_to_music'
+      : dispatch.operationType;
     const pendingMessage: CreativeMessage = {
       id: uuid(),
       role: 'assistant',
@@ -588,18 +798,26 @@ export class CreativeService {
       stageLabel: translateCreativeText('agents.creative.service.queued'),
       previewUrl: options.previewImageUrl,
       mode: resolveCreativeCreationType(mode).id,
-      operationType: dispatch.operationType,
-      modelInfo: resolvedModelLabel ?? `SDKWork ${creativeModeLabel(mode, dispatch.operationType)}`,
+      operationType,
+      modelInfo: resolvedModelLabel ?? `SDKWork ${creativeModeLabel(mode, operationType)}`,
       imageUrls: [],
       videoUrls: [],
       audioUrls: [],
     };
     onUpdate(pendingMessage);
 
+    // The avatar operation accepts exactly one driver: a prompt or an audio
+    // clip, never both. When the composer attached driving audio, send the
+    // empty prompt so the server dispatches the audio-driven avatar rather
+    // than rejecting the command; the original text is still kept for the
+    // conversation record below.
+    const audioDrivenAvatar = operationType === 'avatar'
+      && typeof commandParameters?.audioUrl === 'string'
+      && commandParameters.audioUrl.trim().length > 0;
     const command = await generationsService.create({
       modality,
-      operationType: dispatch.operationType,
-      prompt,
+      operationType,
+      prompt: audioDrivenAvatar ? '' : prompt,
       ...(options.conversationId?.trim()
         ? { conversationId: options.conversationId.trim() }
         : {}),
@@ -659,6 +877,7 @@ export class CreativeService {
       id: uuid(),
       role: 'assistant',
       text: prompt,
+      createdAt: new Date().toISOString(),
       stage: 'thinking',
       progress: 0,
       stageLabel: translateCreativeText('agents.creative.service.queued'),
@@ -712,8 +931,80 @@ export class CreativeService {
       mode: 'agent',
       ...(options.replaySettings ? { settings: options.replaySettings } : {}),
     };
+    const conversationId = options.conversationId?.trim();
+    if (conversationId) {
+      CreativeService.rememberAgentTurn(conversationId, prompt, finalMessage);
+    }
     onUpdate(finalMessage);
     return finalMessage;
+  }
+
+  /**
+   * Persists one terminal agent turn in the account-scoped local history.
+   *
+   * Agent-mode turns are not one generations command, so they have no server
+   * record of their own; this keeps the turn visible after a reload and lets
+   * the result ids rehydrate media that browser storage could not hold.
+   */
+  static rememberAgentTurn(
+    conversationId: string,
+    prompt: string,
+    message: CreativeMessage,
+  ): void {
+    const key = conversationId.trim();
+    if (!key) return;
+    const stored = readStoredAgentTurns();
+    const entry: StoredAgentTurn = {
+      prompt,
+      createdAt: message.createdAt || new Date().toISOString(),
+      message: sanitizeAgentMessageForStorage(message),
+    };
+    const turns = [
+      ...(stored[key] ?? []).filter((turn) => turn.message.id !== message.id),
+      entry,
+    ].slice(-AGENT_TURNS_PER_CONVERSATION_LIMIT);
+    delete stored[key];
+    stored[key] = turns;
+    const keys = Object.keys(stored);
+    while (keys.length > AGENT_TURN_CONVERSATIONS_LIMIT) {
+      const oldest = keys.shift();
+      if (oldest) delete stored[oldest];
+    }
+    writeStoredAgentTurns(stored);
+  }
+
+  /** Removes a locally persisted agent turn (presentational delete). */
+  static forgetAgentTurn(conversationId: string, messageId: string): void {
+    const stored = readStoredAgentTurns();
+    const turns = (stored[conversationId] ?? []).filter(
+      (turn) => turn.message.id !== messageId,
+    );
+    if (turns.length === 0) {
+      if (!(conversationId in stored)) return;
+      delete stored[conversationId];
+    } else {
+      stored[conversationId] = turns;
+    }
+    writeStoredAgentTurns(stored);
+  }
+
+  /** Keeps the locally persisted agent turn in sync with asset saves. */
+  static updateStoredAgentTurnMessage(message: CreativeMessage): void {
+    const stored = readStoredAgentTurns();
+    let changed = false;
+    for (const conversationId of Object.keys(stored)) {
+      let conversationChanged = false;
+      const turns = stored[conversationId].map((turn) => {
+        if (turn.message.id !== message.id) return turn;
+        conversationChanged = true;
+        return { ...turn, message: sanitizeAgentMessageForStorage(message) };
+      });
+      if (conversationChanged) {
+        changed = true;
+        stored[conversationId] = turns;
+      }
+    }
+    if (changed) writeStoredAgentTurns(stored);
   }
 
   /**
@@ -733,14 +1024,21 @@ export class CreativeService {
     onUpdate?: (message: CreativeMessage) => void,
     generationsService?: AgentsGenerationsSaveServiceLike,
   ): Promise<CreativeMessage> {
-    if (!message.generationId?.trim()) {
+    const fallbackGenerationId = message.generationId?.trim();
+    const hasResultGenerationId = (message.results ?? []).some(
+      (result) => !result.assetId && Boolean(result.generationId?.trim()),
+    );
+    if (!fallbackGenerationId && !hasResultGenerationId) {
       throw new Error(translateCreativeText('agents.creative.service.missingGenerationId'));
     }
     const service = generationsService ?? await loadGenerationsService();
-    const generationId = message.generationId.trim();
     let next = message;
     for (const result of message.results ?? []) {
       if (result.assetId) continue;
+      const generationId = result.generationId?.trim() || fallbackGenerationId;
+      if (!generationId) {
+        throw new Error(translateCreativeText('agents.creative.service.missingGenerationId'));
+      }
       // One save in flight keeps the catalog write rate bounded.
       const saved = await service.saveToAssets({
         generationId,
@@ -757,6 +1055,7 @@ export class CreativeService {
           item.resultId === result.resultId ? { ...item, assetId } : item
         )),
       };
+      CreativeService.updateStoredAgentTurnMessage(next);
       onUpdate?.(next);
     }
     return next;

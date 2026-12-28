@@ -15,6 +15,15 @@ interface MusicSettingsDropdownProps {
   durationRange?: CreativeModelDuration | null;
   /** Whether the model offers a vendor-chosen length ("智能时长"). */
   smartDuration?: boolean;
+  /** Whether the selected model accepts user-supplied lyrics. */
+  supportsLyrics?: boolean;
+  /** Current lyrics text; empty lets the vendor write them. */
+  lyrics?: string;
+  setLyrics?: (val: string) => void;
+  /** Whether the selected model accepts an instrumental-only request. */
+  supportsInstrumental?: boolean;
+  instrumental?: boolean;
+  setInstrumental?: (val: boolean) => void;
 }
 
 /**
@@ -40,7 +49,13 @@ export const MusicSettingsDropdown: React.FC<MusicSettingsDropdownProps> = ({
   musicSettingsPlacement,
   dropdownRef,
   durationRange,
-  smartDuration = false
+  smartDuration = false,
+  supportsLyrics = false,
+  lyrics = '',
+  setLyrics,
+  supportsInstrumental = false,
+  instrumental = false,
+  setInstrumental
 }) => {
   const range = durationRange ?? null;
   const ticks = range ? durationTicks(range) : [];
@@ -113,6 +128,35 @@ export const MusicSettingsDropdown: React.FC<MusicSettingsDropdownProps> = ({
               className="w-full bg-transparent outline-none p-0 text-zinc-900 dark:text-white"
             />
             <span className="text-zinc-500 dark:text-[#B4B7BE]">s</span>
+          </div>
+        </div>
+      )}
+
+      {supportsLyrics && (
+        <div className="flex flex-col gap-2 border-t border-black/5 dark:border-[#26262A] pt-3">
+          <span className="text-[13px] text-zinc-700 dark:text-zinc-300 font-medium">
+            {translateAgentsPcCreativeText('agents.creative.music.lyrics')}
+          </span>
+          <textarea
+            value={lyrics}
+            onChange={(event) => setLyrics?.(event.target.value)}
+            rows={4}
+            placeholder={translateAgentsPcCreativeText('agents.creative.music.lyricsPlaceholder')}
+            className="w-full resize-y rounded-lg border border-black/10 bg-black/5 px-3 py-2 text-[13px] text-zinc-800 outline-none placeholder:text-zinc-400 focus:border-[#165DFF] dark:border-[#26262A] dark:bg-[#151517] dark:text-zinc-200"
+          />
+        </div>
+      )}
+
+      {supportsInstrumental && (
+        <div
+          className="flex items-center justify-between gap-3 border-t border-black/5 dark:border-[#26262A] pt-3 cursor-pointer"
+          onClick={() => setInstrumental?.(!instrumental)}
+        >
+          <span className="text-[13px] text-zinc-700 dark:text-zinc-300 font-medium">
+            {translateAgentsPcCreativeText('agents.creative.music.instrumental')}
+          </span>
+          <div className={cn("w-10 h-5 rounded-full flex items-center px-[2px] transition-colors shrink-0", instrumental ? "bg-[#165DFF] justify-end" : "bg-zinc-600 justify-start")}>
+            <div className="w-4 h-4 bg-white rounded-full dark:bg-[#1B1B1E]"></div>
           </div>
         </div>
       )}

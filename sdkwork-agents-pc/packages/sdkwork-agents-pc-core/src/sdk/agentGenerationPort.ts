@@ -19,6 +19,8 @@ export type AgentGenerationMediaKind = 'image' | 'video' | 'audio';
 export interface AgentGenerationArtifact {
   kind: AgentGenerationMediaKind;
   url: string;
+  /** Generations record id behind the artifact, when the host knows it. */
+  generationId?: string;
   /** Generations result id behind the artifact, when the host knows it. */
   resultId?: string;
   /** Asset-catalog identity once the result is saved, when the host knows it. */

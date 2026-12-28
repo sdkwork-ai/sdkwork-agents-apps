@@ -932,7 +932,9 @@ export const STATIC_MUSIC_MODELS: CreativeModelDefinition[] = [
             values: [],
             defaultSeconds: 120
           },
-          smartDuration: true
+          smartDuration: true,
+          supportsLyrics: true,
+          supportsInstrumental: false
         }
       },
     },
@@ -956,7 +958,9 @@ export const STATIC_MUSIC_MODELS: CreativeModelDefinition[] = [
             values: [],
             defaultSeconds: 120
           },
-          smartDuration: true
+          smartDuration: true,
+          supportsLyrics: true,
+          supportsInstrumental: false
         }
       },
     },
@@ -980,7 +984,9 @@ export const STATIC_MUSIC_MODELS: CreativeModelDefinition[] = [
             values: [],
             defaultSeconds: 120
           },
-          smartDuration: true
+          smartDuration: true,
+          supportsLyrics: true,
+          supportsInstrumental: false
         }
       },
     },
@@ -1284,11 +1290,35 @@ export const VENDOR_MUSIC_PARAMETERS: Readonly<Record<string, CreativeModelMusic
       values: [],
       defaultSeconds: 120
     },
-    smartDuration: true
+    smartDuration: true,
+    // Suno composes `lyrics_to_music` prompts from the lyrics field and
+    // rejects the instrumental / lyrics-optimizer flags.
+    supportsLyrics: true,
+    supportsInstrumental: false
   },
   minimax: {
     duration: null,
-    smartDuration: false
+    smartDuration: false,
+    supportsLyrics: true,
+    supportsInstrumental: true
+  },
+  elevenlabs: {
+    duration: null,
+    smartDuration: false,
+    supportsLyrics: true,
+    supportsInstrumental: true
+  },
+  mureka: {
+    duration: null,
+    smartDuration: false,
+    supportsLyrics: true,
+    supportsInstrumental: false
+  },
+  stability_ai: {
+    duration: null,
+    smartDuration: false,
+    supportsLyrics: false,
+    supportsInstrumental: false
   }
 };
 
