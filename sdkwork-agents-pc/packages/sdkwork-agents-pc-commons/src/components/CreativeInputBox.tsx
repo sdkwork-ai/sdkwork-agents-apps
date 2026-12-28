@@ -330,7 +330,7 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
         // Music controls the selected model's vendor surface can forward.
         lyrics: isMusic && musicSupportsLyrics ? (musicLyrics.trim() || undefined) : undefined,
         instrumental: isMusic && musicSupportsInstrumental ? musicInstrumental : undefined,
-        audio: isVideo ? videoAudio : undefined,
+        audio: isVideo && videoOutputAudio !== false ? videoAudio : undefined,
         refImages: isAction
           ? [characterImageResource?.uri].filter(Boolean)
           : uploadedImageResources.map((media) => media.uri),
@@ -455,7 +455,7 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
           ? (musicDurationRange && !musicSmartDuration ? musicDuration : undefined)
           : (isSfx ? sfxDuration : undefined)),
       videoMode: isVideo ? videoSettingsMode : undefined,
-      audio: isVideo ? videoAudio : undefined,
+      audio: isVideo && videoOutputAudio !== false ? videoAudio : undefined,
       loop: isSfx && sfxSupportsLoop ? sfxLoop : undefined,
       imageWidth: isImage ? imageWidth : undefined,
       imageHeight: isImage ? imageHeight : undefined,
