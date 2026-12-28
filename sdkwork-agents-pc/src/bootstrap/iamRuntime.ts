@@ -151,6 +151,7 @@ function toIamAppContext(session: SdkworkChatSession): IamAppContext | undefined
     deploymentMode: context.deploymentMode,
     environment: context.environment,
     ...(context.organizationId ? { organizationId: context.organizationId } : {}),
+    ...(context.loginScope ? { loginScope: context.loginScope } : {}),
     permissionScope: [...(context.permissionScope ?? [])],
     sessionId: context.sessionId ?? session.sessionId ?? '',
     tenantId: context.tenantId,

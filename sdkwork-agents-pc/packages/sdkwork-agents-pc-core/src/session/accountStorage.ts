@@ -6,8 +6,9 @@
  * leaks the previous account's canvas graph, drafts, prompt history and BYO
  * model credentials into the next account. Every persisted user-content key
  * carries `<baseKey>::<tenantId>:<userId>`, resolved from the app session, and
- * the session store clears the previous scope whenever the identity changes or
- * the session ends.
+ * the session store clears the previous scope whenever the identity or the
+ * server-projected login scope (TENANT vs ORGANIZATION, or a different
+ * organization) changes, or the session ends.
  *
  * Device preferences (theme, language, layout, selected model, wire protocol)
  * are intentionally NOT scoped: they describe this browser, not the account.
@@ -16,6 +17,18 @@
 export interface AgentsAccountScope {
   tenantId: string;
   userId: string;
+  /**
+   * Server-projected login scope (`TENANT` / `ORGANIZATION`). Present when the
+   * session carries it; included in the identity comparison so switching
+   * login scope for the same tenant/user clears the previous scope's data.
+   */
+  loginScope?: string;
+  /**
+   * Server-projected organization id (`0` for a tenant-level login). Switching
+   * organizations for the same tenant/user must not expose the previous
+   * organization's local creative state.
+   */
+  organizationId?: string;
 }
 
 /** Session key written by `session.ts`; read here so storage can scope itself. */
@@ -51,6 +64,7 @@ export const ACCOUNT_SCOPED_KEY_PREFIXES = [
 /** `undefined` means "derive from the persisted session"; `null` means anonymous. */
 let scopeOverride: AgentsAccountScope | null | undefined;
 let activeScopeId: string | null = null;
+let activeScopeIdentity: string | null = null;
 
 function getStorage(): Storage | undefined {
   try {
@@ -66,7 +80,14 @@ function parsePersistedScope(raw: string | null): AgentsAccountScope | null {
   }
   try {
     const parsed = JSON.parse(raw) as {
-      context?: { tenantId?: unknown; userId?: unknown };
+      context?: {
+        tenantId?: unknown;
+        userId?: unknown;
+        loginScope?: unknown;
+        login_scope?: unknown;
+        organizationId?: unknown;
+        organization_id?: unknown;
+      };
     };
     const tenantId = typeof parsed.context?.tenantId === 'string'
       ? parsed.context.tenantId.trim()
@@ -74,7 +95,23 @@ function parsePersistedScope(raw: string | null): AgentsAccountScope | null {
     const userId = typeof parsed.context?.userId === 'string'
       ? parsed.context.userId.trim()
       : '';
-    return tenantId && userId ? { tenantId, userId } : null;
+    if (!tenantId || !userId) {
+      return null;
+    }
+    const rawLoginScope = parsed.context?.loginScope ?? parsed.context?.login_scope;
+    const loginScope = typeof rawLoginScope === 'string' && rawLoginScope.trim()
+      ? rawLoginScope.trim().toUpperCase()
+      : undefined;
+    const rawOrganizationId = parsed.context?.organizationId ?? parsed.context?.organization_id;
+    const organizationId = typeof rawOrganizationId === 'string' && rawOrganizationId.trim()
+      ? rawOrganizationId.trim()
+      : undefined;
+    return {
+      tenantId,
+      userId,
+      ...(loginScope ? { loginScope } : {}),
+      ...(organizationId ? { organizationId } : {}),
+    };
   } catch {
     return null;
   }
@@ -94,6 +131,22 @@ export function readAgentsAccountScope(): AgentsAccountScope | null {
 /** Scope id embedded in storage keys: `<tenantId>:<userId>` or `anonymous`. */
 export function agentsAccountScopeId(scope: AgentsAccountScope | null = readAgentsAccountScope()): string {
   return scope ? `${scope.tenantId}:${scope.userId}` : ANONYMOUS_ACCOUNT_SCOPE;
+}
+
+/**
+ * Full identity of one login scope, used only for equality comparison when
+ * syncing. Storage keys keep the `<tenantId>:<userId>` suffix so the existing
+ * account-scoped storage layout stays stable; a login-scope or organization
+ * change for the same account clears that account's values instead of mixing
+ * two scopes in one bucket.
+ */
+function agentsAccountScopeIdentity(scope: AgentsAccountScope | null): string {
+  if (!scope) {
+    return ANONYMOUS_ACCOUNT_SCOPE;
+  }
+  const loginScope = scope.loginScope?.trim().toUpperCase() || 'UNSPECIFIED';
+  const organizationId = scope.organizationId?.trim() || '';
+  return `${scope.tenantId}:${scope.userId}:${loginScope}:${organizationId}`;
 }
 
 export function scopedAccountStorageKey(
@@ -188,15 +241,20 @@ export function clearAccountScopedStorage(scopeIds: readonly string[]): string[]
  */
 export function syncAgentsAccountScope(scope: AgentsAccountScope | null): void {
   const nextScopeId = agentsAccountScopeId(scope);
-  const previousScopeId = activeScopeId ?? agentsAccountScopeId(readAgentsAccountScope());
-  if (previousScopeId !== nextScopeId && previousScopeId !== ANONYMOUS_ACCOUNT_SCOPE) {
-    // A different account is taking over: its predecessor's data must never be
-    // readable from the new scope. The anonymous bucket is kept so a draft typed
-    // before signing in survives the sign-in, and is cleared on sign-out.
+  const nextIdentity = agentsAccountScopeIdentity(scope);
+  const persistedScope = readAgentsAccountScope();
+  const previousScopeId = activeScopeId ?? agentsAccountScopeId(persistedScope);
+  const previousIdentity = activeScopeIdentity ?? agentsAccountScopeIdentity(persistedScope);
+  if (previousIdentity !== nextIdentity && previousIdentity !== ANONYMOUS_ACCOUNT_SCOPE) {
+    // A different account, organization, or login scope is taking over: its
+    // predecessor's data must never be readable from the new scope. The
+    // anonymous bucket is kept so a draft typed before signing in survives the
+    // sign-in, and is cleared on sign-out.
     clearAccountScopedStorage([previousScopeId]);
   }
   scopeOverride = scope;
   activeScopeId = nextScopeId;
+  activeScopeIdentity = nextIdentity;
 }
 
 /** Clear this session's account data (and the anonymous bucket) on sign-out. */
@@ -204,6 +262,7 @@ export function clearActiveAccountScopedStorage(): string[] {
   const scopeId = activeScopeId ?? agentsAccountScopeId(readAgentsAccountScope());
   const removed = clearAccountScopedStorage([scopeId, ANONYMOUS_ACCOUNT_SCOPE]);
   activeScopeId = null;
+  activeScopeIdentity = null;
   scopeOverride = undefined;
   return removed;
 }
@@ -212,4 +271,5 @@ export function clearActiveAccountScopedStorage(): string[] {
 export function resetAgentsAccountScopeForTests(): void {
   scopeOverride = undefined;
   activeScopeId = null;
+  activeScopeIdentity = null;
 }

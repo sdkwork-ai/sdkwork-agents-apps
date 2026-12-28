@@ -11,6 +11,7 @@ import {
 import {
   clearAppSdkSessionTokens,
   persistAppSdkSessionTokens,
+  readAppSdkSessionTokens,
 } from '../packages/sdkwork-agents-pc-core/src/session/session';
 import {
   clearModelSettingsApiKeys,
@@ -36,17 +37,33 @@ import {
 interface AccountFixture {
   accessToken: string;
   authToken: string;
-  context: { appId: string; tenantId: string; userId: string };
+  context: {
+    appId: string;
+    tenantId: string;
+    userId: string;
+    organizationId?: string;
+    loginScope?: 'TENANT' | 'ORGANIZATION';
+  };
 }
 
 const originalLocalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
 let values = new Map<string, string>();
 
-function account(tenantId: string, userId: string): AccountFixture {
+function account(
+  tenantId: string,
+  userId: string,
+  scope: { organizationId?: string; loginScope?: 'TENANT' | 'ORGANIZATION' } = {},
+): AccountFixture {
   return {
-    accessToken: `access-${tenantId}-${userId}`,
-    authToken: `auth-${tenantId}-${userId}`,
-    context: { appId: 'sdkwork-agents-pc', tenantId, userId },
+    accessToken: `access-${tenantId}-${userId}-${scope.loginScope ?? ''}-${scope.organizationId ?? ''}`,
+    authToken: `auth-${tenantId}-${userId}-${scope.loginScope ?? ''}-${scope.organizationId ?? ''}`,
+    context: {
+      appId: 'sdkwork-agents-pc',
+      tenantId,
+      userId,
+      ...(scope.organizationId ? { organizationId: scope.organizationId } : {}),
+      ...(scope.loginScope ? { loginScope: scope.loginScope } : {}),
+    },
   };
 }
 
@@ -124,6 +141,36 @@ test('switching accounts never exposes the previous account content', () => {
     false,
     'the previous account values are removed, not just hidden',
   );
+});
+
+test('switching login scope or organization for the same account clears stored data', () => {
+  signIn(account('tenant-a', 'user-1', { loginScope: 'TENANT', organizationId: '0' }));
+  assert.equal(readAppSdkSessionTokens()?.context?.loginScope, 'TENANT');
+  assert.equal(readAppSdkSessionTokens()?.context?.organizationId, '0');
+  writeAccountScopedItem('creative_input_draft', 'tenant-global draft');
+  writeAccountScopedItem('creative_agent_turns', '{"conv-1":[]}');
+  writeAccountScopedItem('creative_record_settings', '{"g-1":{}}');
+
+  signIn(account('tenant-a', 'user-1', { loginScope: 'ORGANIZATION', organizationId: 'org-2' }));
+  assert.equal(readAppSdkSessionTokens()?.context?.loginScope, 'ORGANIZATION');
+  assert.equal(readAppSdkSessionTokens()?.context?.organizationId, 'org-2');
+  assert.equal(readAccountScopedItem('creative_input_draft'), null);
+  assert.equal(readAccountScopedItem('creative_agent_turns'), null);
+  assert.equal(readAccountScopedItem('creative_record_settings'), null);
+  assert.equal(
+    [...values.keys()].some((key) => key.endsWith('::tenant-a:user-1')),
+    false,
+    'the previous login scope data is removed, not left under the shared account suffix',
+  );
+
+  writeAccountScopedItem('creative_input_draft', 'org-2 draft');
+  signIn(account('tenant-a', 'user-1', { loginScope: 'ORGANIZATION', organizationId: 'org-3' }));
+  assert.equal(readAccountScopedItem('creative_input_draft'), null, 'changing organization clears the previous organization data');
+
+  writeAccountScopedItem('creative_input_draft', 'org-3 draft');
+  signIn(account('tenant-a', 'user-1', { loginScope: 'TENANT', organizationId: '0' }));
+  assert.equal(readAccountScopedItem('creative_input_draft'), null, 'switching back to TENANT clears the organization data');
+  assert.equal(readAppSdkSessionTokens()?.context?.loginScope, 'TENANT');
 });
 
 test('sign-out clears the account scope, the anonymous bucket and legacy keys', () => {

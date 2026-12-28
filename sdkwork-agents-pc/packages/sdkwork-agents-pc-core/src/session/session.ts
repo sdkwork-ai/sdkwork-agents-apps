@@ -308,6 +308,11 @@ function normalizeContext(value: unknown): SdkworkChatAppContext | undefined {
   const userId = normalizeString(context.userId) ?? normalizeString(record.user_id);
   const sessionId = normalizeString(context.sessionId) ?? normalizeString(record.session_id);
   const organizationId = normalizeString(context.organizationId) ?? normalizeString(record.organization_id);
+  const rawLoginScope = normalizeString(context.loginScope) ?? normalizeString(record.login_scope);
+  const normalizedLoginScope = rawLoginScope?.toUpperCase();
+  const loginScope = normalizedLoginScope === 'TENANT' || normalizedLoginScope === 'ORGANIZATION'
+    ? normalizedLoginScope as IamAppContext['loginScope']
+    : undefined;
   const environment = normalizeString(context.environment) ?? normalizeString(record.env);
   const deploymentMode = normalizeString(context.deploymentMode) ?? normalizeString(record.deployment_mode);
   const authLevel = normalizeString(context.authLevel) ?? normalizeString(record.auth_level);
@@ -318,6 +323,7 @@ function normalizeContext(value: unknown): SdkworkChatAppContext | undefined {
     ...context,
     appId,
     ...(organizationId ? { organizationId } : {}),
+    ...(loginScope ? { loginScope } : {}),
     tenantId,
     userId,
     ...(sessionId ? { sessionId } : {}),
@@ -478,7 +484,27 @@ export function resolveAppSdkUserEmail(session = readAppSdkSessionTokens()): str
 function toAgentsAccountScope(session: SdkworkChatSession | null): AgentsAccountScope | null {
   const tenantId = session ? resolveAppSdkTenantId(session) : undefined;
   const userId = session ? resolveAppSdkUserId(session) : undefined;
-  return tenantId && userId ? { tenantId, userId } : null;
+  if (!tenantId || !userId) {
+    return null;
+  }
+  const organizationId = session ? resolveAppSdkOrganizationId(session) : undefined;
+  const rawLoginScope = session
+    ? pickClaimString(
+      session,
+      ['loginScope', 'login_scope'],
+      session.context?.loginScope,
+    )
+    : undefined;
+  const normalizedLoginScope = rawLoginScope?.toUpperCase();
+  const loginScope = normalizedLoginScope === 'TENANT' || normalizedLoginScope === 'ORGANIZATION'
+    ? normalizedLoginScope
+    : undefined;
+  return {
+    tenantId,
+    userId,
+    ...(organizationId ? { organizationId } : {}),
+    ...(loginScope ? { loginScope } : {}),
+  };
 }
 
 export function resolveAppSdkSessionId(session = readAppSdkSessionTokens()): string | undefined {
