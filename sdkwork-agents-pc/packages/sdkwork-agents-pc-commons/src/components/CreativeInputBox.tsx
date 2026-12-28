@@ -4,8 +4,8 @@ import {
   type CreativeInputSettings,
 } from '../hooks/useCreativeInputBox';
 import {
-  Image as ImageIcon, Crop, Type, AtSign, ArrowUp, ChevronDown, ChevronUp, Plus, Sparkles,
-  Wand2, PlaySquare, Music, AudioLines, Waves, Smile, Accessibility, Check, Settings2, Wrench, Mic, Box,
+  Image as ImageIcon, Crop, AtSign, ArrowUp, ChevronDown, ChevronUp, Plus, Sparkles,
+  Wand2, PlaySquare, Music, AudioLines, Waves, Smile, Accessibility, Check, Mic, Box,
   PenTool, RectangleHorizontal, LayoutTemplate, Scan, Minus, Pause, Search, X
 } from 'lucide-react';
 import { cn } from './MarkdownRenderer';
@@ -163,6 +163,21 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
     setUploadingCount((count) => count + 1);
     return promise.finally(() => {
       setUploadingCount((count) => Math.max(0, count - 1));
+    });
+  };
+  const insertAtMention = () => {
+    const textarea = textareaRef.current;
+    const start = textarea?.selectionStart ?? input.length;
+    const end = textarea?.selectionEnd ?? input.length;
+    const needsSpace = start > 0 && !/\s/u.test(input[start - 1] ?? '');
+    const insertion = `${needsSpace ? ' ' : ''}@`;
+    const next = `${input.slice(0, start)}${insertion}${input.slice(end)}`;
+    setInput(next);
+    requestAnimationFrame(() => {
+      if (!textareaRef.current) return;
+      const position = start + insertion.length;
+      textareaRef.current.focus();
+      textareaRef.current.setSelectionRange(position, position);
     });
   };
   const [uploadResourceId] = React.useState(() => `creative:${uuid()}`);
@@ -807,19 +822,15 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
           <div className="w-px h-3.5 bg-black/10 mx-1 shrink-0 dark:bg-[#26262A]"></div>
 
           {isAgent ? (
-            <>
-              <button className="flex items-center gap-1.5 hover:text-zinc-800 transition-colors text-[14px] px-2 py-1.5 rounded-md hover:bg-black/5 dark:hover:text-[var(--ag-color-text-primary,#151517)] dark:hover:bg-[#26262A] whitespace-nowrap shrink-0">
-                <Settings2 size={16} className="shrink-0" />
-                {translateAgentsPcCreativeText('agents.creative.input.screenSettings')}
-              </button>
-              <button className="flex items-center gap-1.5 hover:text-zinc-800 transition-colors text-[14px] px-2 py-1.5 rounded-md hover:bg-black/5 dark:hover:text-[var(--ag-color-text-primary,#151517)] dark:hover:bg-[#26262A] whitespace-nowrap shrink-0">
-                <Wrench size={16} className="shrink-0" />
-                {translateAgentsPcCreativeText('agents.creative.input.useSkills')}
-              </button>
-              <button className="hover:text-zinc-800 transition-colors px-2 py-1.5 rounded-md hover:bg-black/5 dark:hover:text-[var(--ag-color-text-primary,#151517)] dark:hover:bg-[#26262A] shrink-0" title="Mention">
-                <AtSign size={16} />
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={insertAtMention}
+              className="hover:text-zinc-800 transition-colors px-2 py-1.5 rounded-md hover:bg-black/5 dark:hover:text-[var(--ag-color-text-primary,#151517)] dark:hover:bg-[#26262A] shrink-0"
+              title="Mention"
+              aria-label="Mention"
+            >
+              <AtSign size={16} />
+            </button>
           ) : isVideo ? (
             <div className="relative flex items-center flex-nowrap shrink-0" ref={videoSettingsRef}>
               <div
@@ -850,7 +861,13 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
                   {videoDuration}s
                 </div>
                 </div>
-              <button className="hover:text-[var(--ag-color-text-primary,#0A1B3D)] transition-colors p-1.5 rounded-md hover:bg-white/5 shrink-0 ml-1" title="Mention">
+              <button
+                type="button"
+                onClick={insertAtMention}
+                className="hover:text-[var(--ag-color-text-primary,#0A1B3D)] transition-colors p-1.5 rounded-md hover:bg-white/5 shrink-0 ml-1"
+                title="Mention"
+                aria-label="Mention"
+              >
                 <AtSign size={16} />
               </button>
             </div>
@@ -867,7 +884,13 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
                   {translateAgentsPcCreativeText('agents.creative.input.smartDuration')}
                 </button>
               </div>
-              <button className="hover:text-zinc-800 transition-colors px-2 py-1.5 rounded-md hover:bg-black/5 dark:hover:text-[var(--ag-color-text-primary,#151517)] dark:hover:bg-[#26262A] shrink-0 ml-1" title="Mention">
+              <button
+                type="button"
+                onClick={insertAtMention}
+                className="hover:text-zinc-800 transition-colors px-2 py-1.5 rounded-md hover:bg-black/5 dark:hover:text-[var(--ag-color-text-primary,#151517)] dark:hover:bg-[#26262A] shrink-0 ml-1"
+                title="Mention"
+                aria-label="Mention"
+              >
                 <AtSign size={16} />
               </button>
             </div>
@@ -883,10 +906,6 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
                     {isVoiceSettingsOpen ? <ChevronUp size={14} className="text-[#4080FF]/70 ml-0.5 shrink-0" /> : <ChevronDown size={14} className="text-[#4080FF]/70 ml-0.5 shrink-0" />}
                 </button>
               </div>
-                <button className="flex items-center gap-1.5 hover:text-zinc-800 transition-colors text-[14px] px-3 py-1.5 rounded-md hover:bg-black/5 whitespace-nowrap shrink-0 dark:hover:text-[var(--ag-color-text-primary,#151517)] dark:hover:bg-[#26262A]">
-                <Mic size={16} className="shrink-0" />
-                {translateAgentsPcCreativeText('agents.creative.input.cloneVoice')}
-              </button>
             </div>
           ) : isDigitalHuman ? (
             <div className="flex items-center gap-2">
@@ -970,10 +989,13 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
                   )}
                 </button>
               </div>
-              <button className="flex items-center hover:text-zinc-800 transition-colors text-[14px] px-2 py-1.5 rounded-md hover:bg-black/5 dark:hover:text-[var(--ag-color-text-primary,#151517)] dark:hover:bg-[#26262A] whitespace-nowrap shrink-0" title="Text">
-                <span className="font-serif font-bold text-[15px] leading-none">T</span><span className="text-[10px] leading-none mb-2">+</span>
-              </button>
-              <button className="hover:text-zinc-800 transition-colors px-2 py-1.5 rounded-md hover:bg-black/5 dark:hover:text-[var(--ag-color-text-primary,#151517)] dark:hover:bg-[#26262A] shrink-0" title="Mention">
+              <button
+                type="button"
+                onClick={insertAtMention}
+                className="hover:text-zinc-800 transition-colors px-2 py-1.5 rounded-md hover:bg-black/5 dark:hover:text-[var(--ag-color-text-primary,#151517)] dark:hover:bg-[#26262A] shrink-0"
+                title="Mention"
+                aria-label="Mention"
+              >
                 <AtSign size={16} />
               </button>
             </>
