@@ -348,9 +348,16 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
         // `mediaResources` list carried no role, so a first/last-frame or
         // voice-driven submit silently degraded to a plain image prompt.
         referenceAssets: [
-          ...uploadedImageResources.map((media) => ({
+          ...uploadedImageResources.map((media, index) => ({
             kind: 'image' as const,
-            role: uploadedImageResources.length > 1 && media === uploadedImageResources[uploadedImageResources.length - 1]
+            // Only the explicit first/last-frame composer mode designates the
+            // final upload as the tail frame. Multi-reference video modes keep
+            // every image as `reference_image`; marking one `last_frame` there
+            // made the adapter send it as a start/end tail image instead.
+            role: isVideo
+              && videoGenerationMode === 'start_end_frame'
+              && uploadedImageResources.length > 1
+              && index === uploadedImageResources.length - 1
               ? 'last_frame' as const
               : 'reference_image' as const,
             name: media.fileName,
