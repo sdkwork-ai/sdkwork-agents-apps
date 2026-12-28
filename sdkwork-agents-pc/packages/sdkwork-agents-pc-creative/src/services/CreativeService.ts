@@ -261,6 +261,18 @@ function agentMediaFields(
 
 /** The slice of the generations service the conversation builder consumes. */
 interface AgentsGenerationsServiceLike {
+  /**
+   * Maps the `results` array hydrated inline on a list record into renderable
+   * media without any per-record request.
+   */
+  mediaResultsFromRecord(
+    record: Pick<GenerationRecord, 'results'>,
+  ): Promise<GenerationMediaResult[]>;
+  /**
+   * Single-generation results read. Used only when a locally stored agent
+   * turn's result media was stripped from browser storage and must be
+   * rehydrated.
+   */
   listMediaResults(generationId: string): Promise<GenerationMediaResult[]>;
 }
 
@@ -577,11 +589,10 @@ export class CreativeService {
       !hiddenRecords.has(turn.message.id)
       && !(turn.message.generationId && hiddenRecords.has(turn.message.generationId))
     ));
-    // Result URLs resolve per record in parallel; sequential awaits made a
-    // long conversation's load linear in its turn count. The sidebar list
-    // defers media to the per-session load so a full history read costs list
-    // queries only; only the session the user actually opens pays the
-    // per-turn result fetches.
+    // List responses hydrate every record's `results` inline from one batched
+    // backend lookup, so mapping the page costs zero extra requests per record
+    // (`LIST_QUERY_SPEC`). The sidebar list still defers this pure mapping to
+    // the per-session load to keep its initial projection small.
     const mediaByRecord = new Map<string, GenerationMediaResult[]>();
     const resultUrls = new Map<string, string>();
     if (options.resolveMedia !== false) {
@@ -589,12 +600,20 @@ export class CreativeService {
         .filter((record) => record.status === 'succeeded')
         .map(async (record) => {
           const media = await generationsService
-            .listMediaResults(record.id)
+            .mediaResultsFromRecord(record)
             .catch(() => [] as GenerationMediaResult[]);
           mediaByRecord.set(record.id, media);
         }));
+      // Stored agent turns already carry their non-ephemeral media URLs in
+      // browser storage. Only a turn whose media was stripped (inline data
+      // URLs or oversized URLs) needs the single-generation results fallback.
       const storedGenerationIds = new Set<string>();
       for (const turn of storedAgentTurns) {
+        const resultCount = (turn.message.results ?? []).filter((result) => result.resultId?.trim()).length;
+        const mediaCount = turn.message.media?.length ?? 0;
+        if (mediaCount >= resultCount) {
+          continue;
+        }
         for (const result of turn.message.results ?? []) {
           if (result.generationId?.trim() && result.resultId?.trim()) {
             storedGenerationIds.add(result.generationId.trim());

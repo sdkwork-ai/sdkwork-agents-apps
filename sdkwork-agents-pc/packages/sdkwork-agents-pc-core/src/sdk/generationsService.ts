@@ -182,6 +182,37 @@ function toGenerationResultPage(value: unknown): GenerationResultPage {
   };
 }
 
+/**
+ * Maps already-fetched generation results into renderable media.
+ *
+ * List responses hydrate every record's `results` inline in one batched
+ * backend lookup, so callers resolve media from the record/page response
+ * without issuing one results request per record. Drive-backed results still
+ * resolve their preview URL lazily from the canonical `drive://` URI.
+ */
+export async function resolveGenerationMediaResults(
+  results: readonly GenerationResult[],
+  resolveDrivePreviewUrl: (driveUri: string) => Promise<string>,
+): Promise<GenerationMediaResult[]> {
+  const media = await Promise.all(results.map(async (result) => {
+    const kind = inferResultKind(result);
+    if (!kind) return null;
+    const snapshot = isRecord(result.resourceSnapshot) ? result.resourceSnapshot : {};
+    const directUrl = readString(snapshot, ["url", "publicUrl", "public_url"]);
+    if (directUrl) {
+      return { generationResult: result, kind, url: directUrl };
+    }
+    const driveUri = result.driveUri
+      ?? readString(snapshot, ["driveUri", "drive_uri", "uri"]);
+    if (!driveUri) return null;
+    const url = driveUri.startsWith("drive://")
+      ? await resolveDrivePreviewUrl(driveUri)
+      : driveUri;
+    return { generationResult: result, kind, url };
+  }));
+  return media.filter((item): item is GenerationMediaResult => item !== null);
+}
+
 type GenerationsApi = SdkworkGenerationsAppClient["generations"];
 type CreateGenerationCommandBody = Parameters<GenerationsApi["images"]["textToImage"]>[0];
 type GenerationCommandParams = Parameters<GenerationsApi["images"]["textToImage"]>[1];
@@ -317,25 +348,21 @@ export class AgentsGenerationsService {
     return toGenerationResultPage(page);
   }
 
+  /**
+   * Resolves renderable media from the results hydrated inline on a list item.
+   *
+   * This is a pure mapping of the record's `results` array; it makes no
+   * per-record request. Only a Drive-backed result resolves a preview URL.
+   */
+  async mediaResultsFromRecord(
+    record: Pick<GenerationRecord, "results">,
+  ): Promise<GenerationMediaResult[]> {
+    return resolveGenerationMediaResults(record.results ?? [], this.resolveDrivePreviewUrl);
+  }
+
   async listMediaResults(generationId: string): Promise<GenerationMediaResult[]> {
     const page = await this.listResults(generationId);
-    const media = await Promise.all(page.items.map(async (result) => {
-      const kind = inferResultKind(result);
-      if (!kind) return null;
-      const snapshot = isRecord(result.resourceSnapshot) ? result.resourceSnapshot : {};
-      const directUrl = readString(snapshot, ["url", "publicUrl", "public_url"]);
-      if (directUrl) {
-        return { generationResult: result, kind, url: directUrl };
-      }
-      const driveUri = result.driveUri
-        ?? readString(snapshot, ["driveUri", "drive_uri", "uri"]);
-      if (!driveUri) return null;
-      const url = driveUri.startsWith("drive://")
-        ? await this.resolveDrivePreviewUrl(driveUri)
-        : driveUri;
-      return { generationResult: result, kind, url };
-    }));
-    return media.filter((item): item is GenerationMediaResult => item !== null);
+    return resolveGenerationMediaResults(page.items, this.resolveDrivePreviewUrl);
   }
 
   async waitForCompletion(

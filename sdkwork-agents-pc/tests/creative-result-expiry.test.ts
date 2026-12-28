@@ -128,6 +128,9 @@ test('CreativeService maps the snapshot expiry onto the turn result state', asyn
   };
   const session = await CreativeService.buildConversationSession(
     {
+      async mediaResultsFromRecord() {
+        return [media];
+      },
       async listMediaResults() {
         return [media];
       },

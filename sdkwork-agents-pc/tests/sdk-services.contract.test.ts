@@ -78,16 +78,16 @@ function createGenerationsClient(calls: string[]): SdkworkGenerationsAppClient {
       images: {
         textToImage: async (_body: unknown, params: unknown) => {
           calls.push(`images.textToImage:${JSON.stringify({ _body, params })}`);
-          return { generation: record('image-generation', 'image') };
+          return record('image-generation', 'image');
         },
       },
       videos: {
         textToVideo: async () => {
           calls.push('videos.textToVideo');
-          return { generation: record('video-generation', 'video') };
+          return record('video-generation', 'video');
         },
       },
-      get: async (generationId: string) => record(
+      retrieve: async (generationId: string) => record(
         generationId,
         generationId.includes('video') ? 'video' : 'image',
       ),
@@ -144,10 +144,10 @@ test('Creative and Canvas use Generations SDK operations and stable UI message i
         images: {
           textToImage: async (body: Record<string, unknown>) => {
             bodies.push(body);
-            return { generation: record('image-generation', 'image') };
+            return record('image-generation', 'image');
           },
         },
-        get: async (generationId: string) => record(generationId, 'image'),
+        retrieve: async (generationId: string) => record(generationId, 'image'),
         results: { list: async (generationId: string) => resultPage(generationId) },
       },
     } as unknown as SdkworkGenerationsAppClient;
@@ -401,6 +401,35 @@ test('AgentsGenerationsService.saveToAssets rides the SDK save_to_assets operati
     /result id/u,
   );
   assert.equal(calls.length, 1, 'a blank id is rejected before any request');
+});
+
+test('AgentsGenerationsService maps hydrated list results without per-record requests', async () => {
+  let listCalls = 0;
+  const client = {
+    generations: {
+      results: {
+        list: async () => {
+          listCalls += 1;
+          throw new Error('a hydrated record must not fetch its results again');
+        },
+      },
+    },
+  } as unknown as SdkworkGenerationsAppClient;
+  const service = new AgentsGenerationsService(async () => client);
+  const media = await service.mediaResultsFromRecord({
+    results: [{
+      id: 'result-1',
+      generationId: 'generation-1',
+      resultType: 'music',
+      createdAt: '2026-12-20T00:00:00Z',
+      resourceSnapshot: { url: 'https://cdn.example/track.mp3' },
+    }],
+  });
+  assert.equal(listCalls, 0);
+  assert.deepEqual(
+    media.map((item) => [item.kind, item.url]),
+    [['audio', 'https://cdn.example/track.mp3']],
+  );
 });
 
 test('AgentsGenerationsService dispatches pricing and commands without a locally projected tenant', async () => {

@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import type { GenerationMediaResult } from '@sdkwork/agents-pc-core/sdk/generationsService';
+import {
+  resolveGenerationMediaResults,
+  type GenerationMediaResult,
+} from '@sdkwork/agents-pc-core/sdk/generationsService';
 import type { GenerationRecord } from '@sdkwork/agents-pc-core/sdk/generationsAppSdkClient';
 
 import {
@@ -40,6 +43,11 @@ function fakeMediaService(
   mediaByRecord: Readonly<Record<string, GenerationMediaResult[]>>,
 ) {
   return {
+    async mediaResultsFromRecord(
+      item: Pick<GenerationRecord, 'id'>,
+    ): Promise<GenerationMediaResult[]> {
+      return mediaByRecord[item.id] ?? [];
+    },
     async listMediaResults(generationId: string): Promise<GenerationMediaResult[]> {
       return mediaByRecord[generationId] ?? [];
     },
@@ -118,10 +126,15 @@ test('media resolution is deferred unless the caller asks for it', async () => {
     record({ id: 'g-a', conversationId: 'conv-media', promptPreview: '第一轮' }),
     record({ id: 'g-b', conversationId: 'conv-media', promptPreview: '第二轮' }),
   ];
-  let mediaCalls = 0;
+  let mediaMappings = 0;
+  let listCalls = 0;
   const countingService = {
+    async mediaResultsFromRecord(): Promise<GenerationMediaResult[]> {
+      mediaMappings += 1;
+      return [];
+    },
     async listMediaResults(): Promise<GenerationMediaResult[]> {
-      mediaCalls += 1;
+      listCalls += 1;
       return [];
     },
   };
@@ -131,7 +144,7 @@ test('media resolution is deferred unless the caller asks for it', async () => {
     records,
     { resolveMedia: false },
   );
-  assert.equal(mediaCalls, 0, 'the sidebar read pays list queries only');
+  assert.equal(mediaMappings, 0, 'the sidebar read pays list queries only');
   assert.ok(deferred);
   assert.equal(
     deferred.messages[1].mediaPending,
@@ -139,7 +152,46 @@ test('media resolution is deferred unless the caller asks for it', async () => {
     'a deferred completed turn shows a loading state instead of "no results"',
   );
   await CreativeService.buildConversationSession(countingService, 'conv-media', records);
-  assert.equal(mediaCalls, 2, 'an opened session resolves every turn');
+  assert.equal(mediaMappings, 2, 'an opened session maps every turn from hydrated results');
+  assert.equal(listCalls, 0, 'opening a session issues no per-record result requests');
+});
+
+test('list-hydrated results resolve turn media without per-record result requests', async () => {
+  const hydrated = record({
+    id: 'g-hydrated',
+    conversationId: 'conv-hydrated',
+    promptPreview: 'hydrated turn',
+    results: [{
+      id: 'res-hydrated',
+      generationId: 'g-hydrated',
+      resultType: 'image',
+      createdAt: '2026-12-20T10:01:00Z',
+      resourceSnapshot: { url: IMAGE_URL },
+    }],
+  });
+  let listCalls = 0;
+  const service = {
+    async mediaResultsFromRecord(
+      item: Pick<GenerationRecord, 'results'>,
+    ): Promise<GenerationMediaResult[]> {
+      return resolveGenerationMediaResults(item.results ?? [], async () => {
+        throw new Error('drive resolution should not be needed for a provider URL');
+      });
+    },
+    async listMediaResults(): Promise<GenerationMediaResult[]> {
+      listCalls += 1;
+      return [];
+    },
+  };
+  const session = await CreativeService.buildConversationSession(
+    service,
+    'conv-hydrated',
+    [hydrated],
+  );
+  assert.ok(session);
+  assert.equal(listCalls, 0, 'the hydrated list record needs no per-record results call');
+  assert.equal(session.messages[1].imageUrl, IMAGE_URL);
+  assert.equal(session.messages[1].results?.[0]?.resultId, 'res-hydrated');
 });
 
 test('locally deleted turns stay deleted across a reload', async () => {
