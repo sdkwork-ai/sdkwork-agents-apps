@@ -96,6 +96,54 @@ test('extractToolMedia maps music results to audio rendering', () => {
   assert.deepEqual(media, [{ kind: 'audio', url: 'https://cdn/track.mp3' }]);
 });
 
+test('extractToolMedia handles built-in media tool collection and single-resource shapes', () => {
+  assert.deepEqual(
+    extractToolMedia('image.generations.create', JSON.stringify({
+      images: [{ kind: 'image', source: 'provider_asset', url: 'https://cdn/img.png' }],
+    })),
+    [{ kind: 'image', url: 'https://cdn/img.png' }],
+  );
+  assert.deepEqual(
+    extractToolMedia('video.generations.list', JSON.stringify({
+      videos: [
+        { id: 'v1', status: 'completed', url: 'https://cdn/v1.mp4' },
+        { id: 'v2', status: 'processing', url: '' },
+      ],
+    })),
+    [{ kind: 'video', url: 'https://cdn/v1.mp4' }],
+  );
+  assert.deepEqual(
+    extractToolMedia('video.retrieve', JSON.stringify({
+      taskId: 'v1',
+      status: 'completed',
+      kind: 'video',
+      url: 'https://cdn/v1.mp4',
+    })),
+    [{ kind: 'video', url: 'https://cdn/v1.mp4' }],
+  );
+  assert.deepEqual(
+    extractToolMedia('music.generations.list', JSON.stringify({
+      tracks: [{ kind: 'music', url: 'https://cdn/song.mp3' }],
+    })),
+    [{ kind: 'audio', url: 'https://cdn/song.mp3' }],
+  );
+  assert.deepEqual(
+    extractToolMedia('audio.speech.create', JSON.stringify({
+      kind: 'audio',
+      source: 'provider_asset',
+      url: 'data:audio/mpeg;base64,AAAA',
+    })),
+    [{ kind: 'audio', url: 'data:audio/mpeg;base64,AAAA' }],
+  );
+  assert.deepEqual(
+    extractToolMedia('video.generations.retrieve', JSON.stringify({
+      taskId: 'v3',
+      contentUrl: 'https://cdn/v3.mp4',
+    })),
+    [{ kind: 'video', url: 'https://cdn/v3.mp4' }],
+  );
+});
+
 test('toolProgressKey returns null for non-media tools', () => {
   assert.equal(toolProgressKey('mcp__generations__image.create'), 'toolProgress.image');
   assert.equal(toolProgressKey('mcp__generations__video.create'), 'toolProgress.video');

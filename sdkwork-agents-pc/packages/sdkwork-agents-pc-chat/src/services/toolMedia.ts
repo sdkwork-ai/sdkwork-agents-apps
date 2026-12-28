@@ -49,6 +49,29 @@ function dedupeUrls(items: ToolMedia[]): ToolMedia[] {
  * already-parsed object). Returns an empty list for non-media tools, empty
  * payloads, or unparsable JSON — the caller renders the JSON summary instead.
  */
+function readRecord(value: unknown): Record<string, unknown> | undefined {
+  return value != null && typeof value === 'object' && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : undefined;
+}
+
+function readMediaUrl(record: Record<string, unknown>): string {
+  const snapshot = readRecord(record.resourceSnapshot);
+  for (const candidate of [
+    record.url,
+    record.publicUrl,
+    record.contentUrl,
+    record.uri,
+    snapshot?.url,
+    snapshot?.publicUrl,
+  ]) {
+    if (typeof candidate === 'string' && candidate.trim()) {
+      return candidate.trim();
+    }
+  }
+  return '';
+}
+
 export function extractToolMedia(toolId: string, result: unknown): ToolMedia[] {
   const fallbackKind = toolMediaKind(toolId);
   if (fallbackKind == null) return [];
@@ -65,33 +88,41 @@ export function extractToolMedia(toolId: string, result: unknown): ToolMedia[] {
 
   const items: ToolMedia[] = [];
 
-  // Media family shape: `{items: [{kind, url}]}`.
-  if (Array.isArray(root.items)) {
-    for (const item of root.items) {
-      if (item == null || typeof item !== 'object') continue;
-      const record = item as Record<string, unknown>;
-      const url = typeof record.url === 'string' ? record.url.trim() : '';
+  const appendEntries = (
+    entries: unknown[],
+    entryFallbackKind: ToolMediaKind,
+    preferResultType: boolean,
+  ): void => {
+    for (const entry of entries) {
+      const record = readRecord(entry);
+      if (!record) continue;
+      const snapshot = readRecord(record.resourceSnapshot);
+      const url = readMediaUrl(record);
       if (!url) continue;
-      items.push({ kind: normalizeKind(record.kind, fallbackKind), url });
+      const kindSignal = preferResultType
+        ? (record.resultType ?? record.kind ?? snapshot?.kind ?? snapshot?.mimeType)
+        : (record.kind ?? record.resultType ?? snapshot?.kind ?? snapshot?.mimeType);
+      items.push({ kind: normalizeKind(kindSignal, entryFallbackKind), url });
     }
-  }
+  };
+
+  // Media family shape: `{items: [{kind, url}]}`.
+  if (Array.isArray(root.items)) appendEntries(root.items, fallbackKind, false);
 
   // Generations shape: `{results: [{resourceSnapshot: {kind, url}}]}`.
-  if (Array.isArray(root.results)) {
-    for (const result_ of root.results) {
-      if (result_ == null || typeof result_ !== 'object') continue;
-      const record = result_ as Record<string, unknown>;
-      const snapshot = record.resourceSnapshot;
-      const url =
-        snapshot != null && typeof snapshot === 'object'
-          ? (snapshot as Record<string, unknown>).url
-          : undefined;
-      if (typeof url !== 'string' || !url.trim()) continue;
-      const resultType = typeof record.resultType === 'string' ? record.resultType : undefined;
-      items.push({
-        kind: normalizeKind(resultType ?? (snapshot as Record<string, unknown>).kind, fallbackKind),
-        url: url.trim(),
-      });
+  if (Array.isArray(root.results)) appendEntries(root.results, fallbackKind, true);
+
+  // Built-in media tool collection shapes.
+  if (Array.isArray(root.images)) appendEntries(root.images, 'image', false);
+  if (Array.isArray(root.videos)) appendEntries(root.videos, 'video', false);
+  if (Array.isArray(root.tracks)) appendEntries(root.tracks, 'audio', false);
+
+  // Single-resource output (`MediaResource` or a task retrieve): `{kind, url}`
+  // or `{taskId, status, contentUrl}`.
+  if (items.length === 0) {
+    const directUrl = readMediaUrl(root);
+    if (directUrl) {
+      items.push({ kind: normalizeKind(root.kind, fallbackKind), url: directUrl });
     }
   }
 
