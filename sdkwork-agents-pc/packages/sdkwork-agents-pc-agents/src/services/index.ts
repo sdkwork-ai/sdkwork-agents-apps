@@ -19,6 +19,12 @@ export type {
 } from './AgentMemoryService';
 export { agentChatService } from './AgentChatService';
 export type { AgentTurnWireProtocol } from './AgentChatService';
+export {
+  buildDefaultAgentTurnContent,
+  createDefaultAgentGenerationRunner,
+  extractDefaultAgentArtifacts,
+  resetDefaultAgentGenerationSessionsForTests,
+} from './defaultAgentGenerationRunner';
 export { agentProjectService } from './AgentProjectService';
 export type {
   AgentMemorySpaceOption,
