@@ -719,14 +719,25 @@ export class CreativeService {
   static async loadSession(conversationId: string): Promise<CreativeSession | null> {
     try {
       const generationsService = await loadGenerationsService();
-      const page = await generationsService.listRecords({
-        pageSize: 100,
-        conversationId,
-      });
+      // Read every page of this conversation (bounded like the sidebar read)
+      // so a conversation longer than one 100-record page is not truncated to
+      // its newest turns when the user opens it.
+      const records: GenerationRecord[] = [];
+      let cursor: string | undefined;
+      for (let pageIndex = 0; pageIndex < GET_SESSIONS_MAX_PAGES; pageIndex += 1) {
+        const page = await generationsService.listRecords({
+          pageSize: 100,
+          conversationId,
+          ...(cursor ? { cursor } : {}),
+        });
+        records.push(...page.items);
+        cursor = page.nextCursor;
+        if (!cursor) break;
+      }
       return await CreativeService.buildConversationSession(
         generationsService,
         conversationId,
-        page.items,
+        records,
       );
     } catch (error) {
       console.error('Failed to load the conversation turns.', error);

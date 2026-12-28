@@ -403,6 +403,55 @@ test('AgentsGenerationsService.saveToAssets rides the SDK save_to_assets operati
   assert.equal(calls.length, 1, 'a blank id is rejected before any request');
 });
 
+test('AgentsGenerationsService follows the SDK cursor pageInfo for records and results', async () => {
+  const listCalls: Array<Record<string, unknown> | undefined> = [];
+  const resultCalls: Array<Record<string, unknown> | undefined> = [];
+  const client = {
+    generations: {
+      list: async (params?: Record<string, unknown>) => {
+        listCalls.push(params);
+        return {
+          items: [record('generation-1', 'image')],
+          pageInfo: {
+            mode: 'cursor',
+            nextCursor: params?.cursor ? null : 'cursor-page-2',
+            hasMore: !params?.cursor,
+          },
+        };
+      },
+      results: {
+        list: async (_generationId: string, params?: Record<string, unknown>) => {
+          resultCalls.push(params);
+          return {
+            items: resultPage('generation-1').items,
+            pageInfo: {
+              mode: 'cursor',
+              nextCursor: params?.cursor ? null : 'results-cursor-page-2',
+              hasMore: !params?.cursor,
+            },
+          };
+        },
+      },
+    },
+  } as unknown as SdkworkGenerationsAppClient;
+  const service = new AgentsGenerationsService(async () => client);
+
+  const firstRecords = await service.listRecords({ conversationId: 'conv-1' });
+  assert.equal(firstRecords.nextCursor, 'cursor-page-2');
+  const secondRecords = await service.listRecords({
+    conversationId: 'conv-1',
+    cursor: 'cursor-page-2',
+  });
+  assert.equal(secondRecords.nextCursor, undefined);
+  assert.equal(listCalls[1]?.cursor, 'cursor-page-2');
+  assert.equal(listCalls[1]?.conversationId, 'conv-1');
+
+  const firstResults = await service.listResults('generation-1');
+  assert.equal(firstResults.nextCursor, 'results-cursor-page-2');
+  assert.equal(resultCalls.length, 1);
+  assert.equal(resultCalls[0]?.pageSize, 50);
+});
+
 test('AgentsGenerationsService maps hydrated list results without per-record requests', async () => {
   let listCalls = 0;
   const client = {

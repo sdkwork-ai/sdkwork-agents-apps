@@ -1,6 +1,7 @@
 import { uuid } from "@sdkwork/utils";
 
 import { agentsDriveUploadService } from "./driveUploadService";
+import { extractCursorPageInfo } from "./pagination";
 import {
   CREATIVE_DEFAULT_OPERATION_BY_MODALITY,
   type CreativeGenerationModality,
@@ -166,9 +167,10 @@ function toGenerationRecordPage(value: unknown): GenerationRecordPage {
   if (!isRecord(value) || !Array.isArray(value.items)) {
     return { items: [] };
   }
+  const pageInfo = extractCursorPageInfo(value);
   return {
     items: value.items as GenerationRecord[],
-    ...(typeof value.nextCursor === "string" ? { nextCursor: value.nextCursor } : {}),
+    ...(pageInfo.nextPageToken ? { nextCursor: pageInfo.nextPageToken } : {}),
   };
 }
 
@@ -176,9 +178,10 @@ function toGenerationResultPage(value: unknown): GenerationResultPage {
   if (!isRecord(value) || !Array.isArray(value.items)) {
     return { items: [] };
   }
+  const pageInfo = extractCursorPageInfo(value);
   return {
     items: value.items as GenerationResult[],
-    ...(typeof value.nextCursor === "string" ? { nextCursor: value.nextCursor } : {}),
+    ...(pageInfo.nextPageToken ? { nextCursor: pageInfo.nextPageToken } : {}),
   };
 }
 
