@@ -282,7 +282,9 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
   const hasDigitalHumanInput = isDigitalHuman
     && uploadedImageResources.length > 0
     && (Boolean(input.trim()) || Boolean(uploadedAudioResource));
-  const canSubmit = Boolean(input.trim()) || hasActionInput || hasDigitalHumanInput;
+  // A lyrics-to-music command can be driven by the lyrics field alone.
+  const hasMusicLyricsInput = isMusic && musicSupportsLyrics && Boolean(musicLyrics.trim());
+  const canSubmit = Boolean(input.trim()) || hasActionInput || hasDigitalHumanInput || hasMusicLyricsInput;
 
   const handleSubmit = () => {
     if (onSubmit) {

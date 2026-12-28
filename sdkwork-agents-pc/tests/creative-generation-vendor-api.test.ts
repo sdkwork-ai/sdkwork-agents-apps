@@ -517,6 +517,21 @@ test('music lyrics select the lyrics_to_music surface and carry the lyrics field
   assert.equal(parameters.lyrics, '[Verse]\nlate night coding');
 });
 
+test('lyrics-only music submit is accepted and routed as lyrics_to_music', async () => {
+  const mock = createGenerationApiMock();
+  await submit(
+    mock,
+    'music',
+    '',
+    { model: 'suno-v6', lyrics: '[Verse]\nonly lyrics here' },
+  );
+  assert.equal(mock.calls.length, 1);
+  assert.equal(mock.calls[0].operation, 'music.lyricsToMusic');
+  assert.equal(mock.calls[0].body.prompt, '');
+  const parameters = mock.calls[0].body.parameters as Record<string, unknown>;
+  assert.equal(parameters.lyrics, '[Verse]\nonly lyrics here');
+});
+
 test('motion-mimicry generation reaches videos.motionMimicry with the character image and motion video', async () => {
   const mock = createGenerationApiMock();
   const characterImage = media('image', 'https://cdn.example/dancer.png');
