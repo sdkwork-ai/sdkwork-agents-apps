@@ -272,7 +272,8 @@ export const STATIC_IMAGE_MODELS: CreativeModelDefinition[] = [
           aspectRatios: ['1:1', '4:3', '3:4', '16:9', '9:16'],
           resolutions: ['1K', '2K', '4K'],
           customSize: false,
-          maxCount: 1
+          maxCount: 1,
+          minReferenceImages: 1
         }
       },
     },
@@ -1094,6 +1095,50 @@ export const STATIC_SOUND_EFFECT_MODELS: CreativeModelDefinition[] = [
       },
     },
   ),
+  staticModel(
+    'sound_effects',
+    1,
+    {
+      id: 'kling-sound-t2a',
+      label: 'Kling Sound Text to Audio',
+      desc: 'Kling text-to-sound-effect generation from a text prompt with 3 to 10 second output.',
+      vendorCode: 'kuaishou',
+      parameters: {
+        sound_effects: {
+          duration: {
+            minSeconds: 3,
+            maxSeconds: 10,
+            stepSeconds: 1,
+            values: [],
+            defaultSeconds: 5
+          },
+          supportsLoop: false
+        }
+      },
+    },
+  ),
+  staticModel(
+    'sound_effects',
+    2,
+    {
+      id: 'audio1.0-text2audio',
+      label: 'Vidu Audio 1.0 Text to Audio',
+      desc: 'Vidu text-to-audio generation for sound effects and background music with 2 to 10 second output.',
+      vendorCode: 'vidu',
+      parameters: {
+        sound_effects: {
+          duration: {
+            minSeconds: 2,
+            maxSeconds: 10,
+            stepSeconds: 1,
+            values: [],
+            defaultSeconds: 4
+          },
+          supportsLoop: false
+        }
+      },
+    },
+  ),
 ];
 
 /**
@@ -1171,7 +1216,7 @@ export const STATIC_DEFAULT_MODEL_IDS: Readonly<
   video: 'viduq3-pro',
   music: 'suno-v6',
   voice: 'eleven_flash_v2_5',
-  sound_effects: 'eleven_text_to_sound_v2',
+  sound_effects: 'kling-sound-t2a',
   digital_human: 'kling-ai-avatar-v2',
   action: 'kling-v3',
 });
@@ -1204,7 +1249,9 @@ export const CREATIVE_MODEL_SELECTION_PROFILES: Readonly<
     capability: 'music',
     queryCapabilities: ['music'],
     outputModalities: ['music'],
-    vendorCodes: ['suno', 'minimax'],
+    // Every music surface the generations provider adapter dispatches:
+    // Suno, MiniMax, ElevenLabs, Mureka and Stability AI.
+    vendorCodes: ['suno', 'minimax', 'elevenlabs', 'mureka', 'stability_ai'],
     excludedModelIdTokens: [],
   },
   voice: {
@@ -1218,8 +1265,11 @@ export const CREATIVE_MODEL_SELECTION_PROFILES: Readonly<
     capability: 'sfx',
     queryCapabilities: [],
     outputModalities: ['audio'],
-    vendorCodes: ['elevenlabs'],
-    excludedModelIdTokens: [],
+    // ElevenLabs, Kling and Vidu have wired sound-effect surfaces; the Kling
+    // video-to-audio and Vidu timing-conditioned variants need inputs the
+    // composer does not carry, so they are excluded.
+    vendorCodes: ['elevenlabs', 'kuaishou', 'vidu'],
+    excludedModelIdTokens: ['v2a', 'timing2audio'],
   },
   digital_human: null,
   action: null,
@@ -1247,25 +1297,29 @@ export const VENDOR_IMAGE_PARAMETERS: Readonly<Record<string, CreativeModelImage
     aspectRatios: ['1:1', '3:2', '2:3', '16:9', '9:16'],
     resolutions: ['1K', '2K', '4K'],
     customSize: true,
-    maxCount: 4
+    maxCount: 4,
+    maxReferenceImages: 4
   },
   bytedance: {
     aspectRatios: ['1:1', '4:3', '3:4', '16:9', '9:16', '21:9'],
     resolutions: ['1K', '2K', '4K'],
     customSize: true,
-    maxCount: 4
+    maxCount: 4,
+    maxReferenceImages: 4
   },
   kuaishou: {
     aspectRatios: ['1:1', '4:3', '3:4', '16:9', '9:16', '21:9'],
     resolutions: ['1K'],
     customSize: false,
-    maxCount: 1
+    maxCount: 1,
+    maxReferenceImages: 1
   },
   vidu: {
     aspectRatios: ['1:1', '4:3', '3:4', '16:9', '9:16'],
     resolutions: ['1K', '2K', '4K'],
     customSize: false,
-    maxCount: 1
+    maxCount: 1,
+    maxReferenceImages: 7
   },
   google: {
     // The wired Gemini image surface
@@ -1277,7 +1331,8 @@ export const VENDOR_IMAGE_PARAMETERS: Readonly<Record<string, CreativeModelImage
     aspectRatios: ['1:1', '4:3', '3:4', '16:9', '9:16', '21:9'],
     resolutions: ['1K'],
     customSize: false,
-    maxCount: 4
+    maxCount: 4,
+    maxReferenceImages: 0
   }
 };
 
@@ -1341,6 +1396,26 @@ export const VENDOR_SFX_PARAMETERS: Readonly<Record<string, CreativeModelSfxPara
       defaultSeconds: 4
     },
     supportsLoop: true
+  },
+  kuaishou: {
+    duration: {
+      minSeconds: 3,
+      maxSeconds: 10,
+      stepSeconds: 1,
+      values: [],
+      defaultSeconds: 5
+    },
+    supportsLoop: false
+  },
+  vidu: {
+    duration: {
+      minSeconds: 2,
+      maxSeconds: 10,
+      stepSeconds: 1,
+      values: [],
+      defaultSeconds: 4
+    },
+    supportsLoop: false
   }
 };
 

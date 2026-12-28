@@ -93,6 +93,13 @@ export interface CreativeModelImageParameters {
   customSize: boolean;
   /** Maximum images per command the vendor accepts. */
   maxCount: number;
+  /**
+   * Maximum reference images the wired vendor surface accepts (`0` means
+   * text-to-image only). Omitted falls back to the vendor policy table.
+   */
+  maxReferenceImages?: number;
+  /** Minimum reference images required by this specific model (default `0`). */
+  minReferenceImages?: number;
 }
 
 /** Music generation knobs. */

@@ -45,7 +45,7 @@ interface CreativeMessageItemProps {
   onPreviewMedia: (message: CreativeMessage, index: number) => void;
   onSetCarouselIndex: (index: number) => void;
   onToggleLayout: () => void;
-  onSend: (text: string, mode: string) => void;
+  onSend: (text: string, mode: string, settings?: Record<string, unknown>) => void;
   /** Saves the turn's not-yet-cataloged results into the asset catalog. */
   onSaveToAssets: (message: CreativeMessage) => Promise<void>;
   onDelete: () => void;
@@ -213,7 +213,7 @@ export const CreativeMessageItem: React.FC<CreativeMessageItemProps> = ({
             {prompt && (
               <button
                 type="button"
-                onClick={() => onSend(prompt, m.mode || 'image')}
+                onClick={() => onSend(prompt, m.mode || 'image', m.settings)}
                 className={`${MUTED_ACTION_CLASS} text-rose-700 hover:bg-rose-100/70 hover:text-rose-800 dark:text-rose-300 dark:hover:bg-rose-500/15 dark:hover:text-rose-200`}
               >
                 <RotateCcw size={13} />
@@ -327,7 +327,7 @@ export const CreativeMessageItem: React.FC<CreativeMessageItemProps> = ({
             {prompt && (
               <button
                 type="button"
-                onClick={() => onSend(prompt, m.mode || 'image')}
+                onClick={() => onSend(prompt, m.mode || 'image', m.settings)}
                 className={MUTED_ACTION_CLASS}
               >
                 <RotateCcw size={13} />
@@ -409,7 +409,7 @@ export const CreativeMessageItem: React.FC<CreativeMessageItemProps> = ({
                 <button
                   key={`${suggestion}-${index}`}
                   type="button"
-                  onClick={() => onSend(suggestion, m.mode || 'agent')}
+                  onClick={() => onSend(suggestion, m.mode || 'agent', m.settings)}
                   className="flex cursor-pointer items-center gap-1.5 rounded-full bg-[var(--ag-color-surface-muted,#EAF1FB)] px-3 py-1.5 text-[11px] text-[var(--ag-color-text-secondary,#5B6B88)] transition-colors hover:bg-[var(--ag-color-surface-strong,#DCE8F9)] hover:text-[var(--ag-color-text-primary,#0A1B3D)] dark:bg-[#26262A] dark:text-zinc-300 dark:hover:bg-[#26262A]"
                 >
                   <Sparkles size={10} className="text-[#165DFF] dark:text-[#4080FF]" />

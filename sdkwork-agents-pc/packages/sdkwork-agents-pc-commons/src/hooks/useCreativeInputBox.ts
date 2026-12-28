@@ -16,6 +16,7 @@ import {
 
 import {
   clampDurationSeconds,
+  imageReferenceLimit,
   resolveVideoGenerationMode,
   supportedImageAspectRatios,
   supportedVideoAspectRatios,
@@ -132,12 +133,16 @@ export interface CreativeInputBoxState {
   videoGenerationMode: string | undefined;
   videoOutputAudio: boolean | undefined;
   videoDurationRange: CreativeModelDuration | null;
+  videoSupportsReferenceImages: boolean;
+  videoRequiresReferenceImage: boolean;
   videoAudio: boolean;
   setVideoAudio: Dispatch<SetStateAction<boolean>>;
   imageAspectRatioOptions: string[] | undefined;
   imageResolutionOptions: readonly string[] | undefined;
   imageMaxCount: number;
   imageCustomSize: boolean | undefined;
+  imageMaxReferenceImages: number;
+  imageMinReferenceImages: number;
   musicDurationRange: CreativeModelDuration | null;
   musicSmartDurationAllowed: boolean;
   musicSupportsLyrics: boolean;
@@ -520,7 +525,8 @@ export function useCreativeInputBox(
         : isVoice ? voiceCatalog
           : isMusic ? musicCatalog
             : isVideo ? videoCatalog : imageCatalog;
-  const currentParameters = currentCatalog.getDefinition(selectedModelId)?.parameters;
+  const currentDefinition = currentCatalog.getDefinition(selectedModelId);
+  const currentParameters = currentDefinition?.parameters;
   const videoParameters = currentParameters?.video;
   const imageParameters = currentParameters?.image;
   const musicParameters = currentParameters?.music;
@@ -618,6 +624,20 @@ export function useCreativeInputBox(
     }
   }, [imageAspectRatioOptions, imageResolutionOptions, imageRatio, imageResolution]);
 
+  const lastMusicSmartModelRef = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (lastMusicSmartModelRef.current === selectedModelId) return;
+    lastMusicSmartModelRef.current = selectedModelId;
+    setMusicSmartDuration(musicParameters?.smartDuration ?? false);
+    if (musicParameters?.duration) {
+      const next = clampDurationSeconds(
+        musicParameters.duration.defaultSeconds ?? musicDuration,
+        musicParameters.duration,
+      );
+      if (next !== musicDuration) setMusicDuration(next);
+    }
+  }, [selectedModelId, musicParameters, musicDuration]);
+
   useEffect(() => {
     if (!musicParameters?.duration) return;
     const next = clampDurationSeconds(musicDuration, musicParameters.duration);
@@ -664,7 +684,7 @@ export function useCreativeInputBox(
       duration: isVideo
         ? videoDuration
         : (isMusic
-          ? (musicSmartDuration ? undefined : musicDuration)
+          ? (musicParameters?.duration && !musicSmartDuration ? musicDuration : undefined)
           : (isSfx ? sfxDuration : undefined)),
       videoMode: isVideo ? videoSettingsMode : undefined,
       generationMode: isVideo ? videoGenerationMode : undefined,
@@ -673,7 +693,7 @@ export function useCreativeInputBox(
       lyrics: isMusic && musicParameters?.supportsLyrics ? (musicLyrics.trim() || undefined) : undefined,
       instrumental: isMusic && musicParameters?.supportsInstrumental ? musicInstrumental : undefined,
       count: isImage ? imageCount : undefined,
-      loop: isSfx ? sfxLoop : undefined,
+      loop: isSfx && sfxParameters?.supportsLoop ? sfxLoop : undefined,
     };
 
     const nextSettingsStr = JSON.stringify(nextSettings);
@@ -769,11 +789,34 @@ export function useCreativeInputBox(
     videoGenerationMode,
     videoOutputAudio: videoParameters?.outputAudio,
     videoDurationRange: videoParameters?.duration ?? null,
+    videoSupportsReferenceImages: isVideo
+      ? (videoParameters
+        ? videoParameters.generationModes.some((mode) => mode !== 'text_to_video')
+        : true)
+      : false,
+    videoRequiresReferenceImage: isVideo
+      ? (videoParameters
+        ? videoParameters.generationModes.length > 0
+          && !videoParameters.generationModes.includes('text_to_video')
+        : false)
+      : false,
     videoAudio, setVideoAudio,
     imageAspectRatioOptions,
     imageResolutionOptions,
     imageMaxCount: imageParameters?.maxCount ?? 1,
     imageCustomSize: imageParameters?.customSize,
+    imageMaxReferenceImages: isImage
+      ? imageReferenceLimit(currentDefinition?.vendorCode, imageParameters)
+      : 0,
+    imageMinReferenceImages: isImage
+      ? Math.max(
+        0,
+        Math.min(
+          imageParameters?.minReferenceImages ?? 0,
+          imageReferenceLimit(currentDefinition?.vendorCode, imageParameters),
+        ),
+      )
+      : 0,
     musicDurationRange: musicParameters?.duration ?? null,
     musicSmartDurationAllowed: musicParameters?.smartDuration ?? false,
     musicSupportsLyrics: musicParameters?.supportsLyrics ?? false,

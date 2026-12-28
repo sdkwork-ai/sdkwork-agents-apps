@@ -177,6 +177,8 @@ const VENDOR_DISPLAY_NAMES: Record<string, string> = {
   suno: 'Suno',
   minimax: 'MiniMax',
   elevenlabs: 'ElevenLabs',
+  mureka: 'Mureka',
+  stability_ai: 'Stability AI',
 }
 
 /**
@@ -577,6 +579,35 @@ export function vendorDefaultParameters(
     return soundEffects === undefined ? undefined : { sound_effects: soundEffects }
   }
   return undefined
+}
+
+/** Reference-image limits of the wired image vendor surfaces. */
+const IMAGE_VENDOR_REFERENCE_LIMITS: Readonly<Record<string, number>> = {
+  openai: 4,
+  bytedance: 4,
+  kuaishou: 1,
+  vidu: 7,
+  // Gemini's wired `:generateImages` surface accepts base64 image bytes only,
+  // while the command plane carries URLs, so references would fail at dispatch.
+  google: 0,
+}
+
+/**
+ * Maximum reference images an image model can forward.
+ *
+ * @param vendorCode - catalog vendor code.
+ * @param parameters - the selected model's image parameters, when known.
+ * @returns the reference cap; `0` means text-to-image only.
+ */
+export function imageReferenceLimit(
+  vendorCode: string | null | undefined,
+  parameters?: CreativeModelImageParameters,
+): number {
+  if (typeof parameters?.maxReferenceImages === 'number') {
+    return Math.max(0, Math.trunc(parameters.maxReferenceImages))
+  }
+  const vendor = (vendorCode ?? '').trim().toLowerCase()
+  return IMAGE_VENDOR_REFERENCE_LIMITS[vendor] ?? 0
 }
 
 /** The three video reference modes the composer exposes. */

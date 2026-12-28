@@ -517,6 +517,30 @@ test('music lyrics select the lyrics_to_music surface and carry the lyrics field
   assert.equal(parameters.lyrics, '[Verse]\nlate night coding');
 });
 
+test('a structured-only display label overrides the command prompt to empty', async () => {
+  const mock = createGenerationApiMock();
+  configureGenerationsAppSdkClientProvider(() => mock.client);
+  const commandOptions = buildCreativeCommandOptions({
+    model: 'suno-v6',
+    lyrics: '[Verse]\nlate night coding',
+  });
+  const message = await CreativeService.generateContent(
+    '音乐',
+    'music',
+    () => undefined,
+    'suno-v6',
+    {
+      ...commandOptions,
+      commandPrompt: '',
+      conversationId: 'creative-session-1',
+    },
+  );
+  assert.equal(message.stage, 'completed');
+  assert.equal(message.text, '音乐', 'the card keeps its readable label');
+  assert.equal(mock.calls[0].operation, 'music.lyricsToMusic');
+  assert.equal(mock.calls[0].body.prompt, '', 'the command carries the lyrics as its driver only');
+});
+
 test('lyrics-only music submit is accepted and routed as lyrics_to_music', async () => {
   const mock = createGenerationApiMock();
   await submit(

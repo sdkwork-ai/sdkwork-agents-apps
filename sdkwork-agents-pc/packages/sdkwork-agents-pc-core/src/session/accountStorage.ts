@@ -41,6 +41,9 @@ export const ACCOUNT_SCOPED_KEY_PREFIXES = [
   'creative_session_pinned:',
   'creative_session_hidden:',
   'creative_hidden_record_ids',
+  'creative_record_prompts',
+  'creative_record_settings',
+  'creative_agent_llm_model',
   'creative_agent_turns',
   'profile_',
 ] as const;

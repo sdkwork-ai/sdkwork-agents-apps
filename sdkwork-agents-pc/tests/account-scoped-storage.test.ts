@@ -130,6 +130,10 @@ test('sign-out clears the account scope, the anonymous bucket and legacy keys', 
   signIn(account('tenant-a', 'user-1'));
   writeAccountScopedItem('chat_input_draft', 'account draft');
   writeAccountScopedItem('creative_session_title:conv-1', 'account title');
+  writeAccountScopedItem('creative_record_prompts', '{}');
+  writeAccountScopedItem('creative_record_settings', '{}');
+  writeAccountScopedItem('creative_agent_llm_model', 'gpt-5');
+  writeAccountScopedItem('creative_agent_turns', '{}');
   values.set('creative_input_draft', 'legacy unscoped draft');
   values.set('chat_input_draft::tenant-b:user-2', 'other account draft');
   values.set('sdkwork-agents-chat-wire-protocol', 'openai');
@@ -141,6 +145,14 @@ test('sign-out clears the account scope, the anonymous bucket and legacy keys', 
   assert.ok(removed.includes('creative_input_draft'));
   assert.equal(values.has('chat_input_draft::tenant-a:user-1'), false);
   assert.equal(values.has('creative_session_title:conv-1::tenant-a:user-1'), false);
+  for (const key of [
+    'creative_record_prompts',
+    'creative_record_settings',
+    'creative_agent_llm_model',
+    'creative_agent_turns',
+  ]) {
+    assert.equal(values.has(`${key}::tenant-a:user-1`), false, `${key} must be cleared on sign-out`);
+  }
   assert.equal(values.has('creative_input_draft'), false);
   assert.equal(
     values.get('chat_input_draft::tenant-b:user-2'),

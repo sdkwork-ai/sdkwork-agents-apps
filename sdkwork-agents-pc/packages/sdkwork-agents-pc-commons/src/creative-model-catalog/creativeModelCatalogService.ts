@@ -376,16 +376,39 @@ export class CreativeModelCatalogService {
   }
 
   /**
+   * Non-recursive fallback for an unknown/deprecated selection.
+   *
+   * A deprecated default model whose replacement is hidden (for example the
+   * ElevenLabs sound-effect model) used to route back into
+   * `resolveSelection(default)` forever and overflow the stack on composer
+   * mount. Prefer a live model, then the declared default, then any visible row.
+   */
+  private fallbackModelId(modality: CreativeModelModality, avoidId?: string): string {
+    const definitions = this.getDefinitions(modality);
+    const live = definitions.find(
+      (definition) => definition.id !== avoidId
+        && (definition.lifecycle === 'active' || definition.lifecycle === 'preview'),
+    );
+    if (live) return live.id;
+    const preferred = STATIC_DEFAULT_MODEL_IDS[modality];
+    if (definitions.some((definition) => definition.id === preferred)) return preferred;
+    const visible = definitions.find(
+      (definition) => definition.id !== avoidId && definition.lifecycle !== 'retired',
+    );
+    if (visible) return visible.id;
+    return avoidId ?? preferred;
+  }
+
+  /**
    * Resolve a requested model id against the merged catalog:
-   * unknown/stale ids fall back to the modality default; deprecated or
-   * retired ids follow their replacement chain (bounded) before falling
-   * back to the default.
+   * unknown/stale ids fall back to a live model; deprecated or retired ids
+   * follow their replacement chain (bounded) before falling back.
    */
   resolveSelection(modality: CreativeModelModality, modelId: string | undefined): string {
-    if (!modelId) return this.getDefaultModelId(modality);
+    if (!modelId) return this.resolveSelection(modality, STATIC_DEFAULT_MODEL_IDS[modality]);
     const index = this.getIndex(modality);
-    let current = index.get(modelId);
-    if (!current) return this.getDefaultModelId(modality);
+    const current = index.get(modelId);
+    if (!current) return this.fallbackModelId(modality, modelId);
     if (current.lifecycle === 'active' || current.lifecycle === 'preview') return current.id;
     const visited = new Set<string>([current.id]);
     let replacementId = current.replacementModelId ?? null;
@@ -399,7 +422,10 @@ export class CreativeModelCatalogService {
       }
       replacementId = replacement.replacementModelId ?? null;
     }
-    return this.getDefaultModelId(modality);
+    // Prefer another live model when the deprecated one is the declared
+    // default; fallbackModelId still returns the default when nothing live
+    // remains, without recursing into resolveSelection.
+    return this.fallbackModelId(modality, current.id);
   }
 
   /**

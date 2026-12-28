@@ -5,7 +5,7 @@ import { translateCreativeText } from '../i18n';
 
 interface CreativeEmptyStateProps {
   activeSessionId: string;
-  handleSend: (val: string, mode: string) => void;
+  handleSend: (val: string, mode: string, settings?: Record<string, unknown>) => void;
   initialMode?: string;
 }
 
@@ -23,7 +23,7 @@ export const CreativeEmptyState: React.FC<CreativeEmptyStateProps> = ({
       <CreativeInputBox
         key={activeSessionId}
         initialMode={initialMode}
-        onSubmit={(val, mode) => handleSend(val, mode)}
+        onSubmit={(val, mode, settings) => handleSend(val, mode, settings)}
         className="w-full"
       />
     </div>

@@ -13,6 +13,7 @@ import test from 'node:test';
 
 import {
   buildCreativeCommandOptions,
+  resolveCreativeSubmissionPrompt,
   toCreativeReference,
 } from '../packages/sdkwork-agents-pc-creative/src/services/creativeCommandOptions';
 import { resolveCreativeDispatch } from '../packages/sdkwork-agents-pc-commons/src/creative-model-catalog/creativeDispatch';
@@ -133,6 +134,57 @@ test('sound-effect settings carry the loop flag inside generationConfig', () => 
     durationSeconds: 4,
     loop: true,
   });
+});
+
+test('structured-only creative turns keep a display label and send an empty command prompt', () => {
+  const lyricText = '[Verse]\nlate night coding';
+  const lyricsOnly = resolveCreativeSubmissionPrompt(
+    '',
+    'music',
+    { lyrics: lyricText },
+    '音乐',
+  );
+  assert.deepEqual(lyricsOnly, { displayPrompt: lyricText, commandPrompt: '' });
+  // A rerun replays the stored display text; it is still the lyrics driver.
+  const lyricsRerun = resolveCreativeSubmissionPrompt(
+    lyricText,
+    'music',
+    { lyrics: lyricText },
+    '音乐',
+  );
+  assert.deepEqual(lyricsRerun, { displayPrompt: lyricText, commandPrompt: '' });
+
+  const audioOnlyAvatar = resolveCreativeSubmissionPrompt(
+    '',
+    'digital_human',
+    {
+      uploadedAudio: 'drive://space/voice.mp3',
+      referenceAssets: [{ kind: 'image', role: 'reference_image' }],
+    },
+    '数字人',
+  );
+  assert.deepEqual(audioOnlyAvatar, { displayPrompt: '数字人', commandPrompt: '' });
+
+  const actionReferenceOnly = resolveCreativeSubmissionPrompt(
+    '',
+    'action',
+    { referenceAssets: [{ kind: 'image', role: 'first_frame' }, { kind: 'video', role: 'reference_video' }] },
+    '动作模仿',
+  );
+  assert.deepEqual(actionReferenceOnly, { displayPrompt: '动作模仿', commandPrompt: '' });
+
+  const normalPrompt = resolveCreativeSubmissionPrompt(
+    ' dressed as a knight ',
+    'digital_human',
+    { referenceAssets: [{ kind: 'image', role: 'reference_image' }] },
+    '数字人',
+  );
+  assert.deepEqual(normalPrompt, { displayPrompt: 'dressed as a knight', commandPrompt: 'dressed as a knight' });
+
+  assert.deepEqual(
+    resolveCreativeSubmissionPrompt('  ', 'image', undefined, '图片'),
+    { displayPrompt: '', commandPrompt: '' },
+  );
 });
 
 test('music lyrics and instrumental controls ride command parameters', () => {

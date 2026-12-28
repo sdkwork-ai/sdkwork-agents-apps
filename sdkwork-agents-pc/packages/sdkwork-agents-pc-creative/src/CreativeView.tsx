@@ -31,7 +31,10 @@ import {
 import { isCreativePlaceholderSessionTitle, translateCreativeText } from './i18n';
 
 import { CreativeService, CreativeSessionStore } from './services/CreativeService';
-import { buildCreativeCommandOptions } from './services/creativeCommandOptions';
+import {
+  buildCreativeCommandOptions,
+  resolveCreativeSubmissionPrompt,
+} from './services/creativeCommandOptions';
 
 /** Account-scoped prompt history (see `@sdkwork/agents-pc-core/session`). */
 const CREATIVE_PROMPT_HISTORY_KEY = 'creative_prompt_history_logs';
@@ -490,7 +493,16 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
     mode: string = 'agent',
     settings?: PromptHistoryItem['settings'],
   ) => {
-    const prompt = text.trim();
+    // Structured-only turns (lyrics-only music, audio-only digital human,
+    // reference-only motion mimicry) are valid without a typed prompt. Keep a
+    // readable card/history label while sending the empty command prompt the
+    // backend requires.
+    const { displayPrompt: prompt, commandPrompt } = resolveCreativeSubmissionPrompt(
+      text,
+      mode,
+      settings as Record<string, unknown> | undefined,
+      resolveCreationLabel(mode),
+    );
     if (!prompt) return;
     const sessionId = activeSessionId;
     if (inFlightSessionsRef.current.has(sessionId)) {
@@ -557,6 +569,9 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
         // Multi-turn continuity: every command of the active session rides the
         // same conversation key, so a reload reassembles the conversation.
         conversationId: sessionId,
+        // Structured-only turns keep the card label but send an empty command
+        // prompt where the operation requires the attachment/lyrics as driver.
+        commandPrompt,
         // Reference images change the operation (image_edit / image_to_video)
         // rather than only decorating it.
         hasReferenceImages: Array.isArray(settings?.refImages)
@@ -608,6 +623,7 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
         mode: generation.pending?.mode ?? mode,
         operationType: generation.pending?.operationType,
         modelInfo: generation.pending?.modelInfo,
+        ...(settings ? { settings: settings as Record<string, unknown> } : {}),
       };
       setSessions((prev) => prev.map((session) => {
         if (session.id !== sessionId) return session;
@@ -729,8 +745,18 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
           /* Empty Landing View */
           <CreativeEmptyState
             activeSessionId={activeSessionId}
-            handleSend={handleSend}
-            initialMode={defaultCreationMode}
+            handleSend={(value, creationMode, replaySettings) => {
+              setCurrentInitialMode(creationMode);
+              setCurrentInitialSettings(
+                replaySettings as CreativeComposerInitialSettings,
+              );
+              void handleSend(
+                value,
+                creationMode,
+                replaySettings as PromptHistoryItem['settings'],
+              );
+            }}
+            initialMode={currentInitialMode}
           />
         ) : (
           /* Conversation View */
@@ -762,7 +788,13 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
                     setCarouselIndices((prev) => ({ ...prev, [messageId]: index }));
                   }}
                   onToggleLayout={handleToggleLayout}
-                  onSend={(value, creationMode) => { void handleSend(value, creationMode); }}
+                  onSend={(value, creationMode, replaySettings) => {
+                    void handleSend(
+                      value,
+                      creationMode,
+                      replaySettings as PromptHistoryItem['settings'],
+                    );
+                  }}
                   onSaveToAssets={handleSaveToAssets}
                   onDelete={handleDeleteMessage}
                 />
@@ -789,6 +821,8 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
                   initialMode={currentInitialMode}
                   initialSettings={currentInitialSettings}
                   onSubmit={(val, mode, settings) => {
+                    setCurrentInitialMode(mode);
+                    setCurrentInitialSettings(settings as CreativeComposerInitialSettings);
                     void handleSend(val, mode, settings);
                     setCurrentDefaultValue('');
                   }}

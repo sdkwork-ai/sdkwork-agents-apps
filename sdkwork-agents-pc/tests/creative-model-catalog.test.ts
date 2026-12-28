@@ -8,6 +8,11 @@ import {
   STATIC_DEFAULT_MODEL_IDS,
 } from '../packages/sdkwork-agents-pc-commons/src/creative-model-catalog/staticCreativeModelCatalog'
 import {
+  CREATIVE_MODEL_RELEASE_STAGE,
+  CREATIVE_MODEL_SHELF_STATE,
+} from '../packages/sdkwork-agents-pc-commons/src/creative-model-catalog/creativeModelCatalogTypes'
+import {
+  CreativeModelCatalogService,
   isCreationModel,
 } from '../packages/sdkwork-agents-pc-commons/src/creative-model-catalog/creativeModelCatalogService'
 import {
@@ -17,6 +22,7 @@ import {
   clampDurationSeconds,
   generationOperationType,
   groupModelsByVendor,
+  imageReferenceLimit,
   modelMatchesSearch,
   modelParameterSummary,
   preferredReferencePrice,
@@ -163,6 +169,91 @@ describe('creative model selection', () => {
     assert.equal(isCreationModel('sound_effects', soundEffect), true)
     assert.equal(isCreationModel('sound_effects', speech), false)
     assert.equal(isCreationModel('voice', speech), true)
+    assert.equal(isCreationModel('sound_effects', remoteModel({
+      model: 'kling-sound-t2a',
+      vendorCode: 'kuaishou',
+      modalities: ['text'],
+      outputModalities: ['audio'],
+      capabilities: ['sfx'],
+    })), true)
+    assert.equal(isCreationModel('sound_effects', remoteModel({
+      model: 'audio1.0-text2audio',
+      vendorCode: 'vidu',
+      modalities: ['text'],
+      outputModalities: ['audio'],
+      capabilities: ['sfx'],
+    })), true)
+    assert.equal(isCreationModel('sound_effects', remoteModel({
+      model: 'kling-sound-v2a',
+      vendorCode: 'kuaishou',
+      modalities: ['text', 'video'],
+      outputModalities: ['audio', 'video'],
+      capabilities: ['sfx'],
+    })), false, 'the video-conditioned Kling variant is not offered as text SFX')
+  })
+
+  it('lists music models for every wired music vendor and excludes unsupported ones', () => {
+    for (const vendorCode of ['suno', 'minimax', 'elevenlabs', 'mureka', 'stability_ai']) {
+      assert.equal(
+        isCreationModel('music', remoteModel({
+          model: 'catalog-music-model',
+          vendorCode,
+          modalities: ['text'],
+          outputModalities: ['music'],
+          capabilities: ['music'],
+        })),
+        true,
+        `${vendorCode} music is dispatchable by the generations adapter`,
+      )
+    }
+    for (const vendorCode of ['bytedance', 'google', 'runway', 'stepfun']) {
+      assert.equal(
+        isCreationModel('music', remoteModel({
+          model: 'unsupported-music-model',
+          vendorCode,
+          modalities: ['text'],
+          outputModalities: ['music'],
+          capabilities: ['music'],
+        })),
+        false,
+        `${vendorCode} music has no wired provider surface`,
+      )
+    }
+  })
+
+  it('does not recurse when the default model is deprecated without a published replacement', () => {
+    const service = new CreativeModelCatalogService()
+    const internal = service as unknown as {
+      applyRemoteSnapshot(
+        modality: CreativeModelModality,
+        snapshot: RemoteCreativeModelItem[],
+      ): { entries: unknown[] }
+      remoteLayer: unknown
+    }
+    const applied = internal.applyRemoteSnapshot('sound_effects', [
+      remoteModel({
+        model: STATIC_DEFAULT_MODEL_IDS.sound_effects,
+        vendorCode: 'elevenlabs',
+        modalities: ['text'],
+        outputModalities: ['audio'],
+        capabilities: ['sfx'],
+        releaseStage: CREATIVE_MODEL_RELEASE_STAGE.DEPRECATED,
+        shelfState: CREATIVE_MODEL_SHELF_STATE.LISTED,
+        replacementModel: 'eleven_text_to_sound_v3',
+      }),
+    ])
+    internal.remoteLayer = {
+      version: 4,
+      syncedAt: '',
+      entries: { sound_effects: applied.entries },
+    }
+    const fallback = service.getDefaultModelId('sound_effects')
+    assert.notEqual(
+      fallback,
+      STATIC_DEFAULT_MODEL_IDS.sound_effects,
+      'a live SFX model replaces the deprecated default instead of recursing forever',
+    )
+    assert.equal(service.resolveSelection('sound_effects', 'unknown-model'), fallback)
   })
 })
 
@@ -424,6 +515,15 @@ describe('vendor parameter defaults', () => {
     assert.equal(vendorDefaultParameters('music', 'suno')?.music?.smartDuration, true)
     assert.ok((vendorDefaultParameters('voice', 'elevenlabs')?.voice?.voices.length ?? 0) > 0)
     assert.equal(vendorDefaultParameters('sound_effects', 'elevenlabs')?.sound_effects?.supportsLoop, true)
+  })
+
+  it('bounds image reference uploads to what the wired vendor surface accepts', () => {
+    assert.equal(imageReferenceLimit('google', vendorDefaultParameters('image', 'google')?.image), 0)
+    assert.equal(imageReferenceLimit('kuaishou', vendorDefaultParameters('image', 'kuaishou')?.image), 1)
+    assert.equal(imageReferenceLimit('openai', vendorDefaultParameters('image', 'openai')?.image), 4)
+    assert.equal(imageReferenceLimit('vidu', vendorDefaultParameters('image', 'vidu')?.image), 7)
+    assert.equal(imageReferenceLimit('bytedance', vendorDefaultParameters('image', 'bytedance')?.image), 4)
+    assert.equal(imageReferenceLimit('unknown', undefined), 0)
   })
 
   it('returns no parameters for an unknown vendor or a static-only type', () => {

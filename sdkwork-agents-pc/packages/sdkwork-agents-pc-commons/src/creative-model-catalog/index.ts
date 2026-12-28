@@ -26,6 +26,7 @@ export {
   compareModelRecency,
   generationOperationType,
   groupModelsByVendor,
+  imageReferenceLimit,
   modelMatchesSearch,
   modelParameterSummary,
   modelVersionRank,

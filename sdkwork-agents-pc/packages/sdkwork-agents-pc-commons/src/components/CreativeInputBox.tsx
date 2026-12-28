@@ -3,7 +3,7 @@ import { useCreativeInputBox } from '../hooks/useCreativeInputBox';
 import {
   Image as ImageIcon, Crop, Type, AtSign, ArrowUp, ChevronDown, ChevronUp, Plus, Sparkles,
   Wand2, PlaySquare, Music, AudioLines, Waves, Smile, Accessibility, Check, Settings2, Wrench, Mic, Box,
-  PenTool, RectangleHorizontal, LayoutTemplate, Scan, Minus, Play, Pause, Search, X
+  PenTool, RectangleHorizontal, LayoutTemplate, Scan, Minus, Pause, Search, X
 } from 'lucide-react';
 import { cn } from './MarkdownRenderer';
 import { VideoSettingsDropdown } from './creative/VideoSettingsDropdown';
@@ -48,34 +48,6 @@ const ModelIcon = () => (
     <path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22ZM12 10.5L8.5 7L12 15L15.5 7L12 10.5Z" />
   </svg>
 );
-
-const MOTION_TEMPLATES = [
-  {
-    id: 'lcx',
-    author: '@lcx迷妹团',
-    duration: '00:08',
-    image: 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=300&h=300&q=80'
-  },
-  {
-    id: 'xiangchi',
-    author: '@想吃烧仙草',
-    duration: '00:06',
-    image: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=300&h=300&q=80',
-    grayscale: true
-  },
-  {
-    id: 'kkgg',
-    author: '@kkgg',
-    duration: '00:02',
-    image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&h=300&q=80'
-  },
-  {
-    id: 'qingmo',
-    author: '@青墨qm',
-    duration: '00:09',
-    image: 'https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?auto=format&fit=crop&w=300&h=300&q=80'
-  }
-];
 
 
 export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
@@ -171,11 +143,15 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
     videoGenerationMode,
     videoOutputAudio,
     videoDurationRange,
+    videoSupportsReferenceImages,
+    videoRequiresReferenceImage,
     videoAudio, setVideoAudio,
     imageAspectRatioOptions,
     imageResolutionOptions,
     imageCustomSize,
     imageMaxCount,
+    imageMaxReferenceImages,
+    imageMinReferenceImages,
     musicDurationRange,
     musicSmartDurationAllowed,
     musicSupportsLyrics,
@@ -192,38 +168,62 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
   const [uploadedAudioResource, setUploadedAudioResource] = React.useState<AgentsDriveMediaResource | null>(null);
   const [uploadError, setUploadError] = React.useState<string | null>(null);
 
+  // Mode-scoped uploads must not leak into another creation surface: an audio
+  // clip uploaded for a digital human must not become `audioUrl` on an image
+  // or video command, and action motion videos belong only to motion mimicry.
+  React.useEffect(() => {
+    if (!isDigitalHuman) {
+      setUploadedAudioName((previous) => (previous === null ? previous : null));
+      setUploadedAudioResource((previous) => (previous === null ? previous : null));
+      if (audioInputRef.current) audioInputRef.current.value = '';
+    }
+    if (!isAction) {
+      setCharacterImage((previous) => (previous === null ? previous : null));
+      setCharacterImageResource((previous) => (previous === null ? previous : null));
+      setUploadedMotionVideo((previous) => (previous === null ? previous : null));
+    } else {
+      setUploadedImageResources((previous) => (previous.length === 0 ? previous : []));
+      setUploadedImages((previous) => (previous.length === 0 ? previous : []));
+    }
+  }, [isAction, isDigitalHuman]);
+
+  const showReferenceUploadTile = isAgent
+    || isDigitalHuman
+    || (isImage && imageMaxReferenceImages > 0)
+    || (isVideo && videoSupportsReferenceImages);
+
+  // A model that accepts no/fewer references must not keep uploads from an
+  // earlier model (Gemini rejects every URL reference; Kling accepts exactly
+  // one; text-only video models would silently drop a reference image).
+  React.useEffect(() => {
+    if (isImage) {
+      const limit = imageMaxReferenceImages;
+      if (uploadedImageResources.length > limit) {
+        const trimmed = uploadedImageResources.slice(0, limit);
+        setUploadedImageResources(trimmed);
+        setUploadedImages(trimmed.map((media) => media.url ?? ''));
+        if (limit === 0 && fileInputRef.current) fileInputRef.current.value = '';
+      }
+      return;
+    }
+    if (!showReferenceUploadTile && uploadedImageResources.length > 0) {
+      setUploadedImageResources([]);
+      setUploadedImages([]);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  }, [isImage, imageMaxReferenceImages, showReferenceUploadTile, uploadedImageResources]);
+
   // Action mimicry (动作模仿) states and refs
   const [characterImage, setCharacterImage] = React.useState<string | null>(null);
   const [characterImageResource, setCharacterImageResource] = React.useState<AgentsDriveMediaResource | null>(null);
-  const [selectedTemplate, setSelectedTemplate] = React.useState<{ id: string; author: string; duration: string; image: string; grayscale?: boolean } | null>(null);
   const [uploadedMotionVideo, setUploadedMotionVideo] = React.useState<{
     name: string;
     url: string;
     resource: AgentsDriveMediaResource;
   } | null>(null);
-  const [isMotionMenuOpen, setIsMotionMenuOpen] = React.useState(false);
-  const [isTemplatePopoverOpen, setIsTemplatePopoverOpen] = React.useState(false);
 
   const characterInputRef = React.useRef<HTMLInputElement>(null);
   const motionVideoInputRef = React.useRef<HTMLInputElement>(null);
-  const motionMenuRef = React.useRef<HTMLDivElement>(null);
-  const templatePopoverRef = React.useRef<HTMLDivElement>(null);
-
-  React.useEffect(() => {
-    const handleOutsideClick = (e: MouseEvent) => {
-      const target = e.target as HTMLElement;
-      if (isMotionMenuOpen && !motionMenuRef.current?.contains(target)) {
-        setIsMotionMenuOpen(false);
-      }
-      if (isTemplatePopoverOpen && !templatePopoverRef.current?.contains(target)) {
-        setIsTemplatePopoverOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleOutsideClick);
-    return () => {
-      document.removeEventListener('mousedown', handleOutsideClick);
-    };
-  }, [isMotionMenuOpen, isTemplatePopoverOpen]);
 
   const triggerAudioUpload = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -261,21 +261,27 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
     }
     event.target.value = '';
     if (files.length === 0) return;
+    const accepted = isImage
+      ? files.slice(0, Math.max(0, imageMaxReferenceImages - uploadedImageResources.length))
+      : files;
+    if (accepted.length === 0) return;
     setUploadError(null);
-    void Promise.all(files.map((file) => agentsDriveUploadService.upload({
+    void Promise.all(accepted.map((file) => agentsDriveUploadService.upload({
       file,
       purpose: 'agent-creative-image',
       resourceId: uploadResourceId,
     }))).then((uploaded) => {
-      setUploadedImageResources((previous) => [...previous, ...uploaded]);
-      setUploadedImages((previous) => [...previous, ...uploaded.map((media) => media.url ?? '')]);
+      setUploadedImageResources((previous) => [...previous, ...uploaded].slice(0, isImage ? imageMaxReferenceImages : undefined));
+      setUploadedImages((previous) => [...previous, ...uploaded.map((media) => media.url ?? '')].slice(0, isImage ? imageMaxReferenceImages : undefined));
     }).catch((error) => {
       console.error('Creative image Drive upload failed', error);
       setUploadError(translateAgentsPcCreativeText('agents.creative.input.uploadImageFailed'));
     });
   };
 
-  const hasActionInput = isAction && Boolean(characterImage && (selectedTemplate || uploadedMotionVideo));
+  // The provider adapter requires a real motion reference video; there are no
+  // built-in template video assets, so only an uploaded video is a valid input.
+  const hasActionInput = isAction && Boolean(characterImage && uploadedMotionVideo);
   // A digital human needs its portrait plus one driver: a text prompt or an
   // uploaded driving audio clip. Audio-only is a first-class submit, so the
   // empty prompt must not block it.
@@ -284,7 +290,18 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
     && (Boolean(input.trim()) || Boolean(uploadedAudioResource));
   // A lyrics-to-music command can be driven by the lyrics field alone.
   const hasMusicLyricsInput = isMusic && musicSupportsLyrics && Boolean(musicLyrics.trim());
-  const canSubmit = Boolean(input.trim()) || hasActionInput || hasDigitalHumanInput || hasMusicLyricsInput;
+  const videoInputReady = !isVideo || (
+    (!videoRequiresReferenceImage || uploadedImageResources.length > 0)
+    && (videoSettingsMode !== 'first_last' || uploadedImageResources.length >= 2)
+  );
+  const imageInputReady = !isImage
+    || uploadedImageResources.length >= imageMinReferenceImages;
+  const canSubmit = videoInputReady && imageInputReady && (
+    Boolean(input.trim())
+    || hasActionInput
+    || hasDigitalHumanInput
+    || hasMusicLyricsInput
+  );
 
   const handleSubmit = () => {
     if (onSubmit) {
@@ -305,9 +322,9 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
         duration: isVideo
           ? videoDuration
           : (isMusic
-            ? (musicSmartDuration ? undefined : musicDuration)
+            ? (musicDurationRange && !musicSmartDuration ? musicDuration : undefined)
             : (isSfx ? sfxDuration : undefined)),
-        loop: isSfx ? sfxLoop : undefined,
+        loop: isSfx && sfxSupportsLoop ? sfxLoop : undefined,
         // Composer reference mode plus the precise catalog generation mode the
         // vendor adapter dispatches on (`reference_to_video`, `start_end_frame`).
         videoMode: isVideo ? videoSettingsMode : undefined,
@@ -373,7 +390,6 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
             : []),
         ],
         characterImage: characterImageResource?.uri,
-        selectedTemplate,
         // Agent mode: the orchestration model plus the media models the agent
         // may call, split by the catalogs they belong to.
         ...(isAgent ? {
@@ -394,7 +410,6 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
       setUploadedAudioResource(null);
       setCharacterImage(null);
       setCharacterImageResource(null);
-      setSelectedTemplate(null);
       setUploadedMotionVideo(null);
       if (textareaRef.current) {
         textareaRef.current.style.height = 'auto';
@@ -429,14 +444,16 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
       duration: isVideo
         ? videoDuration
         : (isMusic
-          ? (musicSmartDuration ? undefined : musicDuration)
+          ? (musicDurationRange && !musicSmartDuration ? musicDuration : undefined)
           : (isSfx ? sfxDuration : undefined)),
       videoMode: isVideo ? videoSettingsMode : undefined,
       audio: isVideo ? videoAudio : undefined,
-      loop: isSfx ? sfxLoop : undefined,
+      loop: isSfx && sfxSupportsLoop ? sfxLoop : undefined,
       imageWidth: isImage ? imageWidth : undefined,
       imageHeight: isImage ? imageHeight : undefined,
       count: isImage ? imageCount : undefined,
+      lyrics: isMusic && musicSupportsLyrics ? (musicLyrics.trim() || undefined) : undefined,
+      instrumental: isMusic && musicSupportsInstrumental ? musicInstrumental : undefined,
     },
     prompt: input,
     hasReferenceImages: uploadedImages.length > 0,
@@ -512,7 +529,6 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
               resourceId: uploadResourceId,
             }).then((media) => {
               setUploadedMotionVideo({ name: media.fileName ?? '', url: media.url ?? '', resource: media });
-              setSelectedTemplate(null);
             }).catch((error) => {
               console.error('Motion video Drive upload failed', error);
               setUploadError(translateAgentsPcCreativeText('agents.creative.input.uploadMotionVideoFailed'));
@@ -574,39 +590,26 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
               className="relative cursor-pointer group animate-in fade-in duration-300"
               onClick={(e) => {
                 e.stopPropagation();
-                setIsMotionMenuOpen(!isMotionMenuOpen);
+                motionVideoInputRef.current?.click();
               }}
+              title={translateAgentsPcCreativeText('agents.creative.input.uploadReferenceVideo')}
             >
-              {selectedTemplate || uploadedMotionVideo ? (
+              {uploadedMotionVideo ? (
                 <div
                   className="w-[60px] h-[80px] rounded-xl overflow-hidden transition-all duration-300 rotate-3 hover:scale-[1.05] hover:rotate-0 relative bg-zinc-900"
                 >
-                  {selectedTemplate ? (
-                    <>
-                      <img src={selectedTemplate.image} className="w-full h-full object-cover" alt={translateAgentsPcCreativeText('agents.creative.input.motionTemplateAlt')} referrerPolicy="no-referrer" />
-                      {/* Duration Tag */}
-                      <div className="absolute bottom-1 left-1 bg-black/60 text-white text-[8px] font-semibold px-1 rounded scale-90 origin-bottom-left">
-                        {selectedTemplate.duration}
-                      </div>
-                      {/* Scan/Maximize Icon on Bottom Right */}
-                      <div className="absolute bottom-1 right-1 text-white/80">
-                        <Scan size={8} />
-                      </div>
-                    </>
-                  ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center bg-zinc-800 text-zinc-300 p-1">
-                      <PlaySquare size={18} className="text-[#4080FF]" />
-                      <span className="text-[8px] mt-1 text-center truncate max-w-full leading-tight opacity-80">{uploadedMotionVideo?.name}</span>
-                    </div>
-                  )}
+                  <div className="w-full h-full flex flex-col items-center justify-center bg-zinc-800 text-zinc-300 p-1">
+                    <PlaySquare size={18} className="text-[#4080FF]" />
+                    <span className="text-[8px] mt-1 text-center truncate max-w-full leading-tight opacity-80">{uploadedMotionVideo.name}</span>
+                  </div>
 
                   {/* Remove Button */}
                   <button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
-                      setSelectedTemplate(null);
                       setUploadedMotionVideo(null);
+                      if (motionVideoInputRef.current) motionVideoInputRef.current.value = '';
                     }}
                     className="absolute top-1 right-1 w-4 h-4 bg-black/80 hover:bg-black text-white hover:text-red-400 rounded-full flex items-center justify-center transition-all hover:scale-110 z-10 cursor-pointer"
                     title={translateAgentsPcCreativeText('agents.creative.input.removeMotion')}
@@ -622,106 +625,10 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
                   <span className="text-[11px] text-[var(--ag-color-text-secondary,#5B6B88)] mt-1 font-medium">{translateAgentsPcCreativeText('agents.creative.input.motion')}</span>
                 </div>
               )}
-
-              {/* Dropdown Menu: "选择模板" or "上传参考视频" */}
-              {isMotionMenuOpen && (
-                <div
-                  ref={motionMenuRef}
-                  className="absolute left-1/2 -translate-x-1/2 top-[84px] w-[140px] bg-white rounded-xl p-1 z-50 animate-in fade-in zoom-in-95 duration-100 dark:bg-[#202024]"
-                >
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setIsMotionMenuOpen(false);
-                      setIsTemplatePopoverOpen(true);
-                    }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-zinc-600 hover:text-zinc-900 hover:bg-black/5 transition-colors text-[13px] font-medium dark:text-zinc-300 dark:hover:text-white dark:hover:bg-[#26262A]"
-                  >
-                    <LayoutTemplate size={14} className="text-zinc-400" />
-                    <span>{translateAgentsPcCreativeText('agents.creative.input.selectTemplate')}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setIsMotionMenuOpen(false);
-                      motionVideoInputRef.current?.click();
-                    }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-zinc-600 hover:text-zinc-900 hover:bg-black/5 transition-colors text-[13px] font-medium dark:text-zinc-300 dark:hover:text-white dark:hover:bg-[#26262A]"
-                  >
-                    <ArrowUp size={14} className="text-zinc-400" />
-                    <span>{translateAgentsPcCreativeText('agents.creative.input.uploadReferenceVideo')}</span>
-                  </button>
-                </div>
-              )}
             </div>
-
-            {/* Template Selection Popover (shown above the bar) */}
-            {isTemplatePopoverOpen && (
-              <div
-                ref={templatePopoverRef}
-                className="absolute left-0 bottom-[96px] w-[350px] bg-white rounded-2xl p-4 z-55 animate-in fade-in slide-in-from-bottom-2 duration-200 dark:bg-[#1B1B1E]"
-              >
-                <div className="text-[12px] font-semibold text-zinc-400 mb-3 select-none flex items-center justify-between">
-                  <span>{translateAgentsPcCreativeText('agents.creative.input.chooseMotionTemplate')}</span>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setIsTemplatePopoverOpen(false);
-                    }}
-                    className="text-zinc-500 hover:text-white transition-colors"
-                  >
-                    <X size={14} />
-                  </button>
-                </div>
-                <div className="grid grid-cols-2 gap-3 max-h-[280px] overflow-y-auto custom-scrollbar pr-1">
-                  {MOTION_TEMPLATES.map((tpl) => (
-                    <div
-                      key={tpl.id}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSelectedTemplate(tpl);
-                        setUploadedMotionVideo(null);
-                        setIsTemplatePopoverOpen(false);
-                      }}
-                      className="group/item cursor-pointer flex flex-col gap-1.5"
-                    >
-                      {/* Thumbnail Container */}
-                      <div className="relative aspect-[4/3] rounded-xl overflow-hidden transition-colors bg-zinc-900">
-                        <img
-                          src={tpl.image}
-                          className={cn(
-                            "w-full h-full object-cover transition-transform duration-300 group-hover/item:scale-105",
-                            tpl.grayscale ? "grayscale" : ""
-                          )}
-                          alt={tpl.author}
-                          referrerPolicy="no-referrer"
-                        />
-                        {/* Play overlay */}
-                        <div className="absolute inset-0 bg-black/20 opacity-0 group-hover/item:opacity-100 transition-opacity flex items-center justify-center">
-                          <Play size={18} className="text-white fill-white" />
-                        </div>
-                        {/* Duration Overlay */}
-                        <div className="absolute bottom-1.5 left-1.5 bg-black/60 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">
-                          {tpl.duration}
-                        </div>
-                        {/* Expand Icon Overlay */}
-                        <div className="absolute bottom-1.5 right-1.5 text-white/80 group-hover/item:text-white transition-colors">
-                          <Scan size={12} />
-                        </div>
-                        </div>
-                      {/* Description Label below */}
-                      <span className="text-[11px] text-zinc-400 font-medium truncate group-hover/item:text-zinc-200 px-1 transition-colors">
-                        {translateAgentsPcCreativeText('agents.creative.input.templateAuthor', { author: tpl.author })}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-                </div>
-            )}
           </div>
+        ) : !showReferenceUploadTile ? (
+          null
         ) : uploadedImages.length === 0 ? (
           /* Square upload tile: the affordance is a 60x60 grid cell, so the
              four-character label keeps its optical margin instead of being

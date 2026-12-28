@@ -468,6 +468,42 @@ test('saveToAssets resolves each result generationId on a multi-tool agent turn'
   assert.equal(hasUnsavedResults(finalMessage), false);
 });
 
+test('a reloaded turn restores its composer settings for exact regenerate', async () => {
+  const previousLocalStorage = (globalThis as { localStorage?: unknown }).localStorage;
+  const backingStore = new Map<string, string>();
+  (globalThis as { localStorage?: unknown }).localStorage = {
+    getItem: (key: string) => backingStore.get(key) ?? null,
+    setItem: (key: string, value: string) => { backingStore.set(key, value); },
+    removeItem: (key: string) => { backingStore.delete(key); },
+  };
+  try {
+    const settings = {
+      model: 'viduq3-pro',
+      ratio: '16:9',
+      resolution: '720p',
+      duration: 5,
+      lyrics: '[Verse]\nmoonlight',
+      agentVideoModels: ['viduq3-pro'],
+    };
+    CreativeSessionStore.rememberSettings('g-settings', settings);
+    const session = await CreativeService.buildConversationSession(
+      fakeMediaService({ 'g-settings': [mediaResult('res-1', 'video', 'https://cdn.example/v.mp4')] }),
+      'conv-settings',
+      [record({
+        id: 'g-settings',
+        conversationId: 'conv-settings',
+        promptPreview: 'a clip',
+        modality: 'video',
+        operationType: 'text_to_video',
+      })],
+    );
+    assert.ok(session);
+    assert.deepEqual(session.messages[1].settings, settings);
+  } finally {
+    (globalThis as { localStorage?: unknown }).localStorage = previousLocalStorage;
+  }
+});
+
 test('an agent turn survives a reload with its prompt and rehydrated media', async () => {
   const previousLocalStorage = (globalThis as { localStorage?: unknown }).localStorage;
   const backingStore = new Map<string, string>();

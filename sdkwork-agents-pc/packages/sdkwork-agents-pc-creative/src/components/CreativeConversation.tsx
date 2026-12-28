@@ -11,7 +11,7 @@ interface CreativeConversationProps {
   onPreviewMedia: (message: CreativeMessage, index: number) => void;
   onSetCarouselIndex: (messageId: string, index: number) => void;
   onToggleLayout: (messageId: string) => void;
-  onSend: (text: string, mode: string) => void;
+  onSend: (text: string, mode: string, settings?: Record<string, unknown>) => void;
   onSaveToAssets: (message: CreativeMessage) => Promise<void>;
   onDelete: (messageId: string) => void;
 }

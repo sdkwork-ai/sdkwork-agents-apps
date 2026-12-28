@@ -94,6 +94,7 @@ function toAssistantMessage(
   media: readonly GenerationMediaResult[],
   messageId = record.id,
   prompt = record.promptPreview || record.operationType,
+  settings?: Record<string, unknown>,
 ): CreativeMessage {
   const mode = toMode(record);
   const imageUrls = media.filter((item) => item.kind === 'image').map((item) => item.url);
@@ -132,6 +133,7 @@ function toAssistantMessage(
     // show "saved to assets" and offer a manual save for results the server
     // auto-save could not persist.
     generationId: record.id,
+    ...(settings && Object.keys(settings).length > 0 ? { settings } : {}),
     results: media.map((item) => {
       const expiresAt = readCreativeResultExpiresAt(item.generationResult);
       return {
@@ -156,6 +158,12 @@ function toAssistantMessage(
  */
 export interface CreativeGenerationOptions {
   hasReferenceImages?: boolean;
+  /**
+   * Command-plane prompt when it differs from the display prompt (for example
+   * lyrics-only music or audio-only avatar turns where the card shows a label).
+   * Omitted keeps the passed prompt.
+   */
+  commandPrompt?: string;
   /**
    * Precise generation mode resolved from the selected model's catalog profile
    * (`reference_to_video`, `start_end_frame`, ...). The app API routes by
@@ -280,6 +288,7 @@ const SESSION_PINNED_PREFIX = 'creative_session_pinned:';
 const SESSION_HIDDEN_PREFIX = 'creative_session_hidden:';
 const HIDDEN_RECORD_IDS_KEY = 'creative_hidden_record_ids';
 const RECORD_PROMPTS_KEY = 'creative_record_prompts';
+const RECORD_SETTINGS_KEY = 'creative_record_settings';
 /** Kept prompts are only a display/replay cache; cap the account-scoped map. */
 const RECORD_PROMPTS_LIMIT = 200;
 /**
@@ -467,6 +476,60 @@ export const CreativeSessionStore = {
       .slice(-RECORD_PROMPTS_LIMIT);
     writeAccountScopedItem(RECORD_PROMPTS_KEY, JSON.stringify(Object.fromEntries(entries)));
   },
+  /**
+   * Composer snapshot that produced one generation record.
+   *
+   * The generations record does not carry frontend settings (model,
+   * parameters, references, lyrics), so "regenerate" lost them after reload.
+   * Keeping the snapshot account-scoped lets the card replay the exact turn.
+   */
+  rememberSettings(recordId: string, settings: Record<string, unknown> | undefined): void {
+    const id = recordId.trim();
+    if (!id || !settings || Object.keys(settings).length === 0) return;
+    let cache: Record<string, { settings: Record<string, unknown>; savedAt: number }> = {};
+    try {
+      const raw = readAccountScopedItem(RECORD_SETTINGS_KEY);
+      const parsed: unknown = raw ? JSON.parse(raw) : {};
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
+          if (!value || typeof value !== 'object' || Array.isArray(value)) continue;
+          const candidate = value as { settings?: unknown; savedAt?: unknown };
+          if (!candidate.settings || typeof candidate.settings !== 'object' || Array.isArray(candidate.settings)) continue;
+          cache[key] = {
+            settings: candidate.settings as Record<string, unknown>,
+            savedAt: typeof candidate.savedAt === 'number' ? candidate.savedAt : 0,
+          };
+        }
+      }
+    } catch {
+      cache = {};
+    }
+    cache[id] = { settings, savedAt: Date.now() };
+    const entries = Object.entries(cache)
+      .sort(([, left], [, right]) => left.savedAt - right.savedAt)
+      .slice(-RECORD_PROMPTS_LIMIT);
+    try {
+      writeAccountScopedItem(RECORD_SETTINGS_KEY, JSON.stringify(Object.fromEntries(entries)));
+    } catch {
+      // Storage can be unavailable or full; regenerate still uses defaults.
+    }
+  },
+  settingsFor(recordId: string): Record<string, unknown> | undefined {
+    try {
+      const raw = readAccountScopedItem(RECORD_SETTINGS_KEY);
+      if (!raw) return undefined;
+      const parsed: unknown = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return undefined;
+      const entry = (parsed as Record<string, unknown>)[recordId];
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return undefined;
+      const settings = (entry as { settings?: unknown }).settings;
+      return settings && typeof settings === 'object' && !Array.isArray(settings)
+        ? settings as Record<string, unknown>
+        : undefined;
+    } catch {
+      return undefined;
+    }
+  },
   readPromptCache(): Record<string, { prompt: string; savedAt: number }> {
     try {
       const raw = readAccountScopedItem(RECORD_PROMPTS_KEY);
@@ -564,7 +627,13 @@ export class CreativeService {
         createdAt: record.createdAt,
         promptMissing: !storedPrompt && !promptPreview,
       };
-      const assistantMessage = toAssistantMessage(record, media, record.id, prompt);
+      const assistantMessage = toAssistantMessage(
+        record,
+        media,
+        record.id,
+        prompt,
+        CreativeSessionStore.settingsFor(record.id),
+      );
       pairs.push({
         createdAt: record.createdAt,
         order: order++,
@@ -814,10 +883,13 @@ export class CreativeService {
     const audioDrivenAvatar = operationType === 'avatar'
       && typeof commandParameters?.audioUrl === 'string'
       && commandParameters.audioUrl.trim().length > 0;
+    const requestPrompt = options.commandPrompt !== undefined
+      ? options.commandPrompt.trim()
+      : prompt.trim();
     const command = await generationsService.create({
       modality,
       operationType,
-      prompt: audioDrivenAvatar ? '' : prompt,
+      prompt: audioDrivenAvatar ? '' : requestPrompt,
       ...(options.conversationId?.trim()
         ? { conversationId: options.conversationId.trim() }
         : {}),
@@ -842,10 +914,18 @@ export class CreativeService {
     if (media.length === 0) {
       throw new Error('Generation completed without a renderable media result.');
     }
-    // Keep the submitted prompt: the record only stores a capped preview, and
-    // a reloaded turn must show (and be able to replay) what the user wrote.
+    // Keep the submitted prompt and composer snapshot: the record only stores
+    // a capped preview and has no frontend settings, and a reloaded turn must
+    // show and be able to replay what the user submitted.
     CreativeSessionStore.rememberPrompt(record.id, prompt);
-    const finalMessage = toAssistantMessage(record, media, pendingMessage.id, prompt);
+    CreativeSessionStore.rememberSettings(record.id, options.replaySettings);
+    const finalMessage = toAssistantMessage(
+      record,
+      media,
+      pendingMessage.id,
+      prompt,
+      options.replaySettings,
+    );
     onUpdate(finalMessage);
     return finalMessage;
   }

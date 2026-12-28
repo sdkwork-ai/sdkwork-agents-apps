@@ -127,11 +127,17 @@ export function useCreativeCreditEstimate(
           : undefined,
       }).filter(([, value]) => value !== undefined && value !== null && value !== ''),
     );
+    const lyrics = typeof settings.lyrics === 'string' ? settings.lyrics.trim() : '';
+    const operationType = modality === 'music' && lyrics
+      ? 'lyrics_to_music'
+      : dispatch.operationType;
     const parameters = {
       ...(vendorCode ? { vendor: vendorCode } : {}),
       // Precise mode: the pricing catalog selects the video tier from the
       // generation mode's profile, not from the routed operation alone.
       ...(generationMode ? { generationMode } : {}),
+      ...(lyrics ? { lyrics } : {}),
+      ...(settings.instrumental ? { instrumental: true } : {}),
       ...(Object.keys(generationConfig).length > 0 ? { generationConfig } : {}),
     };
 
@@ -149,7 +155,7 @@ export function useCreativeCreditEstimate(
       agentsGenerationsService
         .estimateCredits({
           modality,
-          operationType: dispatch.operationType,
+          operationType,
           ...(resolvedModel ? { model: resolvedModel } : {}),
           ...(Object.keys(parameters).length > 0 ? { parameters } : {}),
           ...(prompt?.trim() ? { prompt: prompt.trim() } : {}),
@@ -220,6 +226,8 @@ export function useCreativeCreditEstimate(
     settings.loop,
     settings.imageWidth,
     settings.imageHeight,
+    settings.lyrics,
+    settings.instrumental,
     prompt,
     musicSmartDuration,
   ]);

@@ -73,6 +73,42 @@ export function toCreativeReference(resource: CreativeMediaResourceLike): Record
 }
 
 /**
+ * Separates the prompt shown in the transcript from the prompt sent on the wire.
+ *
+ * Structured-only turns (lyrics-only music, audio-only digital human,
+ * reference-only motion mimicry) have no typed prompt; the card still needs a
+ * readable label while the command must carry an empty prompt because the
+ * attachment/lyrics is the driver.
+ */
+export function resolveCreativeSubmissionPrompt(
+  text: string,
+  mode: string,
+  settings: Record<string, unknown> | undefined,
+  modeLabel: string,
+): { displayPrompt: string; commandPrompt: string } {
+  const rawPrompt = text.trim();
+  const lyricText = typeof settings?.lyrics === 'string' ? settings.lyrics.trim() : '';
+  const hasReferenceAssets = Array.isArray(settings?.referenceAssets)
+    && settings.referenceAssets.length > 0;
+  const hasUploadedAudio = typeof settings?.uploadedAudio === 'string'
+    && settings.uploadedAudio.trim().length > 0;
+  const hasStructuredInput = Boolean(lyricText) || hasReferenceAssets || hasUploadedAudio;
+  const displayPrompt = rawPrompt || lyricText || (hasStructuredInput ? modeLabel : '');
+  if (!displayPrompt) {
+    return { displayPrompt: '', commandPrompt: '' };
+  }
+  const structuredOnly = hasStructuredInput && (
+    !rawPrompt
+    || (lyricText.length > 0 && rawPrompt === lyricText)
+    || rawPrompt === modeLabel
+  );
+  return {
+    displayPrompt,
+    commandPrompt: structuredOnly ? '' : rawPrompt,
+  };
+}
+
+/**
  * Build the command payload fragments for one creative submit.
  *
  * @param settings - the input box's live settings snapshot.
