@@ -393,7 +393,7 @@ export class AgentsGenerationsService {
    */
   async getAutoSaveToDrive(): Promise<boolean> {
     const client = await this.getClient();
-    const preference = await client.generations.storagePreferences.get();
+    const preference = await client.generations.storagePreferences.retrieve();
     return preference.autoSaveToDrive;
   }
 

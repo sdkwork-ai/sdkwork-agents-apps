@@ -10,6 +10,7 @@ export {
   STATIC_DEFAULT_MODEL_IDS,
   clampDurationSeconds,
   generationOperationType,
+  resetAgentLlmModelsCache,
   resolveCreativeDispatch,
   resolveVideoGenerationMode,
   supportedImageAspectRatios,
