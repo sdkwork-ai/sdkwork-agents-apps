@@ -382,18 +382,18 @@ test('sound-effect generation reaches soundEffects.create with loop and duration
     mock,
     'sfx',
     'rain on a tin roof',
-    { model: 'eleven_text_to_sound_v2', ratio: '1:1', duration: 4, loop: true },
+    { model: 'kling-sound-t2a', ratio: '1:1', duration: 5, loop: true },
   );
 
   assert.equal(mock.calls.length, 1);
   const call = mock.calls[0];
   assert.equal(call.operation, 'soundEffects.create');
-  assert.equal(call.body.model, 'eleven_text_to_sound_v2');
+  assert.equal(call.body.model, 'kling-sound-t2a');
   const parameters = call.body.parameters as Record<string, unknown>;
-  assert.equal(parameters.vendor, 'elevenlabs');
+  assert.equal(parameters.vendor, 'kuaishou');
   assert.deepEqual(parameters.generationConfig, {
     aspectRatio: '1:1',
-    durationSeconds: 4,
+    durationSeconds: 5,
     loop: true,
   });
 });
@@ -612,7 +612,7 @@ test('every creation type mints an idempotency key and routes through one comman
     ['video', 'viduq3-pro', 'videos.textToVideo'],
     ['music', 'suno-v6', 'music.textToMusic'],
     ['voice', 'eleven_flash_v2_5', 'voice.speech'],
-    ['sfx', 'eleven_text_to_sound_v2', 'soundEffects.create'],
+    ['sfx', 'kling-sound-t2a', 'soundEffects.create'],
     ['digital_human', 'kling-ai-avatar-v2', 'videos.avatar'],
     ['action', 'kling-v3', 'videos.motionMimicry'],
   ];

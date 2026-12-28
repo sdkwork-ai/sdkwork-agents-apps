@@ -19,6 +19,10 @@
  * Regenerate after a catalog bump:
  *
  *   node scripts/generate-creative-model-catalog.mjs
+ *
+ * Verify the committed file is in sync without writing:
+ *
+ *   node scripts/generate-creative-model-catalog.mjs --check
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -35,6 +39,7 @@ const target = join(
   'creative-model-catalog',
   'staticCreativeModelCatalog.ts',
 )
+const checkOnly = process.argv.includes('--check')
 
 /**
  * One creation type's catalog selection rule.
@@ -65,7 +70,7 @@ const PROFILES = {
     capability: 'music',
     queryCapabilities: ['music'],
     outputModalities: ['music'],
-    vendorCodes: ['suno', 'minimax'],
+    vendorCodes: ['suno', 'minimax', 'elevenlabs', 'mureka', 'stability_ai'],
     excludedModelIdTokens: [],
   },
   voice: {
@@ -83,8 +88,50 @@ const PROFILES = {
     // unfiltered and the client keeps only the sound-effect models.
     queryCapabilities: [],
     outputModalities: ['audio'],
-    vendorCodes: ['elevenlabs'],
-    excludedModelIdTokens: [],
+    // ElevenLabs, Kling and Vidu have wired sound-effect surfaces; the Kling
+    // video-to-audio and Vidu timing-conditioned variants need inputs the
+    // composer does not carry, so they are excluded.
+    vendorCodes: ['elevenlabs', 'kuaishou', 'vidu'],
+    excludedModelIdTokens: ['v2a', 'timing2audio'],
+  },
+  digital_human: null,
+  action: null,
+}
+
+/**
+ * Static-only creation types are selected from the catalog's video profiles:
+ * a model whose profile declares `avatar` or `motion_control` is a real vendor
+ * model id the adapter can submit, unlike picker-only mode labels.
+ */
+const STATIC_ONLY_PROFILES = {
+  digital_human: {
+    profileMode: 'avatar',
+    vendorCodes: ['kuaishou'],
+    preferredOrder: ['kling-ai-avatar-v2', 'kling-v3'],
+    copy: {
+      'kling-ai-avatar-v2': {
+        label: 'Kling Avatar v2',
+        desc: 'Kling Avatar v2 turns a character image and driving audio into a lip-synced digital-human video.',
+        spark: true,
+      },
+      'kling-v3': {
+        label: 'Kling v3',
+        desc: 'Kling Video 3.0 also exposes the digital-human avatar surface at up to 1080p.',
+      },
+    },
+  },
+  action: {
+    profileMode: 'motion_control',
+    vendorCodes: ['kuaishou'],
+    preferredOrder: ['kling-v3'],
+    copy: {
+      'kling-v3': {
+        label: 'Kling v3',
+        desc: 'Kling Video 3.0 motion control: a performance reference video drives the character image at up to 1080p.',
+        spark: true,
+        isNew: true,
+      },
+    },
   },
 }
 
@@ -132,7 +179,8 @@ const RESOLUTION_RANK = {
  *
  * `resolutions` lists the tiers the adapter transmits (or that the vendor's
  * fixed output matches); `customSize` marks vendors whose surface accepts an
- * explicit `WIDTHxHEIGHT`; `maxCount` is the per-command image limit.
+ * explicit `WIDTHxHEIGHT`; `maxCount` is the per-command image limit;
+ * `maxReferenceImages` bounds the reference uploads the wired surface accepts.
  */
 const IMAGE_POLICIES = {
   openai: {
@@ -140,12 +188,14 @@ const IMAGE_POLICIES = {
     resolutions: ['1K', '2K', '4K'],
     customSize: true,
     maxCount: 4,
+    maxReferenceImages: 4,
   },
   bytedance: {
     aspectRatios: ['1:1', '4:3', '3:4', '16:9', '9:16', '21:9'],
     resolutions: ['1K', '2K', '4K'],
     customSize: true,
     maxCount: 4,
+    maxReferenceImages: 4,
   },
   kuaishou: {
     // Kling images take an aspect ratio only; the surface exposes no size tier.
@@ -153,20 +203,36 @@ const IMAGE_POLICIES = {
     resolutions: ['1K'],
     customSize: false,
     maxCount: 1,
+    maxReferenceImages: 1,
   },
   vidu: {
     aspectRatios: ['1:1', '4:3', '3:4', '16:9', '9:16'],
     resolutions: ['1K', '2K', '4K'],
     customSize: false,
     maxCount: 1,
+    maxReferenceImages: 7,
   },
   google: {
-    // Gemini images take an aspect ratio plus a sample count.
+    // The wired Gemini image surface
+    // (`/google/v1beta/models/{model}:generateImages`) accepts base64-encoded
+    // reference bytes only, while the command plane carries image URLs; the
+    // adapter rejects a reference-conditioned Gemini image command instead of
+    // silently dropping the references. The picker therefore advertises the
+    // text-only surface, not a reference-edit one.
     aspectRatios: ['1:1', '4:3', '3:4', '16:9', '9:16', '21:9'],
     resolutions: ['1K'],
     customSize: false,
     maxCount: 4,
+    maxReferenceImages: 0,
   },
+}
+
+/**
+ * Per-model reference constraints the vendor policy alone does not express.
+ * `viduq1` is reference-only: the vendor rejects a text-only submit.
+ */
+const IMAGE_REFERENCE_OVERRIDES = {
+  'vidu/viduq1': { minReferenceImages: 1 },
 }
 
 /** Music parameter policy per vendor surface. */
@@ -174,39 +240,74 @@ const MUSIC_POLICIES = {
   suno: {
     duration: { minSeconds: 5, maxSeconds: 300, stepSeconds: 5, values: [], defaultSeconds: 120 },
     smartDuration: true,
+    // Suno composes `lyrics_to_music` prompts from the lyrics field and
+    // rejects the instrumental / lyrics-optimizer flags.
+    supportsLyrics: true,
+    supportsInstrumental: false,
   },
-  // MiniMax music takes lyrics/prompt only; the vendor decides the length.
-  minimax: { duration: null, smartDuration: false },
+  minimax: {
+    duration: null,
+    smartDuration: false,
+    supportsLyrics: true,
+    supportsInstrumental: true,
+  },
+  elevenlabs: {
+    duration: null,
+    smartDuration: false,
+    supportsLyrics: true,
+    supportsInstrumental: true,
+  },
+  mureka: {
+    duration: null,
+    smartDuration: false,
+    supportsLyrics: true,
+    supportsInstrumental: false,
+  },
+  stability_ai: {
+    duration: null,
+    smartDuration: false,
+    supportsLyrics: false,
+    supportsInstrumental: false,
+  },
 }
 
 /**
- * Speech voices offered per vendor surface. The catalog voice lists are
- * dynamic (`_catalog_dynamic`: use any vendor-library voice), so the picker
- * offers the vendors' documented public voices and still lets the vendor apply
- * its default when the list is empty.
+ * Speech voice options per vendor surface. Display names resolve through the
+ * catalog i18n registry (`agents.creative.model.voice.<id>.label`), so the
+ * generated file carries stable ids only.
  */
 const VOICE_POLICIES = {
   elevenlabs: {
-    voices: [
-      { id: '21m00Tcm4TlvDq8ikWAM', label: 'Rachel（女声）' },
-      { id: 'EXAVITQu4vr4xnSDxMaL', label: 'Bella（女声）' },
-      { id: 'AZnzlk1XvdvUeBnXmlld', label: 'Domi（女声）' },
-      { id: 'pNInz6obpgDQGcFmaJgB', label: 'Adam（男声）' },
+    constant: 'ELEVENLABS_VOICES',
+    ids: [
+      '21m00Tcm4TlvDq8ikWAM',
+      'EXAVITQu4vr4xnSDxMaL',
+      'AZnzlk1XvdvUeBnXmlld',
+      'pNInz6obpgDQGcFmaJgB',
     ],
   },
   bytedance: {
-    voices: [
-      { id: 'zh_female_cancan_mars', label: '灿灿（女声）' },
+    constant: 'BYTEDANCE_VOICES',
+    ids: [
+      'zh_female_cancan_mars',
     ],
   },
 }
 
 /** Sound-effect parameter policy per vendor surface. */
 const SFX_POLICIES = {
-  // ElevenLabs sound generation: 0.5–22 seconds.
+  // ElevenLabs sound generation.
   elevenlabs: {
     duration: { minSeconds: 0.5, maxSeconds: 22, stepSeconds: 0.5, values: [], defaultSeconds: 4 },
     supportsLoop: true,
+  },
+  kuaishou: {
+    duration: { minSeconds: 3, maxSeconds: 10, stepSeconds: 1, values: [], defaultSeconds: 5 },
+    supportsLoop: false,
+  },
+  vidu: {
+    duration: { minSeconds: 2, maxSeconds: 10, stepSeconds: 1, values: [], defaultSeconds: 4 },
+    supportsLoop: false,
   },
 }
 
@@ -223,26 +324,6 @@ const VENDOR_VIDEO_FALLBACK_MODES = {
   vidu: ['text_to_video', 'image_to_video'],
   bytedance: ['text_to_video', 'image_to_video'],
 }
-
-/**
- * Creation types whose model list is static-only: the catalog publishes no
- * models for the Kling digital-human / motion-mimicry surfaces.
- */
-const CURATED = {
-  digital_human: [
-    { id: 'master_mode', label: '大师模式', desc: '电影级的表演效果', spark: true },
-    { id: 'fast_mode', label: '快速模式', desc: '更低成本，快速生成' },
-    { id: 'basic_mode', label: '基础模式', desc: '仅仅修改人物口型。适合演讲、对白' },
-  ],
-  action: [
-    { id: 'master', label: '大师', desc: '效果最佳，画质超清', spark: true, isNew: true },
-    { id: 'vivid', label: '生动', desc: '不限画幅，动效更真', isNew: true },
-    { id: 'fast', label: '快速', desc: '更快生成，成本更低', isNew: true },
-  ],
-}
-
-/** Vendors the curated Kling surfaces dispatch through. */
-const CURATED_VENDOR = 'kling'
 
 const MODALITY_ORDER = ['image', 'video', 'music', 'voice', 'sound_effects', 'digital_human', 'action']
 
@@ -282,7 +363,7 @@ function catalogModels() {
   return rows
 }
 
-/** `vendor/modelId` → catalog video profiles for that model. */
+/** `vendor/modelId` -> catalog video profiles for that model. */
 function catalogVideoProfiles() {
   const index = new Map()
   for (const vendor of readdirSync(modelsRoot, { withFileTypes: true })) {
@@ -335,7 +416,7 @@ function videoParameters(vendorCode, profiles) {
   if (generationModes.length === 0) return undefined
 
   // Only profiles the picker can actually dispatch describe its knobs: an
-  // avatar/motion-control profile declares its own stream duration (2–300s) and
+  // avatar/motion-control profile declares its own stream duration (2-300s) and
   // must not widen the video generation control.
   const dispatchable = profiles.filter((profile) => generationModes.includes(profile.generationMode))
   const aspectRatios = orderedUnique(
@@ -400,6 +481,16 @@ function videoParameters(vendorCode, profiles) {
   }
 }
 
+/** Per-model image parameter block (the upload limit stays vendor-level). */
+function imageModelParameters(vendorCode, modelId) {
+  const policy = IMAGE_POLICIES[vendorCode]
+  if (policy === undefined) return undefined
+  const modelPolicy = { ...policy }
+  delete modelPolicy.maxReferenceImages
+  const override = IMAGE_REFERENCE_OVERRIDES[`${vendorCode}/${modelId}`]
+  return override === undefined ? modelPolicy : { ...modelPolicy, ...override }
+}
+
 /** Per-model parameter facets emitted into the static catalog entry. */
 function parametersFor(modality, model, videoProfiles) {
   if (modality === 'video') {
@@ -407,7 +498,7 @@ function parametersFor(modality, model, videoProfiles) {
     return video === undefined ? undefined : { video }
   }
   if (modality === 'image') {
-    const image = IMAGE_POLICIES[model.vendorCode]
+    const image = imageModelParameters(model.vendorCode, model.modelId)
     return image === undefined ? undefined : { image }
   }
   if (modality === 'music') {
@@ -416,7 +507,7 @@ function parametersFor(modality, model, videoProfiles) {
   }
   if (modality === 'voice') {
     const voice = VOICE_POLICIES[model.vendorCode]
-    return voice === undefined ? undefined : { voice }
+    return voice === undefined ? undefined : { voice: `VOICE_CONSTANT:${voice.constant}` }
   }
   if (modality === 'sound_effects') {
     const sound = SFX_POLICIES[model.vendorCode]
@@ -446,10 +537,11 @@ function modelsFor(modality, rows) {
 }
 
 /**
- * The music surfaces (Suno, MiniMax) are catalog-only: the models catalog
- * records them without routing because it publishes no per-generation API
- * price, while the generations adapter dispatches them through the Cloud Router
- * vendor endpoints. Keep the newest non-retired row per model id.
+ * The music surfaces (Suno, MiniMax, ElevenLabs, Mureka, Stability AI) are
+ * catalog-only: the models catalog records them without routing because it
+ * publishes no per-generation API price, while the generations adapter
+ * dispatches them through the Cloud Router vendor endpoints. Keep the newest
+ * non-retired row per model id.
  */
 function catalogOnlyMusicModels(rows) {
   const profile = PROFILES.music
@@ -473,6 +565,26 @@ function voiceModels(rows) {
     existsSync(join(modelsRoot, model.vendorCode, model.regionCode, 'model-voices', `${model.modelId}.json`))
   ))
   return modelsFor('voice', withVoiceLists)
+}
+
+/** Models whose video profiles declare one static-only creation mode. */
+function staticOnlyModels(modality, rows, videoProfiles) {
+  const profile = STATIC_ONLY_PROFILES[modality]
+  const matched = rows.filter((model) => {
+    if (!profile.vendorCodes.includes(model.vendorCode)) return false
+    if (!SELECTABLE_LIFECYCLE.has(model.lifecycle)) return false
+    if (model.shelfState !== 'listed' || model.routingState !== 'enabled') return false
+    const profiles = videoProfiles.get(`${model.vendorCode}/${model.modelId}`) ?? []
+    return profiles.some((entry) => entry.generationMode === profile.profileMode)
+  })
+  const deduped = dedupe(matched)
+  const preferred = new Map(profile.preferredOrder.map((id, index) => [id, index]))
+  return deduped.sort((left, right) => {
+    const leftIndex = preferred.get(left.modelId) ?? Number.MAX_SAFE_INTEGER
+    const rightIndex = preferred.get(right.modelId) ?? Number.MAX_SAFE_INTEGER
+    if (leftIndex !== rightIndex) return leftIndex - rightIndex
+    return Number(right.rankScore ?? 0) - Number(left.rankScore ?? 0)
+  })
 }
 
 /** One row per `<vendor>/<modelId>`, preferring the `cn` region then the rank. */
@@ -529,11 +641,32 @@ function jsValue(value, indent = '      ') {
     .join(',\n')}\n${indent}}`
 }
 
+/** Render the `parameters` block, special-casing shared voice constants. */
+function renderParameters(modality, parameters) {
+  if (parameters === undefined) return []
+  if (modality === 'voice' && typeof parameters.voice === 'string' && parameters.voice.startsWith('VOICE_CONSTANT:')) {
+    const constant = parameters.voice.slice('VOICE_CONSTANT:'.length)
+    return [
+      '      parameters: {',
+      '        voice: {',
+      `          voices: ${constant}`,
+      '        }',
+      '      },',
+    ]
+  }
+  return [`      parameters: ${jsValue(parameters)},`]
+}
+
 function renderCatalogModel(modality, model, order, videoProfiles) {
+  const copy = STATIC_ONLY_PROFILES[modality]?.copy?.[model.modelId]
+  const label = copy?.label ?? model.displayName
+  const desc = copy?.desc ?? descriptionOf(model)
   const flags = [
     model.releaseStage === 'preview' ? "lifecycle: 'preview'" : undefined,
     model.releaseStage === 'preview' ? 'isNew: true' : undefined,
-  ].filter((line) => line !== undefined)
+    copy?.spark === true ? 'spark: true' : undefined,
+    copy?.isNew === true ? 'isNew: true' : undefined,
+  ].filter((line, index, lines) => line !== undefined && lines.indexOf(line) === index)
   const parameters = parametersFor(modality, model, videoProfiles)
   return [
     '  staticModel(',
@@ -541,42 +674,38 @@ function renderCatalogModel(modality, model, order, videoProfiles) {
     `    ${order},`,
     '    {',
     `      id: ${js(model.modelId)},`,
-    `      label: ${js(model.displayName)},`,
-    `      desc: ${js(descriptionOf(model))},`,
+    `      label: ${js(label)},`,
+    ...(desc.length > 0 ? [`      desc: ${js(desc)},`] : []),
     `      vendorCode: ${js(model.vendorCode)},`,
     ...flags.map((line) => `      ${line},`),
-    ...(parameters === undefined ? [] : [`      parameters: ${jsValue(parameters)},`]),
+    ...renderParameters(modality, parameters),
     '    },',
     '  ),',
   ].join('\n')
 }
 
-function renderCurated(modality) {
-  return CURATED[modality].map((model, order) => [
-    '  staticModel(',
-    `    ${js(modality)},`,
-    `    ${order},`,
-    '    {',
-    `      id: ${js(model.id)},`,
-    `      label: ${js(model.label)},`,
-    `      desc: ${js(model.desc)},`,
-    `      vendorCode: ${js(CURATED_VENDOR)},`,
-    ...(model.spark === true ? ['      spark: true,'] : []),
-    ...(model.isNew === true ? ['      isNew: true,'] : []),
-    '    },',
-    '  ),',
-  ].join('\n'))
-}
-
 function renderProfiles() {
   return MODALITY_ORDER.map((modality) => {
     const profile = PROFILES[modality]
-    if (profile === undefined) return `  ${modality}: null,`
+    if (profile === undefined || profile === null) return `  ${modality}: null,`
+    const comment = modality === 'music'
+      ? [
+          '    // Every music surface the generations provider adapter dispatches:',
+          '    // Suno, MiniMax, ElevenLabs, Mureka and Stability AI.',
+        ]
+      : modality === 'sound_effects'
+        ? [
+            '    // ElevenLabs, Kling and Vidu have wired sound-effect surfaces; the Kling',
+            '    // video-to-audio and Vidu timing-conditioned variants need inputs the',
+            '    // composer does not carry, so they are excluded.',
+          ]
+        : []
     return [
       `  ${modality}: {`,
       `    capability: ${js(profile.capability)},`,
       `    queryCapabilities: [${profile.queryCapabilities.map(js).join(', ')}],`,
       `    outputModalities: [${profile.outputModalities.map(js).join(', ')}],`,
+      ...comment,
       `    vendorCodes: [${profile.vendorCodes.map(js).join(', ')}],`,
       `    excludedModelIdTokens: [${profile.excludedModelIdTokens.map(js).join(', ')}],`,
       '  },',
@@ -584,12 +713,74 @@ function renderProfiles() {
   }).join('\n')
 }
 
+function renderVoiceConstants() {
+  return Object.entries(VOICE_POLICIES).map(([vendorCode, policy]) => {
+    const comment = vendorCode === 'elevenlabs'
+      ? '/** ElevenLabs voices offered by every ElevenLabs speech model. */'
+      : vendorCode === 'bytedance'
+        ? '/** ByteDance voices offered by the Seed TTS models. */'
+        : `/** Voices offered by the ${vendorCode} speech models. */`
+    return [
+      comment,
+      `const ${policy.constant}: readonly CreativeModelVoiceOption[] = [`,
+      ...policy.ids.map((id) => `  staticVoice(${js(id)}),`),
+      '];',
+    ].join('\n')
+  }).join('\n\n')
+}
+
+function renderVendorImageParameters() {
+  return `export const VENDOR_IMAGE_PARAMETERS: Readonly<Record<string, CreativeModelImageParameters>> = ${jsValue(IMAGE_POLICIES, '')};`
+}
+
+function renderVendorMusicParameters() {
+  return `export const VENDOR_MUSIC_PARAMETERS: Readonly<Record<string, CreativeModelMusicParameters>> = ${jsValue(MUSIC_POLICIES, '')};`
+}
+
+function renderVendorVoiceParameters() {
+  return [
+    'export const VENDOR_VOICE_PARAMETERS: Readonly<Record<string, CreativeModelVoiceParameters>> = {',
+    ...Object.entries(VOICE_POLICIES).flatMap(([vendorCode, policy]) => [
+      `  ${vendorCode}: {`,
+      `    voices: ${policy.constant}`,
+      '  },',
+    ]),
+    '};',
+  ].join('\n')
+}
+
+function renderVendorSfxParameters() {
+  return `export const VENDOR_SFX_PARAMETERS: Readonly<Record<string, CreativeModelSfxParameters>> = ${jsValue(SFX_POLICIES, '')};`
+}
+
 function render(catalog, lists, videoProfiles) {
   const arrays = MODALITY_ORDER.map((modality) => {
-    const body = PROFILES[modality] === undefined
-      ? renderCurated(modality)
-      : lists[modality].map((row, order) => renderCatalogModel(modality, row, order, videoProfiles))
+    const body = lists[modality].map((row, order) => renderCatalogModel(modality, row, order, videoProfiles))
+    const comments = modality === 'digital_human'
+      ? [
+          '/**',
+          ' * Digital-human models.',
+          ' *',
+          ' * The ids are the real vendor model ids the generations adapter sends as',
+          ' * `model_name` to the Kling avatar endpoint (and that the sdkwork-models',
+          ' * catalog publishes). The previous `master_mode` / `fast_mode` / `basic_mode`',
+          ' * ids were picker-only mode labels: not a catalog model, so the vendor',
+          ' * rejected every avatar submit with an unknown model name.',
+          ' */',
+        ]
+      : modality === 'action'
+        ? [
+            '/**',
+            ' * Motion-mimicry models.',
+            ' *',
+            ' * Same alignment rule: `kling-v3` is the catalog model whose vendor profile',
+            ' * declares the `motion_control` generation mode. The old `master` / `vivid` /',
+            ' * `fast` ids were mode labels, never a Kling model id.',
+            ' */',
+          ]
+        : []
     return [
+      ...comments,
       `export const ${STATIC_SYMBOL[modality]}: CreativeModelDefinition[] = [`,
       ...body,
       '];',
@@ -598,7 +789,7 @@ function render(catalog, lists, videoProfiles) {
 
   const defaults = MODALITY_ORDER.map((modality) => {
     const first = lists[modality][0]
-    const id = first.id ?? first.modelId
+    const id = first.modelId ?? first.id
     return `  ${modality}: ${js(id)},`
   }).join('\n')
 
@@ -621,6 +812,7 @@ function render(catalog, lists, videoProfiles) {
  * Source: sdkwork-models catalog ${catalog.catalogVersion} (generatedAt ${catalog.generatedAt}).
  * Regenerate with \`node scripts/generate-creative-model-catalog.mjs\`; do not edit by hand.
  */
+import { translateCreativeModelCatalogText } from '../i18n/registry';
 import type {
   CreativeModelDefinition,
   CreativeModelImageParameters,
@@ -629,24 +821,86 @@ import type {
   CreativeModelSelectionProfile,
   CreativeModelSfxParameters,
   CreativeModelVoiceParameters,
+  CreativeModelVoiceOption,
 } from './creativeModelCatalogTypes';
 
 export const STATIC_CREATIVE_MODEL_CATALOG_VERSION = ${js(catalog.catalogVersion)};
 
+/**
+ * Attach the host-projected display copy to a catalog definition.
+ *
+ * \`label\` and \`desc\` stay plain string properties but are exposed as getters, so
+ * a catalog row resolves the active language on every read instead of freezing
+ * the locale it was imported with. Rows whose label is a brand name keep the
+ * catalog text as the fallback when no translation key exists.
+ *
+ * @param definition - catalog row to localize in place.
+ * @returns the same row, for chaining.
+ */
+export function localizeCreativeModelDefinition(
+  definition: CreativeModelDefinition,
+): CreativeModelDefinition {
+  const fallbackLabel = definition.label;
+  const fallbackDescription = definition.desc;
+  Object.defineProperties(definition, {
+    label: {
+      configurable: true,
+      enumerable: true,
+      get: () => translateCreativeModelCatalogText(
+        \`agents.creative.model.\${definition.id}.label\`,
+        undefined,
+        fallbackLabel,
+      ),
+    },
+    desc: {
+      configurable: true,
+      enumerable: true,
+      get: () => translateCreativeModelCatalogText(
+        \`agents.creative.model.\${definition.id}.description\`,
+        undefined,
+        fallbackDescription,
+      ),
+    },
+  });
+  return definition;
+}
+
+type StaticCreativeModelInput = Omit<
+  CreativeModelDefinition,
+  'modality' | 'lifecycle' | 'label' | 'desc' | 'source' | 'order'
+> & Partial<Pick<CreativeModelDefinition, 'lifecycle' | 'label' | 'desc'>>;
+
 function staticModel(
   modality: CreativeModelModality,
   order: number,
-  input: Omit<CreativeModelDefinition, 'modality' | 'lifecycle' | 'source' | 'order'> &
-    Partial<Pick<CreativeModelDefinition, 'lifecycle'>>,
+  input: StaticCreativeModelInput,
 ): CreativeModelDefinition {
-  return {
-    lifecycle: 'active',
+  return localizeCreativeModelDefinition({
     ...input,
+    lifecycle: input.lifecycle ?? 'active',
+    label: input.label ?? '',
+    desc: input.desc ?? '',
     modality,
     source: 'static',
     order,
+  });
+}
+
+/** One voice option whose display name resolves for the projected locale. */
+function staticVoice(id: string): CreativeModelVoiceOption {
+  return {
+    id,
+    get label() {
+      return translateCreativeModelCatalogText(
+        \`agents.creative.model.voice.\${id}.label\`,
+        undefined,
+        id,
+      );
+    },
   };
 }
+
+${renderVoiceConstants()}
 
 ${arrays}
 
@@ -678,7 +932,7 @@ ${renderProfiles()}
 
 /** Creative modalities the remote sync covers, in deterministic order. */
 export const REMOTE_SYNC_MODALITIES: readonly CreativeModelModality[] = [
-${MODALITY_ORDER.filter((modality) => PROFILES[modality] !== undefined).map((modality) => `  ${js(modality)},`).join('\n')}
+${MODALITY_ORDER.filter((modality) => PROFILES[modality] !== null && PROFILES[modality] !== undefined).map((modality) => `  ${js(modality)},`).join('\n')}
 ];
 
 /**
@@ -689,13 +943,13 @@ ${MODALITY_ORDER.filter((modality) => PROFILES[modality] !== undefined).map((mod
  * parameter profile, so the picker falls back to the vendor surface policy
  * below instead of offering every knob at once.
  */
-export const VENDOR_IMAGE_PARAMETERS: Readonly<Record<string, CreativeModelImageParameters>> = ${jsValue(IMAGE_POLICIES, '')};
+${renderVendorImageParameters()}
 
-export const VENDOR_MUSIC_PARAMETERS: Readonly<Record<string, CreativeModelMusicParameters>> = ${jsValue(MUSIC_POLICIES, '')};
+${renderVendorMusicParameters()}
 
-export const VENDOR_VOICE_PARAMETERS: Readonly<Record<string, CreativeModelVoiceParameters>> = ${jsValue(VOICE_POLICIES, '')};
+${renderVendorVoiceParameters()}
 
-export const VENDOR_SFX_PARAMETERS: Readonly<Record<string, CreativeModelSfxParameters>> = ${jsValue(SFX_POLICIES, '')};
+${renderVendorSfxParameters()}
 
 /** Conservative generation modes for an unprofiled model of each video vendor. */
 export const VENDOR_VIDEO_GENERATION_MODES: Readonly<Record<string, readonly string[]>> = ${jsValue(VENDOR_VIDEO_FALLBACK_MODES, '')};
@@ -704,6 +958,22 @@ export const VENDOR_VIDEO_GENERATION_MODES: Readonly<Record<string, readonly str
  * Full composer generation modes the adapter dispatches per video vendor.
  * Runtime catalog profiles are intersected with this set, the same way these
  * static profiles were generated.
+ *
+ * The table mirrors the \`dispatch\` arms of
+ * \`sdkwork-generations-provider-adapter/src/video.rs\` exactly. A mode listed
+ * for a vendor the adapter cannot serve makes the picker offer a combination
+ * that fails at submit time; a mode the adapter *can* serve but this table
+ * omits makes a working surface unreachable.
+ *
+ * - \`openai\`    -> \`dispatch_openai\` (text / image / extend).
+ * - \`google\`    -> \`dispatch_gemini\`: the reference and image surfaces need
+ *   base64-encoded frames the generation command does not carry, so only
+ *   text_to_video is dispatchable.
+ * - \`kuaishou\`  -> \`dispatch_kling\`: \`start_end_frame\` maps onto \`image_tail\`.
+ * - \`vidu\`      -> \`dispatch_vidu\`: reference_to_video and start_end_frame have
+ *   dedicated surfaces.
+ * - \`bytedance\` -> \`dispatch_volcengine\`: content parts tagged
+ *   \`first_frame\` / \`last_frame\` / \`reference_image\`.
  */
 export const VENDOR_VIDEO_ADAPTER_MODES: Readonly<Record<string, readonly string[]>> = ${jsValue(ADAPTER_VIDEO_MODES, '')};
 `
@@ -720,19 +990,24 @@ const rows = catalogModels()
 const videoProfiles = catalogVideoProfiles()
 const lists = {}
 for (const modality of MODALITY_ORDER) {
-  if (PROFILES[modality] === undefined) {
-    lists[modality] = CURATED[modality]
-    continue
-  }
-  lists[modality] = modality === 'music'
-    ? catalogOnlyMusicModels(rows)
-    : modality === 'voice' ? voiceModels(rows) : modelsFor(modality, rows)
-  // A video-capable catalog model can still be avatar- or motion-only; those
-  // belong to the digital-human / action creation types.
-  if (modality === 'video') {
-    lists[modality] = lists[modality].filter((model) => (
-      videoParameters(model.vendorCode, videoProfiles.get(`${model.vendorCode}/${model.modelId}`)) !== undefined
-    ))
+  if (STATIC_ONLY_PROFILES[modality] !== undefined) {
+    lists[modality] = staticOnlyModels(modality, rows, videoProfiles)
+  } else if (PROFILES[modality] === null) {
+    lists[modality] = []
+  } else {
+    lists[modality] = modality === 'music'
+      ? catalogOnlyMusicModels(rows)
+      : modality === 'voice' ? voiceModels(rows) : modelsFor(modality, rows)
+    // A video-capable catalog model can still be avatar- or motion-only; those
+    // belong to the digital-human / action creation types.
+    if (modality === 'video') {
+      lists[modality] = lists[modality].filter((model) => {
+        const video = videoParameters(model.vendorCode, videoProfiles.get(`${model.vendorCode}/${model.modelId}`))
+        // The picker requires every listed video model to offer at least one
+        // ratio and one resolution; wait for the catalog to publish them.
+        return video !== undefined && video.aspectRatios.length > 0 && video.resolutions.length > 0
+      })
+    }
   }
   if (lists[modality].length === 0) {
     console.error(`no catalog model matches the ${modality} creation type`)
@@ -740,9 +1015,25 @@ for (const modality of MODALITY_ORDER) {
   }
 }
 
-writeFileSync(target, render(catalog, lists, videoProfiles))
-console.log(`creative model catalog from sdkwork-models ${catalog.catalogVersion}:`)
-for (const modality of MODALITY_ORDER) {
-  console.log(`  ${modality}: ${lists[modality].length} models`)
+const output = render(catalog, lists, videoProfiles)
+
+if (checkOnly) {
+  if (!existsSync(target)) {
+    console.error(`creative model catalog is missing: ${target}`)
+    process.exit(1)
+  }
+  const current = readFileSync(target, 'utf8')
+  if (current !== output) {
+    console.error('creative model catalog is out of sync; regenerate with:')
+    console.error('  node scripts/generate-creative-model-catalog.mjs')
+    process.exit(1)
+  }
+  console.log('creative model catalog is in sync with sdkwork-models catalog ' + catalog.catalogVersion)
+} else {
+  writeFileSync(target, output)
+  console.log(`creative model catalog from sdkwork-models ${catalog.catalogVersion}:`)
+  for (const modality of MODALITY_ORDER) {
+    console.log(`  ${modality}: ${lists[modality].length} models`)
+  }
+  console.log(`  -> ${target}`)
 }
-console.log(`  -> ${target}`)

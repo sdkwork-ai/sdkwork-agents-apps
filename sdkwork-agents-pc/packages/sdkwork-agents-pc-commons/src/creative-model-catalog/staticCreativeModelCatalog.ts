@@ -14,7 +14,7 @@
  * music length, speech voices, sound-effect length): the picker offers only
  * those values, and the command carries only what the selected model supports.
  *
- * Source: sdkwork-models catalog 2026.11.01.1 (generatedAt 2026-11-01T00:00:00Z).
+ * Source: sdkwork-models catalog 2026.11.26.3 (generatedAt 2026-11-26T00:00:00Z).
  * Regenerate with `node scripts/generate-creative-model-catalog.mjs`; do not edit by hand.
  */
 import { translateCreativeModelCatalogText } from '../i18n/registry';
@@ -29,7 +29,7 @@ import type {
   CreativeModelVoiceOption,
 } from './creativeModelCatalogTypes';
 
-export const STATIC_CREATIVE_MODEL_CATALOG_VERSION = '2026.11.01.1';
+export const STATIC_CREATIVE_MODEL_CATALOG_VERSION = '2026.11.26.3';
 
 /**
  * Attach the host-projected display copy to a catalog definition.
@@ -141,13 +141,13 @@ export const STATIC_IMAGE_MODELS: CreativeModelDefinition[] = [
     'image',
     1,
     {
-      id: 'gpt-image-2',
-      label: 'GPT Image 2',
-      desc: 'Current OpenAI image generation and editing model.',
-      vendorCode: 'openai',
+      id: 'doubao-seedream-5-5-261028',
+      label: 'Doubao Seedream 5.5',
+      desc: 'ByteDance Doubao Seedream 5.5 image creation model released 2026-10-28, supporting multi-turn precise editing, native RGBA output and finer layer splitting.',
+      vendorCode: 'bytedance',
       parameters: {
         image: {
-          aspectRatios: ['1:1', '3:2', '2:3', '16:9', '9:16'],
+          aspectRatios: ['1:1', '4:3', '3:4', '16:9', '9:16', '21:9'],
           resolutions: ['1K', '2K', '4K'],
           customSize: true,
           maxCount: 4
@@ -161,6 +161,7 @@ export const STATIC_IMAGE_MODELS: CreativeModelDefinition[] = [
     {
       id: 'kling-image-3.0-omni',
       label: 'Kling Image 3.0 Omni',
+      desc: 'Kling Image 3.0 Omni：官方图片价目表确认在售，1K/2K 每张 0.2 元、4K 每张 0.4 元。',
       vendorCode: 'kuaishou',
       parameters: {
         image: {
@@ -178,6 +179,7 @@ export const STATIC_IMAGE_MODELS: CreativeModelDefinition[] = [
     {
       id: 'kling-image-3.0',
       label: 'Kling Image 3.0',
+      desc: 'Kling Image 3.0：官方图片价目表确认在售，1K/2K 每张 0.2 元。',
       vendorCode: 'kuaishou',
       parameters: {
         image: {
@@ -231,6 +233,7 @@ export const STATIC_IMAGE_MODELS: CreativeModelDefinition[] = [
     {
       id: 'kling-image-o1',
       label: 'Kling Image O1',
+      desc: 'Kling Image O1：官方图片能力地图标注「高特征一致性，精准细节修改，风格迁移准确」，支持文生图与图生图，1K/2K。',
       vendorCode: 'kuaishou',
       parameters: {
         image: {
@@ -248,6 +251,7 @@ export const STATIC_IMAGE_MODELS: CreativeModelDefinition[] = [
     {
       id: 'kling-v2-1',
       label: 'Kling Image 2.1',
+      desc: 'Kling Image 2.1：官方图片能力地图标注「指令遵循强，文字强化，出图稳定」，1K/2K，含多图参考生图档位。',
       vendorCode: 'kuaishou',
       parameters: {
         image: {
@@ -282,8 +286,9 @@ export const STATIC_IMAGE_MODELS: CreativeModelDefinition[] = [
     'image',
     9,
     {
-      id: 'doubao-seedream-5-0-flash-260915',
-      label: 'Doubao Seedream 5.0 Flash',
+      id: 'doubao-seedream-4-0-260415',
+      label: 'Doubao Seedream 4.0 (260415)',
+      desc: 'Doubao Seedream 4.0 260415 revision on Volcengine Ark (alias doubao-seedream-4-0-20260415): group image generation plus text/image/reference to image at 0.20...',
       vendorCode: 'bytedance',
       parameters: {
         image: {
@@ -299,8 +304,27 @@ export const STATIC_IMAGE_MODELS: CreativeModelDefinition[] = [
     'image',
     10,
     {
+      id: 'doubao-seedream-5-0-flash-260915',
+      label: 'Doubao Seedream 5.0 Flash',
+      desc: 'Doubao Seedream 5.0 Flash 260915 on Volcengine Ark, listed under 推荐模型 for image generation: single-image generation, text-to-image, single image-to-image and...',
+      vendorCode: 'bytedance',
+      parameters: {
+        image: {
+          aspectRatios: ['1:1', '4:3', '3:4', '16:9', '9:16', '21:9'],
+          resolutions: ['1K', '2K', '4K'],
+          customSize: true,
+          maxCount: 4
+        }
+      },
+    },
+  ),
+  staticModel(
+    'image',
+    11,
+    {
       id: 'gemini-3.1-flash-lite-image',
       label: 'Gemini 3.1 Flash Lite Image (Nano Banana 2 Lite)',
+      desc: 'Nano Banana 2 Lite，面向超低延迟与低成本图像生成/编辑，2026-06-30 GA。',
       vendorCode: 'google',
       parameters: {
         image: {
@@ -314,7 +338,7 @@ export const STATIC_IMAGE_MODELS: CreativeModelDefinition[] = [
   ),
   staticModel(
     'image',
-    11,
+    12,
     {
       id: 'gemini-nano-banana-2.1',
       label: 'Gemini Nano Banana 2.1',
@@ -332,7 +356,25 @@ export const STATIC_IMAGE_MODELS: CreativeModelDefinition[] = [
   ),
   staticModel(
     'image',
-    12,
+    13,
+    {
+      id: 'gemini-nano-banana-3',
+      label: 'Gemini Nano Banana 3',
+      desc: 'Nano Banana 3 image generation and conversational editing model released 2026-12-08; supports 1K, 2K, 4K and 8K output.',
+      vendorCode: 'google',
+      parameters: {
+        image: {
+          aspectRatios: ['1:1', '4:3', '3:4', '16:9', '9:16', '21:9'],
+          resolutions: ['1K'],
+          customSize: false,
+          maxCount: 4
+        }
+      },
+    },
+  ),
+  staticModel(
+    'image',
+    14,
     {
       id: 'gpt-image-2.5-flare',
       label: 'GPT Image 2.5 Flare',
@@ -350,11 +392,47 @@ export const STATIC_IMAGE_MODELS: CreativeModelDefinition[] = [
   ),
   staticModel(
     'image',
-    13,
+    15,
     {
       id: 'gpt-image-2.5-sunburst',
       label: 'GPT Image 2.5 Sunburst',
       desc: 'Our most capable model for image generation and editing.',
+      vendorCode: 'openai',
+      parameters: {
+        image: {
+          aspectRatios: ['1:1', '3:2', '2:3', '16:9', '9:16'],
+          resolutions: ['1K', '2K', '4K'],
+          customSize: true,
+          maxCount: 4
+        }
+      },
+    },
+  ),
+  staticModel(
+    'image',
+    16,
+    {
+      id: 'gpt-image-2.6-flare',
+      label: 'GPT Image 2.6 Flare',
+      desc: 'GPT Image 2.6 Flare is OpenAI’s fast image generation and editing model, priced at $5 input per 1M text tokens and $8 per 1M image tokens, with image output ...',
+      vendorCode: 'openai',
+      parameters: {
+        image: {
+          aspectRatios: ['1:1', '3:2', '2:3', '16:9', '9:16'],
+          resolutions: ['1K', '2K', '4K'],
+          customSize: true,
+          maxCount: 4
+        }
+      },
+    },
+  ),
+  staticModel(
+    'image',
+    17,
+    {
+      id: 'gpt-image-2.6-sunburst',
+      label: 'GPT Image 2.6 Sunburst',
+      desc: 'GPT Image 2.6 Sunburst is OpenAI’s newest high-fidelity image generation and editing model, priced at $5 input per 1M text tokens and $8 per 1M image tokens,...',
       vendorCode: 'openai',
       parameters: {
         image: {
@@ -400,6 +478,7 @@ export const STATIC_VIDEO_MODELS: CreativeModelDefinition[] = [
     {
       id: 'kling-3.0-turbo',
       label: 'Kling 3.0 Turbo',
+      desc: 'Kling 3.0 Turbo：官方能力地图标注「效果稳定出色，性价比更优」，支持 3~15s、720P/1080P 的单镜头视频生成与音画同出。',
       vendorCode: 'kuaishou',
       parameters: {
         video: {
@@ -424,6 +503,7 @@ export const STATIC_VIDEO_MODELS: CreativeModelDefinition[] = [
     {
       id: 'kling-video-o1',
       label: 'Kling O1',
+      desc: 'Kling O1 大一统视频模型：全能多模态指令输入，生成 3~10s、720P/1080P 视频，参考视频输入另按更高档位计价。',
       vendorCode: 'kuaishou',
       parameters: {
         video: {
@@ -548,6 +628,7 @@ export const STATIC_VIDEO_MODELS: CreativeModelDefinition[] = [
     {
       id: 'kling-v2-6',
       label: 'Kling 2.6',
+      desc: 'Kling 2.6：官方能力地图标注「音画同步生成，有声音更精彩」，支持 3~10s、720P/1080P，含动作控制与指定音色。',
       vendorCode: 'kuaishou',
       parameters: {
         video: {
@@ -572,6 +653,7 @@ export const STATIC_VIDEO_MODELS: CreativeModelDefinition[] = [
     {
       id: 'kling-v2-5-turbo',
       label: 'Kling 2.5 Turbo',
+      desc: 'Kling 2.5 Turbo：官方能力地图标注「超绝想象力，极具性价比」，文本/图片输入，5s 或 10s、720P/1080P 输出。',
       vendorCode: 'kuaishou',
       parameters: {
         video: {
@@ -671,13 +753,13 @@ export const STATIC_VIDEO_MODELS: CreativeModelDefinition[] = [
     {
       id: 'doubao-seedance-2-5-260628',
       label: 'Doubao Seedance 2.5 (260628)',
-      desc: 'Doubao Seedance 2.5 260628 revision, the only Seedance 2.5 id on the Volcengine Ark model list (480p/720p 8-bit, 1080p 10-bit, 24 fps, 4-30s). Replaces the p...',
+      desc: 'Doubao Seedance 2.5 260628 revision, the only Seedance 2.5 id on the Volcengine Ark model list (480p/720p 8-bit, 1080p/4K 10-bit, 24 fps, 4-30s). Replaces th...',
       vendorCode: 'bytedance',
       parameters: {
         video: {
           generationModes: ['text_to_video', 'image_to_video', 'reference_to_video'],
           aspectRatios: ['16:9', '1:1', '9:16'],
-          resolutions: ['480p', '720p', '1080p'],
+          resolutions: ['480p', '720p', '1080p', '4k'],
           duration: {
             minSeconds: 4,
             maxSeconds: 30,
@@ -693,6 +775,56 @@ export const STATIC_VIDEO_MODELS: CreativeModelDefinition[] = [
   staticModel(
     'video',
     13,
+    {
+      id: 'doubao-seedance-2-5-flash-261115',
+      label: 'Doubao Seedance 2.5 Flash (261115)',
+      desc: 'Doubao Seedance 2.5 Flash 261115 on Volcengine Ark: 480p/720p 8-bit, 24 fps, 4-30s, up to 10 reference images, 5 reference videos and 5 reference audios per ...',
+      vendorCode: 'bytedance',
+      parameters: {
+        video: {
+          generationModes: ['text_to_video', 'image_to_video', 'reference_to_video'],
+          aspectRatios: ['16:9', '1:1', '9:16'],
+          resolutions: ['480p', '720p'],
+          duration: {
+            minSeconds: 4,
+            maxSeconds: 30,
+            stepSeconds: 1,
+            values: [],
+            defaultSeconds: 4
+          },
+          outputAudio: true
+        }
+      },
+    },
+  ),
+  staticModel(
+    'video',
+    14,
+    {
+      id: 'doubao-seedance-2-6-261215',
+      label: 'Doubao Seedance 2.6 (261215)',
+      desc: 'Doubao Seedance 2.6 on Volcengine Ark: multimodal reference-to-video, video editing and video extension, 4–30 seconds at 720p/1080p/4K, 24 fps. Official toke...',
+      vendorCode: 'bytedance',
+      parameters: {
+        video: {
+          generationModes: ['text_to_video', 'image_to_video', 'reference_to_video'],
+          aspectRatios: ['16:9', '1:1', '9:16'],
+          resolutions: ['720p', '1080p', '4k'],
+          duration: {
+            minSeconds: 4,
+            maxSeconds: 30,
+            stepSeconds: 1,
+            values: [],
+            defaultSeconds: 4
+          },
+          outputAudio: true
+        }
+      },
+    },
+  ),
+  staticModel(
+    'video',
+    15,
     {
       id: 'dreamina-seedance-2-0-260128',
       label: 'Dreamina Seedance 2.0',
@@ -717,7 +849,7 @@ export const STATIC_VIDEO_MODELS: CreativeModelDefinition[] = [
   ),
   staticModel(
     'video',
-    14,
+    16,
     {
       id: 'dreamina-seedance-2-0-fast-260128',
       label: 'Dreamina Seedance 2.0 Fast',
@@ -742,7 +874,7 @@ export const STATIC_VIDEO_MODELS: CreativeModelDefinition[] = [
   ),
   staticModel(
     'video',
-    15,
+    17,
     {
       id: 'dreamina-seedance-2-0-mini-260615',
       label: 'Dreamina Seedance 2.0 Mini',
@@ -767,17 +899,17 @@ export const STATIC_VIDEO_MODELS: CreativeModelDefinition[] = [
   ),
   staticModel(
     'video',
-    16,
+    18,
     {
       id: 'dreamina-seedance-2-5-260628',
       label: 'Dreamina Seedance 2.5',
-      desc: 'BytePlus ModelArk mainline video generation model. 480p/720p 8-bit and 1080p 10-bit, 24 fps, 4-30s, .mp4/.mov output.',
+      desc: 'BytePlus ModelArk mainline video generation model. 480p/720p 8-bit and 1080p/4K 10-bit, 24 fps, 4-30s, .mp4/.mov output.',
       vendorCode: 'bytedance',
       parameters: {
         video: {
           generationModes: ['text_to_video', 'image_to_video', 'reference_to_video'],
           aspectRatios: ['16:9', '1:1', '9:16'],
-          resolutions: ['480p', '720p', '1080p'],
+          resolutions: ['480p', '720p', '1080p', '4k'],
           duration: {
             minSeconds: 4,
             maxSeconds: 30,
@@ -792,41 +924,42 @@ export const STATIC_VIDEO_MODELS: CreativeModelDefinition[] = [
   ),
   staticModel(
     'video',
-    17,
+    19,
     {
-      id: 'gemini-omni-1.1-flash',
-      label: 'Gemini Omni 1.1 Flash',
-      desc: 'Google Gemini Omni 1.1 Flash video generation model generally available since 2026-08-27, successor to the Omni Flash preview.',
-      vendorCode: 'google',
+      id: 'dreamina-seedance-2-5-flash-261115',
+      label: 'Dreamina Seedance 2.5 Flash (261115)',
+      desc: 'BytePlus ModelArk Seedance 2.5 Flash 261115: 480p/720p output only, 24 fps, up to 30s, up to 10 reference images, 5 reference videos and 5 reference audios p...',
+      vendorCode: 'bytedance',
       parameters: {
         video: {
-          generationModes: ['text_to_video'],
+          generationModes: ['text_to_video', 'image_to_video', 'reference_to_video'],
           aspectRatios: ['16:9', '1:1', '9:16'],
-          resolutions: ['720p'],
+          resolutions: ['480p', '720p'],
           duration: {
-            minSeconds: 5,
-            maxSeconds: 8,
+            minSeconds: 4,
+            maxSeconds: 30,
             stepSeconds: 1,
             values: [],
-            defaultSeconds: 5
+            defaultSeconds: 4
           },
-          outputAudio: false
+          outputAudio: true
         }
       },
     },
   ),
   staticModel(
     'video',
-    18,
+    20,
     {
-      id: 'kling-4.0',
-      label: 'Kling 4.0',
-      vendorCode: 'kuaishou',
+      id: 'gemini-omni-1.2-flash',
+      label: 'Gemini Omni 1.2 Flash',
+      desc: 'Google Gemini Omni 1.2 Flash video generation and editing model generally available since 2026-11-05; up to 15-second 360p/720p/1080p/4K output with native a...',
+      vendorCode: 'google',
       parameters: {
         video: {
-          generationModes: ['text_to_video', 'image_to_video'],
+          generationModes: ['text_to_video'],
           aspectRatios: ['16:9', '1:1', '9:16'],
-          resolutions: ['1080p'],
+          resolutions: ['720p'],
           duration: {
             minSeconds: 3,
             maxSeconds: 15,
@@ -841,10 +974,61 @@ export const STATIC_VIDEO_MODELS: CreativeModelDefinition[] = [
   ),
   staticModel(
     'video',
-    19,
+    21,
+    {
+      id: 'genie-4',
+      label: 'Genie 4',
+      desc: 'Real-time interactive world generation model streaming steerable 24 fps 16:9 video with synchronized 48 kHz stereo audio over WebRTC and WebSockets; billed o...',
+      vendorCode: 'google',
+      parameters: {
+        video: {
+          generationModes: ['text_to_video'],
+          aspectRatios: ['16:9'],
+          resolutions: ['720p'],
+          duration: {
+            minSeconds: 4,
+            maxSeconds: 60,
+            stepSeconds: 1,
+            values: [],
+            defaultSeconds: 4
+          },
+          outputAudio: true
+        }
+      },
+    },
+  ),
+  staticModel(
+    'video',
+    22,
+    {
+      id: 'kling-4.0',
+      label: 'Kling 4.0',
+      desc: '新一代原生多模态 AI 视频创作大模型，官方公告已全量上线并开放 API 接入。30 秒视频原生直出，大幅度动态表现更稳定，全能参考（图片/视频/主体/音色最多 15 项自由组合），最多 10 张关键帧精准控制，支持创意复刻与对已有成片精准局部修改。官方能力地图参数：输入文本/图片/视频，时长 3~30s，分辨率...',
+      vendorCode: 'kuaishou',
+      parameters: {
+        video: {
+          generationModes: ['text_to_video', 'image_to_video'],
+          aspectRatios: ['16:9', '1:1', '9:16'],
+          resolutions: ['1080p', '4k'],
+          duration: {
+            minSeconds: 3,
+            maxSeconds: 15,
+            stepSeconds: 1,
+            values: [],
+            defaultSeconds: 3
+          },
+          outputAudio: true
+        }
+      },
+    },
+  ),
+  staticModel(
+    'video',
+    23,
     {
       id: 'viduq3',
       label: 'Vidu Q3',
+      desc: 'Vidu Q3 基座模型（参考生视频，3-16 秒，540p/720p/1080p，默认 720p、默认 5 秒，默认 audio=true）。官方「模型地图」未列出该 id，但定价页「参考生视频」积分表与接口参数「模型名称可选值：viduq3-mix、viduq3-turbo、viduq3、…」均给出 vidu...',
       vendorCode: 'vidu',
       parameters: {
         video: {
@@ -865,10 +1049,11 @@ export const STATIC_VIDEO_MODELS: CreativeModelDefinition[] = [
   ),
   staticModel(
     'video',
-    20,
+    24,
     {
       id: 'viduq3-pro-fast',
       label: 'Vidu Q3 Pro Fast',
+      desc: 'Vidu Q3 Pro 的加速变体。官方定价表「ViduQ3」段仅列出图生视频能力（1-16 秒，1080P/720P），并给出错峰积分消耗。',
       vendorCode: 'vidu',
       parameters: {
         video: {
@@ -889,10 +1074,11 @@ export const STATIC_VIDEO_MODELS: CreativeModelDefinition[] = [
   ),
   staticModel(
     'video',
-    21,
+    25,
     {
       id: 'viduq4-preview',
       label: 'Vidu Q4 Preview',
+      desc: 'Vidu Q4 系列首发预览模型 viduq4-preview：图生视频、参考生视频，3–16 秒可选，540p/720p/1080p/2K/4K，24fps；官方介绍「价格超省，传神演技，形声入戏张力镜头，燃魂特效」。定价页按秒积分计费（1 积分 = ¥0.03125，官方积分单价表）。',
       vendorCode: 'vidu',
       parameters: {
         video: {
@@ -918,6 +1104,96 @@ export const STATIC_MUSIC_MODELS: CreativeModelDefinition[] = [
     'music',
     0,
     {
+      id: 'mureka-v9.5',
+      label: 'Mureka V9.5',
+      desc: 'Mureka V9.5 flagship music generation base model released July 19, 2026 at WAIC 2026. Branded as the least AI-flavored music model: improved vocal-arrangemen...',
+      vendorCode: 'mureka',
+      parameters: {
+        music: {
+          duration: null,
+          smartDuration: false,
+          supportsLyrics: true,
+          supportsInstrumental: false
+        }
+      },
+    },
+  ),
+  staticModel(
+    'music',
+    1,
+    {
+      id: 'mureka-v9',
+      label: 'Mureka V9',
+      desc: 'Mureka V9 flagship music generation model with more lyric control, cleaner mix, and faster generation.',
+      vendorCode: 'mureka',
+      parameters: {
+        music: {
+          duration: null,
+          smartDuration: false,
+          supportsLyrics: true,
+          supportsInstrumental: false
+        }
+      },
+    },
+  ),
+  staticModel(
+    'music',
+    2,
+    {
+      id: 'mureka-o2',
+      label: 'Mureka O2',
+      desc: 'Mureka O2 premium music reasoning model with enhanced composition quality and multilingual support. Successor to Mureka O1.',
+      vendorCode: 'mureka',
+      parameters: {
+        music: {
+          duration: null,
+          smartDuration: false,
+          supportsLyrics: true,
+          supportsInstrumental: false
+        }
+      },
+    },
+  ),
+  staticModel(
+    'music',
+    3,
+    {
+      id: 'mureka-v8',
+      label: 'Mureka V8',
+      desc: 'Mureka V8 music generation model with improved melody structure, vocal expression, and emotional depth. Official changelog uses request model value \"mureka-8...',
+      vendorCode: 'mureka',
+      parameters: {
+        music: {
+          duration: null,
+          smartDuration: false,
+          supportsLyrics: true,
+          supportsInstrumental: false
+        }
+      },
+    },
+  ),
+  staticModel(
+    'music',
+    4,
+    {
+      id: 'mureka-v7.6',
+      label: 'Mureka V7.6',
+      desc: 'Mureka V7.6 music generation model with enhanced melody, arrangement, and vocal realism. Successor to Mureka V7.5.',
+      vendorCode: 'mureka',
+      parameters: {
+        music: {
+          duration: null,
+          smartDuration: false,
+          supportsLyrics: true,
+          supportsInstrumental: false
+        }
+      },
+    },
+  ),
+  staticModel(
+    'music',
+    5,
+    {
       id: 'suno-v6',
       label: 'Suno v6',
       desc: 'Suno\'s top-tier advanced music model, available to Pro and Premier subscribers. Officially listed next to v6-wild as one of Suno\'s two advanced models; no of...',
@@ -942,7 +1218,7 @@ export const STATIC_MUSIC_MODELS: CreativeModelDefinition[] = [
   ),
   staticModel(
     'music',
-    1,
+    6,
     {
       id: 'suno-v6-wild',
       label: 'Suno v6 Wild',
@@ -968,7 +1244,79 @@ export const STATIC_MUSIC_MODELS: CreativeModelDefinition[] = [
   ),
   staticModel(
     'music',
-    2,
+    7,
+    {
+      id: 'music_v2_5',
+      label: 'Eleven Music v2.5',
+      desc: 'ElevenLabs most advanced music model. Studio-grade generation from text prompts, composition plans and previously generated songs, with improved quality and ...',
+      vendorCode: 'elevenlabs',
+      parameters: {
+        music: {
+          duration: null,
+          smartDuration: false,
+          supportsLyrics: true,
+          supportsInstrumental: true
+        }
+      },
+    },
+  ),
+  staticModel(
+    'music',
+    8,
+    {
+      id: 'stable-audio-3.0',
+      label: 'Stable Audio 3.0',
+      desc: 'Stability AI Stable Audio 3.0 enterprise music and sound generation producing up to six minutes of high-quality, coherent audio from text prompts or audio sa...',
+      vendorCode: 'stability_ai',
+      parameters: {
+        music: {
+          duration: null,
+          smartDuration: false,
+          supportsLyrics: false,
+          supportsInstrumental: false
+        }
+      },
+    },
+  ),
+  staticModel(
+    'music',
+    9,
+    {
+      id: 'stable-audio-2.5',
+      label: 'Stable Audio 2.5',
+      desc: 'Stability AI Stable Audio 2.5 enterprise music and sound generation producing up to three minutes of high-quality, coherent audio from text prompts or audio ...',
+      vendorCode: 'stability_ai',
+      parameters: {
+        music: {
+          duration: null,
+          smartDuration: false,
+          supportsLyrics: false,
+          supportsInstrumental: false
+        }
+      },
+    },
+  ),
+  staticModel(
+    'music',
+    10,
+    {
+      id: 'music_v2',
+      label: 'Eleven Music v2',
+      desc: 'ElevenLabs studio-grade music generation from text prompts and composition plans.',
+      vendorCode: 'elevenlabs',
+      parameters: {
+        music: {
+          duration: null,
+          smartDuration: false,
+          supportsLyrics: true,
+          supportsInstrumental: true
+        }
+      },
+    },
+  ),
+  staticModel(
+    'music',
+    11,
     {
       id: 'suno-v6-mini',
       label: 'Suno v6 Mini',
@@ -1014,6 +1362,21 @@ export const STATIC_VOICE_MODELS: CreativeModelDefinition[] = [
     'voice',
     1,
     {
+      id: 'eleven_v3_conversational',
+      label: 'Eleven v3 Conversational',
+      desc: 'ElevenLabs v3 Conversational real-time dialogue text-to-speech model, generally available as of 2026-08-20, with low-latency streaming voice generation in 70...',
+      vendorCode: 'elevenlabs',
+      parameters: {
+        voice: {
+          voices: ELEVENLABS_VOICES
+        }
+      },
+    },
+  ),
+  staticModel(
+    'voice',
+    2,
+    {
       id: 'eleven_multilingual_v2',
       label: 'Eleven Multilingual v2',
       desc: 'ElevenLabs Multilingual v2 lifelike text-to-speech model with rich emotional expression.',
@@ -1027,7 +1390,7 @@ export const STATIC_VOICE_MODELS: CreativeModelDefinition[] = [
   ),
   staticModel(
     'voice',
-    2,
+    3,
     {
       id: 'eleven_v3',
       label: 'Eleven v3',
@@ -1042,7 +1405,7 @@ export const STATIC_VOICE_MODELS: CreativeModelDefinition[] = [
   ),
   staticModel(
     'voice',
-    3,
+    4,
     {
       id: 'seed-tts-2.0-expressive',
       label: 'Seed TTS 2.0 Expressive',
@@ -1057,7 +1420,22 @@ export const STATIC_VOICE_MODELS: CreativeModelDefinition[] = [
   ),
   staticModel(
     'voice',
-    4,
+    5,
+    {
+      id: 'eleven_flash_v2',
+      label: 'Eleven Flash v2',
+      desc: 'ElevenLabs English-only ultra-fast speech synthesis model optimized for real-time use (~75ms latency), billed on the shared Flash/Turbo tier at $0.04 per 1K ...',
+      vendorCode: 'elevenlabs',
+      parameters: {
+        voice: {
+          voices: ELEVENLABS_VOICES
+        }
+      },
+    },
+  ),
+  staticModel(
+    'voice',
+    6,
     {
       id: 'seed-tts-2.0-standard',
       label: 'Seed TTS 2.0 Standard',
@@ -1070,6 +1448,36 @@ export const STATIC_VOICE_MODELS: CreativeModelDefinition[] = [
       },
     },
   ),
+  staticModel(
+    'voice',
+    7,
+    {
+      id: 'eleven_v4',
+      label: 'Eleven v4',
+      desc: 'Our most emotionally rich, expressive speech synthesis model; 90+ languages, 10,000 character limit, high-fidelity voice cloning and natural multi-speaker di...',
+      vendorCode: 'elevenlabs',
+      parameters: {
+        voice: {
+          voices: ELEVENLABS_VOICES
+        }
+      },
+    },
+  ),
+  staticModel(
+    'voice',
+    8,
+    {
+      id: 'eleven_v4_turbo',
+      label: 'Eleven v4 Turbo',
+      desc: 'Our most expressive, real-time speech synthesis model (~100ms median inference latency); 90+ languages, audio tags for fine-grained control, tuned for realti...',
+      vendorCode: 'elevenlabs',
+      parameters: {
+        voice: {
+          voices: ELEVENLABS_VOICES
+        }
+      },
+    },
+  ),
 ];
 
 export const STATIC_SOUND_EFFECT_MODELS: CreativeModelDefinition[] = [
@@ -1077,20 +1485,20 @@ export const STATIC_SOUND_EFFECT_MODELS: CreativeModelDefinition[] = [
     'sound_effects',
     0,
     {
-      id: 'eleven_text_to_sound_v2',
-      label: 'Eleven Text to Sound v2',
-      desc: 'ElevenLabs Text to Sound v2 for cinematic sound-effect generation from text prompts with up to 30 seconds output.',
-      vendorCode: 'elevenlabs',
+      id: 'audio1.0-text2audio',
+      label: 'Vidu Audio 1.0 Text to Audio',
+      desc: 'Vidu audio1.0 文生音频 API，通过文本提示生成 2 至 10 秒音效或背景音乐。',
+      vendorCode: 'vidu',
       parameters: {
         sound_effects: {
           duration: {
-            minSeconds: 0.5,
-            maxSeconds: 22,
-            stepSeconds: 0.5,
+            minSeconds: 2,
+            maxSeconds: 10,
+            stepSeconds: 1,
             values: [],
             defaultSeconds: 4
           },
-          supportsLoop: true
+          supportsLoop: false
         }
       },
     },
@@ -1101,7 +1509,7 @@ export const STATIC_SOUND_EFFECT_MODELS: CreativeModelDefinition[] = [
     {
       id: 'kling-sound-t2a',
       label: 'Kling Sound Text to Audio',
-      desc: 'Kling text-to-sound-effect generation from a text prompt with 3 to 10 second output.',
+      desc: 'Kling 可灵文生音效 API，通过文本提示生成 3 至 10 秒独立音效 MP3 变体。',
       vendorCode: 'kuaishou',
       parameters: {
         sound_effects: {
@@ -1111,28 +1519,6 @@ export const STATIC_SOUND_EFFECT_MODELS: CreativeModelDefinition[] = [
             stepSeconds: 1,
             values: [],
             defaultSeconds: 5
-          },
-          supportsLoop: false
-        }
-      },
-    },
-  ),
-  staticModel(
-    'sound_effects',
-    2,
-    {
-      id: 'audio1.0-text2audio',
-      label: 'Vidu Audio 1.0 Text to Audio',
-      desc: 'Vidu text-to-audio generation for sound effects and background music with 2 to 10 second output.',
-      vendorCode: 'vidu',
-      parameters: {
-        sound_effects: {
-          duration: {
-            minSeconds: 2,
-            maxSeconds: 10,
-            stepSeconds: 1,
-            values: [],
-            defaultSeconds: 4
           },
           supportsLoop: false
         }
@@ -1214,9 +1600,9 @@ export const STATIC_DEFAULT_MODEL_IDS: Readonly<
 > = Object.freeze({
   image: 'gemini-3-pro-image',
   video: 'viduq3-pro',
-  music: 'suno-v6',
+  music: 'mureka-v9.5',
   voice: 'eleven_flash_v2_5',
-  sound_effects: 'kling-sound-t2a',
+  sound_effects: 'audio1.0-text2audio',
   digital_human: 'kling-ai-avatar-v2',
   action: 'kling-v3',
 });
@@ -1322,12 +1708,6 @@ export const VENDOR_IMAGE_PARAMETERS: Readonly<Record<string, CreativeModelImage
     maxReferenceImages: 7
   },
   google: {
-    // The wired Gemini image surface
-    // (`/google/v1beta/models/{model}:generateImages`) accepts base64-encoded
-    // reference bytes only, while the command plane carries image URLs; the
-    // adapter rejects a reference-conditioned Gemini image command instead of
-    // silently dropping the references. The picker therefore advertises the
-    // text-only surface, not a reference-edit one.
     aspectRatios: ['1:1', '4:3', '3:4', '16:9', '9:16', '21:9'],
     resolutions: ['1K'],
     customSize: false,
@@ -1346,8 +1726,6 @@ export const VENDOR_MUSIC_PARAMETERS: Readonly<Record<string, CreativeModelMusic
       defaultSeconds: 120
     },
     smartDuration: true,
-    // Suno composes `lyrics_to_music` prompts from the lyrics field and
-    // rejects the instrumental / lyrics-optimizer flags.
     supportsLyrics: true,
     supportsInstrumental: false
   },
@@ -1383,7 +1761,7 @@ export const VENDOR_VOICE_PARAMETERS: Readonly<Record<string, CreativeModelVoice
   },
   bytedance: {
     voices: BYTEDANCE_VOICES
-  }
+  },
 };
 
 export const VENDOR_SFX_PARAMETERS: Readonly<Record<string, CreativeModelSfxParameters>> = {
@@ -1439,14 +1817,14 @@ export const VENDOR_VIDEO_GENERATION_MODES: Readonly<Record<string, readonly str
  * that fails at submit time; a mode the adapter *can* serve but this table
  * omits makes a working surface unreachable.
  *
- * - `openai`    → `dispatch_openai` (text / image / extend).
- * - `google`    → `dispatch_gemini`: the reference and image surfaces need
+ * - `openai`    -> `dispatch_openai` (text / image / extend).
+ * - `google`    -> `dispatch_gemini`: the reference and image surfaces need
  *   base64-encoded frames the generation command does not carry, so only
  *   text_to_video is dispatchable.
- * - `kuaishou`  → `dispatch_kling`: `start_end_frame` maps onto `image_tail`.
- * - `vidu`      → `dispatch_vidu`: reference_to_video and start_end_frame have
+ * - `kuaishou`  -> `dispatch_kling`: `start_end_frame` maps onto `image_tail`.
+ * - `vidu`      -> `dispatch_vidu`: reference_to_video and start_end_frame have
  *   dedicated surfaces.
- * - `bytedance` → `dispatch_volcengine`: content parts tagged
+ * - `bytedance` -> `dispatch_volcengine`: content parts tagged
  *   `first_frame` / `last_frame` / `reference_image`.
  */
 export const VENDOR_VIDEO_ADAPTER_MODES: Readonly<Record<string, readonly string[]>> = {
