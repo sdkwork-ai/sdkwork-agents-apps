@@ -960,6 +960,12 @@ export class CreativeService {
         ? { inputAssetIds: options.commandInputAssetIds }
         : {}),
     });
+    // Persist the submitted prompt and composer snapshot as soon as the record
+    // exists: the record only stores a capped preview and has no frontend
+    // settings, and a turn that fails or is cancelled before completion must
+    // still reload with its full prompt and exact replay settings.
+    CreativeSessionStore.rememberPrompt(command.id, prompt);
+    CreativeSessionStore.rememberSettings(command.id, options.replaySettings);
     const record = await generationsService.waitForCompletion(command, {
       onStatus(current) {
         onUpdate({
@@ -975,11 +981,6 @@ export class CreativeService {
     if (media.length === 0) {
       throw new Error('Generation completed without a renderable media result.');
     }
-    // Keep the submitted prompt and composer snapshot: the record only stores
-    // a capped preview and has no frontend settings, and a reloaded turn must
-    // show and be able to replay what the user submitted.
-    CreativeSessionStore.rememberPrompt(record.id, prompt);
-    CreativeSessionStore.rememberSettings(record.id, options.replaySettings);
     const finalMessage = toAssistantMessage(
       record,
       media,
