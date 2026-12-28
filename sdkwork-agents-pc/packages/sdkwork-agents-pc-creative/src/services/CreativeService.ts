@@ -8,6 +8,7 @@ import {
   type AgentGenerationRunner,
   type AgentGenerationUpdate,
 } from '@sdkwork/agents-pc-core/sdk/agentGenerationPort';
+import { saveCreativeArtifactUrlToAssets } from '@sdkwork/agents-pc-core/sdk/creativeArtifactImport';
 import {
   getCreativeAgentHistoryPort,
   type CreativeAgentHistorySession,
@@ -315,68 +316,6 @@ export interface CreativeArtifactSaveServiceLike {
     kind: CreativeMediaItem['kind'];
     title?: string;
   }): Promise<{ assetId?: string }>;
-}
-
-function artifactContentType(kind: CreativeMediaItem['kind'], contentType?: string | null): string {
-  const normalized = (contentType ?? '').trim().toLowerCase();
-  if (normalized && normalized !== 'application/octet-stream') return normalized;
-  if (kind === 'video') return 'video/mp4';
-  if (kind === 'audio') return 'audio/mpeg';
-  return 'image/png';
-}
-
-function artifactFileExtension(kind: CreativeMediaItem['kind'], contentType: string): string {
-  if (contentType.includes('mp4')) return 'mp4';
-  if (contentType.includes('webm')) return 'webm';
-  if (contentType.includes('mpeg')) return 'mp3';
-  if (contentType.includes('wav')) return 'wav';
-  if (contentType.includes('png')) return 'png';
-  if (contentType.includes('webp')) return 'webp';
-  if (contentType.includes('jpeg') || contentType.includes('jpg')) return 'jpg';
-  if (kind === 'video') return 'mp4';
-  if (kind === 'audio') return 'mp3';
-  return 'png';
-}
-
-async function saveCreativeArtifactViaDrive(input: {
-  url: string;
-  kind: CreativeMediaItem['kind'];
-  title?: string;
-}): Promise<{ assetId?: string }> {
-  const [driveModule, assetsModule] = await Promise.all([
-    import('@sdkwork/agents-pc-core/sdk/driveUploadService'),
-    import('@sdkwork/agents-pc-core/sdk/assetsAppSdkClient'),
-  ]);
-  const response = await fetch(input.url);
-  if (!response.ok) {
-    throw new Error(`Artifact download failed with HTTP ${response.status}.`);
-  }
-  const blob = await response.blob();
-  const contentType = artifactContentType(input.kind, blob.type);
-  const fileName = `creative-${input.kind}.${artifactFileExtension(input.kind, contentType)}`;
-  const file = new File([blob], fileName, { type: contentType });
-  const purpose = input.kind === 'image'
-    ? 'agent-creative-image'
-    : input.kind === 'video'
-      ? 'agent-creative-video'
-      : 'agent-creative-audio';
-  const uploaded = await driveModule.agentsDriveUploadService.upload({
-    file,
-    purpose,
-    resourceId: `creative-artifact:${uuid()}`,
-  });
-  const driveNodeId = uploaded.metadata.driveNodeId
-    ?? /^drive:\/\/spaces\/[^/]+\/nodes\/([^/?#]+)$/u.exec(uploaded.uri)?.[1];
-  if (!driveNodeId) {
-    throw new Error('Drive upload did not return a node id for the artifact.');
-  }
-  const created = await assetsModule.getAssetsAppSdkClientWithSession().assets.create({
-    driveNodeId,
-    assetType: 'media',
-    title: input.title?.trim() || fileName,
-    source: 'sdkwork-agents-pc-creative',
-  });
-  return { assetId: created.assetId?.trim() || created.driveNodeId?.trim() };
 }
 
 // ---------------------------------------------------------------------------
@@ -1500,7 +1439,7 @@ export class CreativeService {
           title: message.text,
         });
       } else if (result.url?.trim()) {
-        saved = await (artifactSaver ?? { saveArtifact: saveCreativeArtifactViaDrive }).saveArtifact({
+        saved = await (artifactSaver ?? { saveArtifact: saveCreativeArtifactUrlToAssets }).saveArtifact({
           url: result.url.trim(),
           kind: result.kind,
           title: message.text,
