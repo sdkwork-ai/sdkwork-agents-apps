@@ -10,6 +10,7 @@ import type { GenerationRecord } from '@sdkwork/agents-pc-core/sdk/generationsAp
 import {
   CreativeService,
   CreativeSessionStore,
+  storedAgentGenerationIds,
 } from '../packages/sdkwork-agents-pc-creative/src/services/CreativeService';
 import {
   hasUnsavedResults,
@@ -551,6 +552,36 @@ test('a reloaded turn restores its composer settings for exact regenerate', asyn
     );
     assert.ok(session);
     assert.deepEqual(session.messages[1].settings, settings);
+  } finally {
+    (globalThis as { localStorage?: unknown }).localStorage = previousLocalStorage;
+  }
+});
+
+test('agent turns suppress their underlying standalone generation records', () => {
+  const previousLocalStorage = (globalThis as { localStorage?: unknown }).localStorage;
+  const backingStore = new Map<string, string>();
+  (globalThis as { localStorage?: unknown }).localStorage = {
+    getItem: (key: string) => backingStore.get(key) ?? null,
+    setItem: (key: string, value: string) => { backingStore.set(key, value); },
+    removeItem: (key: string) => { backingStore.delete(key); },
+  };
+  try {
+    CreativeService.rememberAgentTurn('conv-agent-records', 'make media', {
+      id: 'agent-msg-records',
+      role: 'assistant',
+      text: 'Done',
+      stage: 'completed',
+      mode: 'agent',
+      generationId: 'gen-primary',
+      results: [
+        { resultId: 'r-1', kind: 'image', generationId: 'gen-primary' },
+        { resultId: 'r-2', kind: 'audio', generationId: 'gen-secondary' },
+      ],
+    });
+    const ids = storedAgentGenerationIds();
+    assert.equal(ids.has('gen-primary'), true);
+    assert.equal(ids.has('gen-secondary'), true);
+    assert.equal(ids.has('gen-unrelated'), false);
   } finally {
     (globalThis as { localStorage?: unknown }).localStorage = previousLocalStorage;
   }

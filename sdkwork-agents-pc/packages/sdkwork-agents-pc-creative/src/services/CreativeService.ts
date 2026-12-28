@@ -360,6 +360,32 @@ function writeStoredAgentTurns(turns: Record<string, StoredAgentTurn[]>): void {
   }
 }
 
+/**
+ * Generation record ids already represented by a locally stored Agent Mode
+ * turn.
+ *
+ * Agent tool calls create ordinary generations records without the creative
+ * conversation key (the agent runtime has no composer conversation id), so the
+ * sidebar history read would surface each result as an extra standalone
+ * `legacy:` conversation beside the Agent turn that produced it. Filtering
+ * these ids keeps the Agent turn as the single transcript entry while the
+ * records stay available for asset save / result rehydration.
+ */
+export function storedAgentGenerationIds(): Set<string> {
+  const ids = new Set<string>();
+  for (const turns of Object.values(readStoredAgentTurns())) {
+    for (const turn of turns) {
+      const generationId = turn.message.generationId?.trim();
+      if (generationId) ids.add(generationId);
+      for (const result of turn.message.results ?? []) {
+        const resultGenerationId = result.generationId?.trim();
+        if (resultGenerationId) ids.add(resultGenerationId);
+      }
+    }
+  }
+  return ids;
+}
+
 function storableMediaUrl(url: string | undefined): string | undefined {
   const trimmed = url?.trim();
   if (!trimmed || trimmed.startsWith('data:')) return undefined;
@@ -770,8 +796,13 @@ export class CreativeService {
         cursor = result.nextCursor;
         if (!cursor) break;
       }
+      // Agent tool generations have no creative conversation id; suppress
+      // their standalone record sessions because the stored Agent turn is
+      // already the transcript entry for those results.
+      const agentGenerationIds = storedAgentGenerationIds();
       const groups = new Map<string, GenerationRecord[]>();
       for (const record of records) {
+        if (agentGenerationIds.has(record.id)) continue;
         const conversationId = record.conversationId?.trim() || `legacy:${record.id}`;
         const bucket = groups.get(conversationId);
         if (bucket) bucket.push(record);
