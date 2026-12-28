@@ -606,7 +606,7 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
           && settings.agentVideoModels.length > 0
           ? { agentVideoModels: settings.agentVideoModels }
           : {}),
-        ...buildCreativeCommandOptions(settings),
+        ...buildCreativeCommandOptions(settings, mode),
         // The first upload previews on the pending card while the command runs.
         previewImageUrl: (Array.isArray(settings?.mediaResources)
           ? settings.mediaResources : [])

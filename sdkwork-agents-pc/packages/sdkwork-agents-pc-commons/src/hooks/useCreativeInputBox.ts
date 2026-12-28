@@ -707,7 +707,7 @@ export function useCreativeInputBox(
   useEffect(() => {
     const nextSettings = {
       model: selectedModelId,
-      ratio: isVideo ? videoRatio : (isImage ? imageRatio : (isAgent ? undefined : '1:1')),
+      ratio: isVideo ? videoRatio : (isImage ? imageRatio : undefined),
       resolution: isVideo ? videoResolution : (isImage ? imageResolution : undefined),
       imageWidth: isImage ? imageWidth : undefined,
       imageHeight: isImage ? imageHeight : undefined,

@@ -113,16 +113,21 @@ export function useCreativeCreditEstimate(
     const durationSeconds = musicSmartDuration && modality === 'music'
       ? undefined
       : settings.duration;
+    const visualMode = mode === 'image' || mode === 'video';
+    const imageMode = mode === 'image';
+    const videoMode = mode === 'video';
+    const sfxMode = mode === 'sfx';
     const generationConfig = Object.fromEntries(
       Object.entries({
         // `智能` lets the model choose, so it is not a wire aspect ratio.
-        aspectRatio: wireAspectRatio(settings.ratio),
-        resolution: settings.resolution,
-        durationSeconds,
-        imageCount: settings.count,
-        audio: settings.audio,
-        loop: settings.loop,
-        size: settings.imageWidth && settings.imageHeight
+        // Only image/video creation types accept visual aspect ratios.
+        aspectRatio: visualMode ? wireAspectRatio(settings.ratio) : undefined,
+        resolution: visualMode ? settings.resolution : undefined,
+        durationSeconds: (videoMode || modality === 'music' || sfxMode) ? durationSeconds : undefined,
+        imageCount: imageMode ? settings.count : undefined,
+        audio: videoMode ? settings.audio : undefined,
+        loop: sfxMode ? settings.loop : undefined,
+        size: imageMode && settings.imageWidth && settings.imageHeight
           ? `${settings.imageWidth}x${settings.imageHeight}`
           : undefined,
       }).filter(([, value]) => value !== undefined && value !== null && value !== ''),

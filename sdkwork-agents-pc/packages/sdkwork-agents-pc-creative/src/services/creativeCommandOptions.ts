@@ -117,6 +117,7 @@ export function resolveCreativeSubmissionPrompt(
  */
 export function buildCreativeCommandOptions(
   settings?: Record<string, unknown>,
+  mode?: string,
 ): CreativeCommandOptions {
   const mediaResources = (Array.isArray(settings?.mediaResources)
     ? settings?.mediaResources
@@ -142,15 +143,23 @@ export function buildCreativeCommandOptions(
   const audioResource = mediaResources.find((resource) => (
     (resource.kind === 'audio' || resource.kind === 'voice') && Boolean(resource.url || resource.uri)
   ));
+  // Only the creation types whose vendor surface reads each knob carry it.
+  // A stale/history snapshot can retain another mode's ratio or resolution;
+  // forwarding those to music/voice/SFX would pollute the wire command.
+  const visualMode = !mode || mode === 'image' || mode === 'video';
+  const imageMode = !mode || mode === 'image';
+  const videoMode = !mode || mode === 'video';
+  const timedMode = !mode || mode === 'video' || mode === 'music' || mode === 'sfx';
+  const sfxMode = !mode || mode === 'sfx';
   const generationConfig = compactCreativeRecord({
     // `智能` lets the model choose; the explicit pixel `size` still applies.
-    aspectRatio: wireAspectRatio(settings?.ratio as string | undefined),
-    resolution: settings?.resolution,
-    durationSeconds: settings?.duration,
-    imageCount: settings?.count,
-    loop: settings?.loop,
-    audio: settings?.audio,
-    size: settings?.imageWidth && settings?.imageHeight
+    aspectRatio: visualMode ? wireAspectRatio(settings?.ratio as string | undefined) : undefined,
+    resolution: visualMode ? settings?.resolution : undefined,
+    durationSeconds: timedMode ? settings?.duration : undefined,
+    imageCount: imageMode ? settings?.count : undefined,
+    loop: sfxMode ? settings?.loop : undefined,
+    audio: videoMode ? settings?.audio : undefined,
+    size: imageMode && settings?.imageWidth && settings?.imageHeight
       ? `${settings.imageWidth}x${settings.imageHeight}`
       : undefined,
   });

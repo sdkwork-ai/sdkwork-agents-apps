@@ -136,6 +136,48 @@ test('sound-effect settings carry the loop flag inside generationConfig', () => 
   });
 });
 
+test('non-visual creation modes do not forward stale visual knobs', () => {
+  const accidentalVisual = {
+    ratio: '1:1',
+    resolution: '2K',
+    count: 2,
+    duration: 30,
+    loop: true,
+    audio: true,
+    imageWidth: 1024,
+    imageHeight: 1024,
+  };
+  assert.deepEqual(
+    buildCreativeCommandOptions(accidentalVisual, 'music').commandParameters?.generationConfig,
+    { durationSeconds: 30 },
+  );
+  assert.equal(
+    buildCreativeCommandOptions(accidentalVisual, 'voice').commandParameters?.generationConfig,
+    undefined,
+  );
+  assert.deepEqual(
+    buildCreativeCommandOptions(accidentalVisual, 'digital_human').commandParameters?.generationConfig,
+    undefined,
+  );
+  assert.deepEqual(
+    buildCreativeCommandOptions(accidentalVisual, 'sfx').commandParameters?.generationConfig,
+    { durationSeconds: 30, loop: true },
+  );
+  assert.deepEqual(
+    buildCreativeCommandOptions(accidentalVisual, 'image').commandParameters?.generationConfig,
+    { aspectRatio: '1:1', imageCount: 2, size: '1024x1024', resolution: '2K' },
+  );
+  assert.deepEqual(
+    buildCreativeCommandOptions(accidentalVisual, 'video').commandParameters?.generationConfig,
+    {
+      aspectRatio: '1:1',
+      audio: true,
+      durationSeconds: 30,
+      resolution: '2K',
+    },
+  );
+});
+
 test('structured-only creative turns keep a display label and send an empty command prompt', () => {
   const lyricText = '[Verse]\nlate night coding';
   const lyricsOnly = resolveCreativeSubmissionPrompt(

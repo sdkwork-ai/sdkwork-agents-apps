@@ -306,7 +306,7 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
       }
       onSubmit(input, creationType, {
         model: selectedModelId,
-        ratio: isVideo ? videoRatio : (isImage ? imageRatio : (isAgent ? undefined : '1:1')),
+        ratio: isVideo ? videoRatio : (isImage ? imageRatio : undefined),
         // Vendor surfaces take lowercase tiers (`720p`, `4k`); the picker
         // displays the uppercase form.
         resolution: isVideo
@@ -438,7 +438,7 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
     mode: isAgent ? null : creationType,
     modelId: selectedModelId,
     settings: {
-      ratio: isVideo ? videoRatio : (isImage ? imageRatio : (isAgent ? undefined : '1:1')),
+      ratio: isVideo ? videoRatio : (isImage ? imageRatio : undefined),
       resolution: isVideo
         ? videoResolution.toLowerCase()
         : (isImage ? imageResolution : undefined),
