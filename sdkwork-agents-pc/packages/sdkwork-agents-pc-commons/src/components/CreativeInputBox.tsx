@@ -156,6 +156,15 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
   } = useCreativeInputBox(defaultValue, initialMode, initialSettings, onSettingsChange);
 
   const [isImagesHovered, setIsImagesHovered] = React.useState(false);
+  const [uploadingCount, setUploadingCount] = React.useState(0);
+  const creationTypeRef = React.useRef(creationType);
+  creationTypeRef.current = creationType;
+  const trackUpload = <T,>(promise: Promise<T>): Promise<T> => {
+    setUploadingCount((count) => count + 1);
+    return promise.finally(() => {
+      setUploadingCount((count) => Math.max(0, count - 1));
+    });
+  };
   const [uploadResourceId] = React.useState(() => `creative:${uuid()}`);
   const [uploadedImageResources, setUploadedImageResources] = React.useState<AgentsDriveMediaResource[]>([]);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
@@ -231,11 +240,13 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
     event.target.value = '';
     if (!file) return;
     setUploadError(null);
-    void agentsDriveUploadService.upload({
+    void trackUpload(agentsDriveUploadService.upload({
       file,
       purpose: 'agent-creative-audio',
       resourceId: uploadResourceId,
-    }).then((media) => {
+    })).then((media) => {
+      // Drop a late upload after the composer switched to another mode.
+      if (creationTypeRef.current !== 'digital_human') return;
       setUploadedAudioName(media.fileName ?? null);
       setUploadedAudioResource(media);
     }).catch((error) => {
@@ -262,13 +273,18 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
       : files;
     if (accepted.length === 0) return;
     setUploadError(null);
-    void Promise.all(accepted.map((file) => agentsDriveUploadService.upload({
+    void trackUpload(Promise.all(accepted.map((file) => agentsDriveUploadService.upload({
       file,
       purpose: 'agent-creative-image',
       resourceId: uploadResourceId,
-    }))).then((uploaded) => {
-      setUploadedImageResources((previous) => [...previous, ...uploaded].slice(0, isImage ? imageMaxReferenceImages : undefined));
-      setUploadedImages((previous) => [...previous, ...uploaded.map((media) => media.url ?? '')].slice(0, isImage ? imageMaxReferenceImages : undefined));
+    })))).then((uploaded) => {
+      const currentMode = creationTypeRef.current;
+      // Drop a late upload when the composer has moved to a mode that does
+      // not accept generic reference images.
+      if (!['image', 'video', 'agent', 'digital_human'].includes(currentMode)) return;
+      const limit = currentMode === 'image' ? imageMaxReferenceImages : undefined;
+      setUploadedImageResources((previous) => [...previous, ...uploaded].slice(0, limit));
+      setUploadedImages((previous) => [...previous, ...uploaded.map((media) => media.url ?? '')].slice(0, limit));
     }).catch((error) => {
       console.error('Creative image Drive upload failed', error);
       setUploadError(translateAgentsPcCreativeText('agents.creative.input.uploadImageFailed'));
@@ -292,12 +308,15 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
   );
   const imageInputReady = !isImage
     || uploadedImageResources.length >= imageMinReferenceImages;
-  const canSubmit = videoInputReady && imageInputReady && (
-    Boolean(input.trim())
-    || hasActionInput
-    || hasDigitalHumanInput
-    || hasMusicLyricsInput
-  );
+  const canSubmit = videoInputReady
+    && imageInputReady
+    && uploadingCount === 0
+    && (
+      Boolean(input.trim())
+      || hasActionInput
+      || hasDigitalHumanInput
+      || hasMusicLyricsInput
+    );
 
   const handleSubmit = () => {
     if (onSubmit) {
@@ -508,11 +527,12 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
             e.target.value = '';
             if (!file) return;
             setUploadError(null);
-            void agentsDriveUploadService.upload({
+            void trackUpload(agentsDriveUploadService.upload({
               file,
               purpose: 'agent-creative-image',
               resourceId: uploadResourceId,
-            }).then((media) => {
+            })).then((media) => {
+              if (creationTypeRef.current !== 'action') return;
               setCharacterImage(media.url ?? '');
               setCharacterImageResource(media);
             }).catch((error) => {
@@ -531,11 +551,12 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
             e.target.value = '';
             if (!file) return;
             setUploadError(null);
-            void agentsDriveUploadService.upload({
+            void trackUpload(agentsDriveUploadService.upload({
               file,
               purpose: 'agent-creative-video',
               resourceId: uploadResourceId,
-            }).then((media) => {
+            })).then((media) => {
+              if (creationTypeRef.current !== 'action') return;
               setUploadedMotionVideo({ name: media.fileName ?? '', url: media.url ?? '', resource: media });
             }).catch((error) => {
               console.error('Motion video Drive upload failed', error);
