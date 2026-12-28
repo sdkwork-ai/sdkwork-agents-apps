@@ -9,6 +9,11 @@ import {
   type AgentGenerationUpdate,
 } from '@sdkwork/agents-pc-core/sdk/agentGenerationPort';
 import {
+  getCreativeAgentHistoryPort,
+  type CreativeAgentHistorySession,
+  type CreativeAgentHistoryTurn,
+} from '@sdkwork/agents-pc-core/sdk/creativeAgentHistoryPort';
+import {
   resolveCreativeCreationType,
 } from '@sdkwork/agents-pc-core/sdk/creationTypes';
 import { creativeModelCatalogService, resolveCreativeDispatch } from '@sdkwork/agents-pc-commons';
@@ -418,6 +423,139 @@ function sanitizeAgentMessageForStorage(message: CreativeMessage): CreativeMessa
   return sanitized;
 }
 
+function listServerCreativeSessions(): Promise<CreativeAgentHistorySession[]> {
+  const port = getCreativeAgentHistoryPort();
+  if (!port) return Promise.resolve([]);
+  return port.listSessions().catch((error) => {
+    console.warn('Failed to list server Agent Mode sessions.', error);
+    return [] as CreativeAgentHistorySession[];
+  });
+}
+
+function serverTurnToPair(
+  conversationId: string,
+  turn: CreativeAgentHistoryTurn,
+  index: number,
+): { createdAt: string; messages: [CreativeMessage, CreativeMessage] } {
+  const media: CreativeMediaItem[] = [];
+  const results: Array<{
+    resultId: string;
+    kind: CreativeMediaItem['kind'];
+    generationId?: string;
+    assetId?: string;
+  }> = [];
+  for (const artifact of turn.artifacts) {
+    if (!artifact.url) continue;
+    if (!media.some((item) => item.kind === artifact.kind && item.url === artifact.url)) {
+      media.push({ kind: artifact.kind, url: artifact.url });
+    }
+    const resultId = artifact.resultId?.trim();
+    if (!resultId || results.some((result) => result.resultId === resultId)) continue;
+    results.push({
+      resultId,
+      kind: artifact.kind,
+      ...(artifact.generationId?.trim() ? { generationId: artifact.generationId.trim() } : {}),
+      ...(artifact.assetId?.trim() ? { assetId: artifact.assetId.trim() } : {}),
+    });
+  }
+  const createdAt = turn.createdAt || '';
+  const userMessage: CreativeMessage = {
+    id: `${conversationId}:server:${index}:user`,
+    role: 'user',
+    text: turn.prompt,
+    createdAt,
+  };
+  let assistantMessage: CreativeMessage = {
+    id: `${conversationId}:server:${index}:assistant`,
+    role: 'assistant',
+    text: turn.text ?? '',
+    createdAt,
+    stage: 'completed',
+    mode: 'agent',
+    ...(turn.modelInfo ? { modelInfo: turn.modelInfo } : {}),
+    ...(results.length > 0 ? { results } : {}),
+  };
+  if (media.length > 0) {
+    assistantMessage = applyMediaToMessage(assistantMessage, media);
+  }
+  return { createdAt, messages: [userMessage, assistantMessage] };
+}
+
+function mergeServerAgentTurns(
+  base: CreativeSession | null,
+  conversationId: string,
+  turns: readonly CreativeAgentHistoryTurn[],
+  options: { agentSessionId?: string; title?: string },
+): CreativeSession | null {
+  if (CreativeSessionStore.isHidden(conversationId)) return base;
+  const existingMessages = base?.messages ?? [];
+  const matchedExistingUsers = new Set<number>();
+  const serverPairs: Array<{ createdAt: string; order: number; messages: CreativeMessage[] }> = [];
+  turns.forEach((turn, index) => {
+    const prompt = turn.prompt.trim();
+    const serverTime = Date.parse(turn.createdAt);
+    let duplicate = false;
+    for (let messageIndex = 0; messageIndex < existingMessages.length; messageIndex += 1) {
+      if (matchedExistingUsers.has(messageIndex)) continue;
+      const candidate = existingMessages[messageIndex];
+      if (candidate.role !== 'user') continue;
+      if ((candidate.text ?? '').trim() !== prompt) continue;
+      const candidateTime = Date.parse(candidate.createdAt ?? '');
+      if (
+        Number.isFinite(serverTime)
+        && Number.isFinite(candidateTime)
+        && Math.abs(serverTime - candidateTime) > 15 * 60 * 1000
+      ) {
+        continue;
+      }
+      matchedExistingUsers.add(messageIndex);
+      duplicate = true;
+      break;
+    }
+    if (duplicate) return;
+    const pair = serverTurnToPair(conversationId, turn, index);
+    serverPairs.push({ createdAt: pair.createdAt, order: index, messages: [...pair.messages] });
+  });
+  if (serverPairs.length === 0 && !base) return null;
+  const combined: Array<{ createdAt: string; order: number; messages: CreativeMessage[] }> = [];
+  for (let index = 0; index < existingMessages.length; index += 2) {
+    const user = existingMessages[index];
+    const assistant = existingMessages[index + 1];
+    const messages: CreativeMessage[] = user ? [user] : [];
+    if (assistant) messages.push(assistant);
+    if (messages.length > 0) {
+      combined.push({
+        createdAt: user?.createdAt || assistant?.createdAt || '',
+        order: index,
+        messages,
+      });
+    }
+  }
+  let order = existingMessages.length + 1;
+  for (const pair of serverPairs) {
+    combined.push({ ...pair, order: order++ });
+  }
+  combined.sort((left, right) => (
+    left.createdAt.localeCompare(right.createdAt) || left.order - right.order
+  ));
+  const messages = combined.flatMap((pair) => pair.messages);
+  const firstPrompt = combined[0]?.messages[0]?.text?.trim() || '';
+  const storedTitle = CreativeSessionStore.title(conversationId);
+  const agentSessionId = options.agentSessionId?.trim() || base?.agentSessionId;
+  return {
+    id: conversationId,
+    title: storedTitle
+      || base?.title
+      || options.title?.trim()
+      || (firstPrompt.length > 18 ? `${firstPrompt.slice(0, 18)}...` : firstPrompt)
+      || translateCreativeText('agents.creative.service.conversationTitle'),
+    isPinned: base?.isPinned ?? CreativeSessionStore.isPinned(conversationId),
+    messages,
+    ...(agentSessionId ? { agentSessionId } : {}),
+    agentHistoryPending: false,
+  };
+}
+
 function applyMediaToMessage(
   message: CreativeMessage,
   media: readonly CreativeMediaItem[],
@@ -742,7 +880,10 @@ export class CreativeService {
    * the page window; opening a session re-fetches its own turns so a long
    * conversation always shows completely.
    */
-  static async loadSession(conversationId: string): Promise<CreativeSession | null> {
+  static async loadSession(
+    conversationId: string,
+    options: { agentSessionId?: string; title?: string } = {},
+  ): Promise<CreativeSession | null> {
     try {
       const generationsService = await loadGenerationsService();
       // Read every page of this conversation (bounded like the sidebar read)
@@ -750,21 +891,45 @@ export class CreativeService {
       // its newest turns when the user opens it.
       const records: GenerationRecord[] = [];
       let cursor: string | undefined;
-      for (let pageIndex = 0; pageIndex < GET_SESSIONS_MAX_PAGES; pageIndex += 1) {
-        const page = await generationsService.listRecords({
-          pageSize: 100,
-          conversationId,
-          ...(cursor ? { cursor } : {}),
-        });
-        records.push(...page.items);
-        cursor = page.nextCursor;
-        if (!cursor) break;
+      try {
+        for (let pageIndex = 0; pageIndex < GET_SESSIONS_MAX_PAGES; pageIndex += 1) {
+          const page = await generationsService.listRecords({
+            pageSize: 100,
+            conversationId,
+            ...(cursor ? { cursor } : {}),
+          });
+          records.push(...page.items);
+          cursor = page.nextCursor;
+          if (!cursor) break;
+        }
+      } catch (error) {
+        // Agent-only conversations still load from their managed Agents
+        // session when the generations surface is unavailable.
+        console.error('Failed to load generation records for the conversation.', error);
       }
-      return await CreativeService.buildConversationSession(
+      const base = await CreativeService.buildConversationSession(
         generationsService,
         conversationId,
         records,
       );
+      const agentSessionId = options.agentSessionId?.trim() || base?.agentSessionId?.trim();
+      const historyPort = getCreativeAgentHistoryPort();
+      if (!agentSessionId || !historyPort) {
+        return base && agentSessionId ? { ...base, agentSessionId } : base;
+      }
+      let serverTurns: CreativeAgentHistoryTurn[] = [];
+      try {
+        serverTurns = await historyPort.loadTurns(agentSessionId);
+      } catch (error) {
+        console.warn('Failed to load the managed Agent Mode session turns.', error);
+      }
+      if (serverTurns.length === 0) {
+        return base ? { ...base, agentSessionId, agentHistoryPending: false } : null;
+      }
+      return mergeServerAgentTurns(base, conversationId, serverTurns, {
+        agentSessionId,
+        title: options.title,
+      });
     } catch (error) {
       console.error('Failed to load the conversation turns.', error);
       return null;
@@ -782,20 +947,28 @@ export class CreativeService {
   static async getSessions(): Promise<CreativeSession[]> {
     try {
       const generationsService = await loadGenerationsService();
+      const serverSessionsPromise = listServerCreativeSessions();
       // The keyset cursor works, so the sidebar can read the whole history:
       // a single page used to hide conversations older than the page window
       // from the list entirely.
       const records: GenerationRecord[] = [];
       let cursor: string | undefined;
-      for (let page = 0; page < GET_SESSIONS_MAX_PAGES; page += 1) {
-        const result = await generationsService.listRecords({
-          pageSize: 100,
-          ...(cursor ? { cursor } : {}),
-        });
-        records.push(...result.items);
-        cursor = result.nextCursor;
-        if (!cursor) break;
+      try {
+        for (let page = 0; page < GET_SESSIONS_MAX_PAGES; page += 1) {
+          const result = await generationsService.listRecords({
+            pageSize: 100,
+            ...(cursor ? { cursor } : {}),
+          });
+          records.push(...result.items);
+          cursor = result.nextCursor;
+          if (!cursor) break;
+        }
+      } catch (error) {
+        // An Agent-only deployment can still list its server-side Agent
+        // conversations when the generations surface is unavailable.
+        console.error('Failed to load generation history for the sidebar.', error);
       }
+      const serverSessions = await serverSessionsPromise;
       // Agent tool generations have no creative conversation id; suppress
       // their standalone record sessions because the stored Agent turn is
       // already the transcript entry for those results.
@@ -815,10 +988,20 @@ export class CreativeService {
           groups.set(conversationId, []);
         }
       }
+      const serverByConversation = new Map<string, CreativeAgentHistorySession>();
+      for (const serverSession of serverSessions) {
+        const conversationId = serverSession.conversationId?.trim();
+        if (!conversationId || !serverSession.sessionId) continue;
+        const existing = serverByConversation.get(conversationId);
+        if (!existing || (serverSession.updatedAt ?? '').localeCompare(existing.updatedAt ?? '') > 0) {
+          serverByConversation.set(conversationId, { ...serverSession, conversationId });
+        }
+      }
       // Groups inherit the page's newest-first order; the first group is the
       // conversation the view opens, and the only one that pays the media
       // fetches at startup.
       const sessions: CreativeSession[] = [];
+      const builtConversationIds = new Set<string>();
       let newestConversation = true;
       for (const [conversationId, groupRecords] of groups) {
         const session = await CreativeService.buildConversationSession(
@@ -828,7 +1011,31 @@ export class CreativeService {
           { resolveMedia: newestConversation },
         );
         newestConversation = false;
-        if (session) sessions.push(session);
+        if (!session) continue;
+        builtConversationIds.add(conversationId);
+        const serverSession = serverByConversation.get(conversationId);
+        sessions.push(serverSession
+          ? { ...session, agentSessionId: serverSession.sessionId }
+          : session);
+      }
+      // Cross-device Agent Mode conversations live on the managed Agents
+      // backend; list them as pending sidebar entries and load their turns
+      // only when the user selects them (one request per selection, never a
+      // per-row fan-out over the sidebar).
+      for (const [conversationId, serverSession] of serverByConversation) {
+        if (builtConversationIds.has(conversationId)) continue;
+        if (CreativeSessionStore.isHidden(conversationId)) continue;
+        const storedTitle = CreativeSessionStore.title(conversationId);
+        sessions.push({
+          id: conversationId,
+          title: storedTitle
+            || serverSession.title?.trim()
+            || translateCreativeText('agents.creative.service.conversationTitle'),
+          isPinned: CreativeSessionStore.isPinned(conversationId),
+          messages: [],
+          agentSessionId: serverSession.sessionId,
+          agentHistoryPending: true,
+        });
       }
       sessions.sort((left, right) => {
         if (left.isPinned !== right.isPinned) return left.isPinned ? -1 : 1;

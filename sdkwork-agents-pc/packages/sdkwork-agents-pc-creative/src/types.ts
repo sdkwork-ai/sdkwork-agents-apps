@@ -194,4 +194,8 @@ export interface CreativeSession {
   avatarUrl?: string;
   messages: CreativeMessage[];
   isPinned?: boolean;
+  /** Managed Agents session backing an Agent Mode conversation, when known. */
+  agentSessionId?: string;
+  /** True when the sidebar listed a server-side Agent conversation not loaded yet. */
+  agentHistoryPending?: boolean;
 }

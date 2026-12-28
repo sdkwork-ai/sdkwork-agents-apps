@@ -1,4 +1,5 @@
 export * from "./agentGenerationPort";
+export * from "./creativeAgentHistoryPort";
 export * from "./agentsAppSdkClient";
 export * from "./assetsAppSdkClient";
 export * from "./driveAppSdkClient";

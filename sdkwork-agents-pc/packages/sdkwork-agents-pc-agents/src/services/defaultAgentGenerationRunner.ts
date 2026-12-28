@@ -13,6 +13,7 @@ import type {
   AgentGenerationRunner,
   AgentGenerationUpdate,
 } from '@sdkwork/agents-pc-core/sdk/agentGenerationPort';
+import { creativeAgentSessionSource } from '@sdkwork/agents-pc-core/sdk/creativeAgentHistoryPort';
 import { readAppSdkSessionTokens } from '@sdkwork/agents-pc-core/session';
 import { extractToolMedia, type ToolMedia } from '@sdkwork/agents-pc-chat';
 
@@ -386,6 +387,7 @@ export function createDefaultAgentGenerationRunner(): AgentGenerationRunner {
       const created = await agentChatService.createSessionSummary(
         DEFAULT_AGENT_GENERATION_AGENT_ID,
         sessionTitle(prompt),
+        creativeAgentSessionSource(conversationId),
       );
       sessionId = created.id;
       if (cacheKey) rememberSession(cacheKey, sessionId);
@@ -456,6 +458,7 @@ export function createDefaultAgentGenerationRunner(): AgentGenerationRunner {
       const recreated = await agentChatService.createSessionSummary(
         DEFAULT_AGENT_GENERATION_AGENT_ID,
         sessionTitle(prompt),
+        creativeAgentSessionSource(conversationId),
       );
       sessionId = recreated.id;
       rememberSession(cacheKey, sessionId);

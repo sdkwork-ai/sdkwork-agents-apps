@@ -239,15 +239,24 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
       // resolved session only duplicated the list query on every mount.
       const loadedActive = data.find((session) => session.id === active);
       const needsMediaReload = !loadedActive
+        || loadedActive.agentHistoryPending === true
         || loadedActive.messages.some((message) => message.mediaPending === true);
       if (needsMediaReload) {
-        void CreativeService.loadSession(active).then((session) => {
+        void CreativeService.loadSession(active, {
+          agentSessionId: loadedActive?.agentSessionId,
+          title: loadedActive?.title,
+        }).then((session) => {
           if (cancelled || !session) return;
           setSessions((current) => current.map((candidate) => (
             candidate.id === active
               ? (
                 session.messages.length >= candidate.messages.length
-                  ? { ...session, title: candidate.title, isPinned: candidate.isPinned }
+                  ? {
+                      ...session,
+                      title: candidate.title,
+                      isPinned: candidate.isPinned,
+                      agentSessionId: session.agentSessionId ?? candidate.agentSessionId,
+                    }
                   : candidate
               )
               : candidate
@@ -451,18 +460,27 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
   const handleSelectSession = (id: string) => {
     setActiveSessionId(id);
     setShowScrollToBottom(false);
+    const selected = sessionsRef.current.find((session) => session.id === id);
     // Re-fetch the conversation's own turns: the sidebar list is assembled
     // from the newest global page and truncates conversations that fall
     // outside it, and it defers per-turn media. Only replace when the
     // authoritative list carries at least as many turns, so an in-flight
     // generation never gets dropped.
-    void CreativeService.loadSession(id).then((session) => {
+    void CreativeService.loadSession(id, {
+      agentSessionId: selected?.agentSessionId,
+      title: selected?.title,
+    }).then((session) => {
       if (!session) return;
       setSessions((prev) => prev.map((candidate) => (
         candidate.id === id
           ? (
             session.messages.length >= candidate.messages.length
-              ? { ...session, title: candidate.title, isPinned: candidate.isPinned }
+              ? {
+                  ...session,
+                  title: candidate.title,
+                  isPinned: candidate.isPinned,
+                  agentSessionId: session.agentSessionId ?? candidate.agentSessionId,
+                }
               : candidate
           )
           : candidate

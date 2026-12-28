@@ -13,6 +13,7 @@ import {
 } from "@sdkwork/agents-pc-core/sdk/agentsAppSdkClient";
 import type { AgentsDriveMediaResource } from "@sdkwork/agents-pc-core/sdk/driveUploadService";
 import type { CreateAgentTurnRequest } from "@sdkwork/agents-pc-core/sdk/agentsAppSdkClient";
+import type { CreativeAgentSessionSourceContext } from "@sdkwork/agents-pc-core/sdk/creativeAgentHistoryPort";
 import { sha256Hash, uuid } from "@sdkwork/utils";
 
 import { extractToolMedia } from "@sdkwork/agents-pc-chat";
@@ -212,18 +213,31 @@ export class AgentChatService {
     private readonly getClient: () => SdkworkAgentsAppClient = getAgentsAppSdkClientWithSession,
   ) {}
 
-  async createSessionSummary(agentId: string, title?: string): Promise<ChatSessionSummary> {
+  async createSessionSummary(
+    agentId: string,
+    title?: string,
+    sourceContext?: CreativeAgentSessionSourceContext,
+  ): Promise<ChatSessionSummary> {
     const idempotencyKey = uuid();
     const normalizedTitle = title?.trim() || "Agent session";
+    const sourceFields = sourceContext
+      ? {
+          sourceModule: sourceContext.module,
+          sourceContextKind: sourceContext.kind,
+          sourceContextId: sourceContext.id,
+        }
+      : {};
     const session = await this.getClient().ai.agents.sessions.create(agentId, {
       sessionKind: "assistant",
       entrySurface: "pc",
       title: normalizedTitle,
+      ...sourceFields,
       idempotencyKey,
       payloadHash: `sha256:${sha256Hash(JSON.stringify({
         sessionKind: "assistant",
         entrySurface: "pc",
         title: normalizedTitle,
+        ...sourceFields,
       }))}`,
       requestedAt: new Date().toISOString(),
     });

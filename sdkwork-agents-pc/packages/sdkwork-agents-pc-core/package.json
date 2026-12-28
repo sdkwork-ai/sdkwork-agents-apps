@@ -38,7 +38,8 @@
     "./host": "./src/host/index.ts",
     "./session": "./src/session/index.ts",
     "./composition": "./src/composition/index.ts",
-    "./sdk/feedsOpenSdkClient": "./src/sdk/feedsOpenSdkClient.ts"
+    "./sdk/feedsOpenSdkClient": "./src/sdk/feedsOpenSdkClient.ts",
+    "./sdk/creativeAgentHistoryPort": "./src/sdk/creativeAgentHistoryPort.ts"
   },
   "dependencies": {
     "@sdkwork/agents-app-sdk": "workspace:*",

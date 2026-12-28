@@ -39,3 +39,7 @@ export { createKnowledgebaseSelectionAdapter } from './createKnowledgebaseSelect
 export { DEFAULT_AGENT_CONFIG } from '../components/AgentDefaults';
 export { configureAgentsHomeRuntime } from './AgentsHomeRuntime';
 export type { AgentsHomeRuntime } from './AgentsHomeRuntime';
+
+export {
+  createDefaultAgentHistoryPort,
+} from './creativeAgentHistory';
