@@ -386,12 +386,17 @@ export const CreativeInputBox: React.FC<CreativeInputBoxProps> = ({
             : []),
         ],
         characterImage: characterImageResource?.uri,
-        // Agent mode: the orchestration model plus the media models the agent
-        // may call, split by the catalogs they belong to.
+        // Agent mode: the orchestration model plus (only when auto-match is
+        // off) the media models the agent may call, split by catalog. Auto
+        // match deliberately sends no allow-list so the orchestrator can pick
+        // any wired media model for the request.
         ...(isAgent ? {
           agentLlmModel: agentLlmModelId,
-          agentImageModels: agentSelectedModels.filter((id) => imageModels.some((model) => model.id === id)),
-          agentVideoModels: agentSelectedModels.filter((id) => videoModels.some((model) => model.id === id)),
+          agentAutoMatch,
+          ...(agentAutoMatch ? {} : {
+            agentImageModels: agentSelectedModels.filter((id) => imageModels.some((model) => model.id === id)),
+            agentVideoModels: agentSelectedModels.filter((id) => videoModels.some((model) => model.id === id)),
+          }),
         } : {}),
         uploadedMotionVideo: uploadedMotionVideo ? {
           name: uploadedMotionVideo.name,

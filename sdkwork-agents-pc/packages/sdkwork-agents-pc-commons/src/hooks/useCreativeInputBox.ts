@@ -49,6 +49,8 @@ export interface CreativeInputSettings {
   generationMode?: string;
   /** Agent-mode orchestration model (`parameters.agentModel`). */
   agentLlmModel?: string;
+  /** Whether Agent Mode lets the orchestrator pick media models automatically. */
+  agentAutoMatch?: boolean;
   /** Media models the agent may use for image generation. */
   agentImageModels?: string[];
   /** Media models the agent may use for video generation. */
@@ -395,8 +397,16 @@ export function useCreativeInputBox(
   }, []);
 
   const [agentModelTab, setAgentModelTab] = useState<'llm' | 'image' | 'video'>('image');
-  const [agentAutoMatch, setAgentAutoMatch] = useState(true);
-  const [agentSelectedModels, setAgentSelectedModels] = useState<string[]>(['img_5_lite', 'img_4_7']);
+  const [agentAutoMatch, setAgentAutoMatch] = useState(
+    () => initialSettings?.agentAutoMatch ?? true,
+  );
+  const [agentSelectedModels, setAgentSelectedModels] = useState<string[]>(() => {
+    const explicit = [
+      ...(initialSettings?.agentImageModels ?? []),
+      ...(initialSettings?.agentVideoModels ?? []),
+    ].filter((id) => typeof id === 'string' && id.trim().length > 0);
+    return [...new Set(explicit)];
+  });
 
   const getDropdownPlacement = (btnRef: React.RefObject<HTMLDivElement | null>, dropdownHeight: number) => {
     if (!btnRef.current) return 'top';
@@ -501,6 +511,8 @@ export function useCreativeInputBox(
   // the agent command as `parameters.agentModel`.
   const { models: agentLlmModels, loading: agentLlmModelsLoading } = useAgentLlmModels(isAgent);
   const [agentLlmModelId, setAgentLlmModelIdState] = useState<string | undefined>(() => {
+    const replay = initialSettings?.agentLlmModel?.trim();
+    if (replay) return replay;
     const stored = readAccountScopedItem(AGENT_LLM_MODEL_KEY)?.trim();
     return stored ? stored : undefined;
   });
@@ -712,6 +724,8 @@ export function useCreativeInputBox(
       instrumental: isMusic && musicParameters?.supportsInstrumental ? musicInstrumental : undefined,
       count: isImage ? imageCount : undefined,
       loop: isSfx && sfxParameters?.supportsLoop ? sfxLoop : undefined,
+      agentLlmModel: isAgent ? agentLlmModelId : undefined,
+      agentAutoMatch: isAgent ? agentAutoMatch : undefined,
     };
 
     const nextSettingsStr = JSON.stringify(nextSettings);
@@ -749,7 +763,9 @@ export function useCreativeInputBox(
     isVoice,
     isSfx,
     isDigitalHuman,
-    isAction
+    isAction,
+    agentLlmModelId,
+    agentAutoMatch
   ]);
 
   // Sync value changes from parent if any
