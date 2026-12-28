@@ -1,5 +1,8 @@
 import React from 'react';
-import { useCreativeInputBox } from '../hooks/useCreativeInputBox';
+import {
+  useCreativeInputBox,
+  type CreativeInputSettings,
+} from '../hooks/useCreativeInputBox';
 import {
   Image as ImageIcon, Crop, Type, AtSign, ArrowUp, ChevronDown, ChevronUp, Plus, Sparkles,
   Wand2, PlaySquare, Music, AudioLines, Waves, Smile, Accessibility, Check, Settings2, Wrench, Mic, Box,
@@ -28,14 +31,7 @@ interface CreativeInputBoxProps {
   className?: string;
   defaultValue?: string;
   initialMode?: string;
-  initialSettings?: {
-    model?: string;
-    ratio?: string;
-    resolution?: string;
-    duration?: number;
-    videoMode?: 'all_around' | 'first_last' | 'smart_multi';
-    count?: number;
-  };
+  initialSettings?: CreativeInputSettings;
   onSubmit?: (value: string, mode: string, settings?: any) => void;
   onChange?: (value: string) => void;
   onModeChange?: (mode: string) => void;

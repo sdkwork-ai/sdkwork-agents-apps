@@ -287,7 +287,7 @@ export function useCreativeInputBox(
   const [videoRatio, setVideoRatio] = useState(initialSettings?.ratio || '16:9');
   const [videoResolution, setVideoResolution] = useState(initialSettings?.resolution || '720P');
   const [videoDuration, setVideoDuration] = useState(initialSettings?.duration || 4);
-  const [videoAudio, setVideoAudio] = useState(true);
+  const [videoAudio, setVideoAudio] = useState(initialSettings?.audio ?? true);
 
   const [imageRatio, setImageRatio] = useState(initialSettings?.ratio || '1:1');
   const [imageResolution, setImageResolution] = useState(initialSettings?.resolution || '2K');
@@ -298,8 +298,14 @@ export function useCreativeInputBox(
   const [isImageSettingsOpen, setIsImageSettingsOpen] = useState(false);
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
 
-  const [musicSmartDuration, setMusicSmartDuration] = useState(true);
-  const [musicDuration, setMusicDuration] = useState(120);
+  const [musicSmartDuration, setMusicSmartDuration] = useState(
+    initialSettings?.duration === undefined,
+  );
+  const [musicDuration, setMusicDuration] = useState(
+    initialSettings?.duration && initialSettings.duration > 0
+      ? initialSettings.duration
+      : 120,
+  );
   const [musicLyrics, setMusicLyrics] = useState(
     typeof initialSettings?.lyrics === 'string' ? initialSettings.lyrics : '',
   );
@@ -307,8 +313,8 @@ export function useCreativeInputBox(
     initialSettings?.instrumental === true,
   );
   const [sfxDuration, setSfxDuration] = useState(initialSettings?.duration && initialSettings.duration > 0 ? initialSettings.duration : 4);
-  const [sfxLoop, setSfxLoop] = useState(false);
-  const [selectedVoice, setSelectedVoice] = useState('zh_male_1');
+  const [sfxLoop, setSfxLoop] = useState(initialSettings?.loop === true);
+  const [selectedVoice, setSelectedVoice] = useState(initialSettings?.voiceId || 'zh_male_1');
   const [activeVoiceCategory, setActiveVoiceCategory] = useState('all');
   const [playingVoiceId, setPlayingVoiceId] = useState<string | null>(null);
 
@@ -595,9 +601,16 @@ export function useCreativeInputBox(
   // the toggle, and a model without synchronized audio can never submit it.
   useEffect(() => {
     if (lastAudioModelRef.current === selectedModelId) return;
+    const initial = lastAudioModelRef.current === undefined
+      ? initialSettings?.audio
+      : undefined;
     lastAudioModelRef.current = selectedModelId;
-    setVideoAudio(videoParameters?.outputAudio ?? false);
-  }, [selectedModelId, videoParameters]);
+    setVideoAudio(
+      videoParameters?.outputAudio
+        ? (initial ?? true)
+        : false,
+    );
+  }, [selectedModelId, videoParameters, initialSettings?.audio]);
 
   useEffect(() => {
     if (videoParameters !== undefined && !videoParameters.outputAudio && videoAudio) {
@@ -627,8 +640,13 @@ export function useCreativeInputBox(
   const lastMusicSmartModelRef = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (lastMusicSmartModelRef.current === selectedModelId) return;
+    const savedDuration = lastMusicSmartModelRef.current === undefined
+      && typeof initialSettings?.duration === 'number'
+      && initialSettings.duration > 0;
     lastMusicSmartModelRef.current = selectedModelId;
-    setMusicSmartDuration(musicParameters?.smartDuration ?? false);
+    setMusicSmartDuration(
+      savedDuration ? false : (musicParameters?.smartDuration ?? false),
+    );
     if (musicParameters?.duration) {
       const next = clampDurationSeconds(
         musicParameters.duration.defaultSeconds ?? musicDuration,
@@ -636,7 +654,7 @@ export function useCreativeInputBox(
       );
       if (next !== musicDuration) setMusicDuration(next);
     }
-  }, [selectedModelId, musicParameters, musicDuration]);
+  }, [selectedModelId, musicParameters, musicDuration, initialSettings?.duration]);
 
   useEffect(() => {
     if (!musicParameters?.duration) return;
