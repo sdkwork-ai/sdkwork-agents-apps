@@ -107,6 +107,32 @@ test('agent mode hands the submit to the configured host runtime and streams its
   assert.equal(updates[updates.length - 1], final, 'the final turn is emitted once');
 });
 
+test('agent options fields reach the runtime even without a replay snapshot', async () => {
+  let receivedSettings: Record<string, unknown> | undefined;
+  configureAgentGenerationPort(async (request) => {
+    receivedSettings = request.settings;
+    return { stage: 'completed', artifacts: [] };
+  });
+  const final = await CreativeService.generateContent(
+    'make a poster',
+    'agent',
+    () => undefined,
+    undefined,
+    {
+      agentLlmModel: 'gpt-4o',
+      agentImageModels: ['gemini-3-pro-image'],
+      agentVideoModels: ['viduq3-pro'],
+    },
+  );
+  assert.deepEqual(receivedSettings, {
+    agentLlmModel: 'gpt-4o',
+    agentImageModels: ['gemini-3-pro-image'],
+    agentVideoModels: ['viduq3-pro'],
+  });
+  assert.equal(final.stage, 'completed');
+  assert.deepEqual(final.settings, receivedSettings);
+});
+
 test('a failed agent run ends the turn as failed with the runtime error', async () => {
   configureAgentGenerationPort(async () => ({
     stage: 'failed',

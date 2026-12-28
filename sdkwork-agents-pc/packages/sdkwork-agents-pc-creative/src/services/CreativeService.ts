@@ -1014,6 +1014,15 @@ export class CreativeService {
     runner: AgentGenerationRunner,
   ): Promise<CreativeMessage> {
     const agentModel = options.agentLlmModel?.trim();
+    // Composer fields also exist as direct options for callers that do not
+    // carry a full replay snapshot; merge both so neither source is dropped.
+    const agentSettings: Record<string, unknown> = {
+      ...(options.replaySettings ?? {}),
+      ...(agentModel ? { agentLlmModel: agentModel } : {}),
+      ...(options.agentImageModels?.length ? { agentImageModels: [...options.agentImageModels] } : {}),
+      ...(options.agentVideoModels?.length ? { agentVideoModels: [...options.agentVideoModels] } : {}),
+    };
+    const hasAgentSettings = Object.keys(agentSettings).length > 0;
     const pendingMessage: CreativeMessage = {
       id: uuid(),
       role: 'assistant',
@@ -1028,7 +1037,7 @@ export class CreativeService {
       imageUrls: [],
       videoUrls: [],
       audioUrls: [],
-      ...(options.replaySettings ? { settings: options.replaySettings } : {}),
+      ...(hasAgentSettings ? { settings: agentSettings } : {}),
     };
     onUpdate(pendingMessage);
     let message = pendingMessage;
@@ -1054,7 +1063,7 @@ export class CreativeService {
         ...(options.conversationId?.trim()
           ? { conversationId: options.conversationId.trim() }
           : {}),
-        settings: options.replaySettings ?? {},
+        settings: agentSettings,
       },
       applyUpdate,
     );
@@ -1070,7 +1079,7 @@ export class CreativeService {
       stage: finalStage,
       ...(finalStage === 'completed' ? { progress: 100 } : {}),
       mode: 'agent',
-      ...(options.replaySettings ? { settings: options.replaySettings } : {}),
+      ...(hasAgentSettings ? { settings: agentSettings } : {}),
     };
     const conversationId = options.conversationId?.trim();
     if (conversationId) {
