@@ -233,20 +233,27 @@ export const CreativeView = ({ defaultCreationMode = 'agent' }: CreativeViewProp
         ? currentActiveId
         : data[0].id;
       setActiveSessionId(active);
-      // The sidebar read defers per-turn media to the session load, so the
-      // session the user is actually looking at resolves its media now.
-      void CreativeService.loadSession(active).then((session) => {
-        if (cancelled || !session) return;
-        setSessions((current) => current.map((candidate) => (
-          candidate.id === active
-            ? (
-              session.messages.length >= candidate.messages.length
-                ? { ...session, title: candidate.title, isPinned: candidate.isPinned }
-                : candidate
-            )
-            : candidate
-        )));
-      });
+      // The sidebar read already resolved media for the newest conversation;
+      // only reload when the active session was part of the deferred list (or
+      // was created locally after the list read started). Reloading an already
+      // resolved session only duplicated the list query on every mount.
+      const loadedActive = data.find((session) => session.id === active);
+      const needsMediaReload = !loadedActive
+        || loadedActive.messages.some((message) => message.mediaPending === true);
+      if (needsMediaReload) {
+        void CreativeService.loadSession(active).then((session) => {
+          if (cancelled || !session) return;
+          setSessions((current) => current.map((candidate) => (
+            candidate.id === active
+              ? (
+                session.messages.length >= candidate.messages.length
+                  ? { ...session, title: candidate.title, isPinned: candidate.isPinned }
+                  : candidate
+              )
+              : candidate
+          )));
+        });
+      }
     });
     return () => {
       cancelled = true;
