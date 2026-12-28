@@ -3,7 +3,7 @@
  *
  * Generated media stays remote (provider URL + expiry) by default. The
  * creative workbench exposes the caller-scoped switch through the generations
- * SDK (`generations.storagePreferences.get/update`); these tests pin the
+ * SDK (`generations.storagePreferences.retrieve/update`); these tests pin the
  * service mapping, the toggle affordance and the bilingual copy.
  */
 import assert from 'node:assert/strict';
@@ -22,7 +22,7 @@ function preferenceService() {
   const client = {
     generations: {
       storagePreferences: {
-        get: async () => ({ autoSaveToDrive: enabled, updatedAt: '2026-01-01T00:00:00Z' }),
+        retrieve: async () => ({ autoSaveToDrive: enabled, updatedAt: '2026-01-01T00:00:00Z' }),
         update: async (body: { autoSaveToDrive: boolean }) => {
           updates.push(body);
           enabled = body.autoSaveToDrive;
