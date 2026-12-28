@@ -13,6 +13,8 @@ export interface AgentLlmModel {
 
 let cached: AgentLlmModel[] | null = null;
 let inflight: Promise<AgentLlmModel[]> | null = null;
+/** Bumped by reset so an in-flight load from a previous scope is discarded. */
+let scopeEpoch = 0;
 
 /** Normalize the app catalog response into LLM picker options. */
 function toAgentLlmModels(items: readonly RemoteCreativeModelItem[]): AgentLlmModel[] {
@@ -48,7 +50,8 @@ function toAgentLlmModels(items: readonly RemoteCreativeModelItem[]): AgentLlmMo
 export async function loadAgentLlmModels(): Promise<AgentLlmModel[]> {
   if (cached) return cached;
   if (inflight) return inflight;
-  inflight = (async () => {
+  const requestEpoch = scopeEpoch;
+  const request = (async () => {
     const { getModelsAppSdkClientWithSession } = await import(
       '@sdkwork/agents-pc-core/sdk/modelsAppSdkClient'
     );
@@ -63,14 +66,27 @@ export async function loadAgentLlmModels(): Promise<AgentLlmModel[]> {
       items.push(...(response.items as RemoteCreativeModelItem[]));
       if (!response.pageInfo?.hasMore) break;
     }
-    cached = toAgentLlmModels(items);
-    return cached;
+    const models = toAgentLlmModels(items);
+    if (requestEpoch === scopeEpoch) {
+      cached = models;
+    }
+    return models;
   })();
-  return inflight;
+  inflight = request;
+  void request.finally(() => {
+    if (inflight === request) {
+      inflight = null;
+    }
+  }).catch(() => {
+    // The caller receives the rejection through the returned promise; the
+    // cleanup must not create an unhandled rejection of its own.
+  });
+  return request;
 }
 
-/** Test seam: reset the session cache. */
+/** Test/scope reset: drop the session cache and invalidate in-flight loads. */
 export function resetAgentLlmModelsCache(): void {
+  scopeEpoch += 1;
   cached = null;
   inflight = null;
 }

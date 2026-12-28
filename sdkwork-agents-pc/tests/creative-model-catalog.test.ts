@@ -221,6 +221,45 @@ describe('creative model selection', () => {
     }
   })
 
+  it('discards an in-flight catalog sync reset by a scope change', async () => {
+    const service = new CreativeModelCatalogService()
+    let releaseFetch: (() => void) | undefined
+    const fetchGate = new Promise<void>((resolve) => {
+      releaseFetch = resolve
+    })
+    const internal = service as unknown as {
+      fetchRemoteModality(
+        modality: CreativeModelModality,
+      ): Promise<RemoteCreativeModelItem[]>
+      fetchVideoProfiles(): Promise<Map<string, unknown>>
+    }
+    internal.fetchRemoteModality = async (modality) => {
+      if (modality === 'image') {
+        await fetchGate
+        return [remoteModel({
+          model: 'previous-scope-image-model',
+          vendorCode: 'openai',
+          modalities: ['text', 'image'],
+          outputModalities: ['image'],
+          capabilities: ['image'],
+        })]
+      }
+      return []
+    }
+    internal.fetchVideoProfiles = async () => new Map()
+
+    const sync = service.refresh({ force: true })
+    service.reset()
+    releaseFetch?.()
+    await sync
+
+    assert.equal(
+      service.getDefinition('image', 'previous-scope-image-model'),
+      null,
+      'a response from a reset scope must not hydrate the new scope catalog',
+    )
+  })
+
   it('does not recurse when the default model is deprecated without a published replacement', () => {
     const service = new CreativeModelCatalogService()
     const internal = service as unknown as {

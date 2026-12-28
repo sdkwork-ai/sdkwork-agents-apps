@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState, type ComponentType, type CSSProperties, type LazyExoticComponent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentType, type CSSProperties, type LazyExoticComponent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import type { CreativeViewProps } from '@sdkwork/agents-pc-creative';
@@ -8,9 +8,15 @@ import {
 } from '@sdkwork/agents-pc-chat';
 import {
   SDKWORK_AGENTS_PC_SESSION_CHANGED_EVENT,
+  readAppSdkSessionTokens,
   resolveAppSdkDisplayName,
 } from '@sdkwork/agents-pc-core/session';
-import { readProfileAvatarIndex, useTheme } from '@sdkwork/agents-pc-commons';
+import {
+  creativeModelCatalogService,
+  readProfileAvatarIndex,
+  resetAgentLlmModelsCache,
+  useTheme,
+} from '@sdkwork/agents-pc-commons';
 import { GlobalSidebar } from './GlobalSidebar';
 import { AgentStatusIndicator } from './AgentStatusIndicator';
 import { AgentsSettingsCenter } from '../settings/AgentsSettingsCenter';
@@ -71,6 +77,27 @@ const AVATAR_COLOR_TEMPLATES = [
   'bg-rose-500 text-white',
   'bg-[var(--ag-color-rail,#0A1B3D)] text-[var(--ag-color-rail-text,#C9D6EA)]'
 ];
+
+/**
+ * Login-scope identity used to remount the workbench subtree when the
+ * server-projected account/organization/login-scope changes. A token refresh
+ * inside one scope keeps the key stable; switching TENANT ↔ ORGANIZATION or
+ * organizations remounts the views and drops server-derived caches so the
+ * previous scope's in-memory creative state cannot remain visible.
+ */
+function resolveWorkbenchSessionScopeKey(): string {
+  const context = readAppSdkSessionTokens()?.context;
+  if (!context?.tenantId || !context.userId) {
+    return 'signed-out';
+  }
+  return [
+    context.appId ?? '',
+    context.tenantId,
+    context.userId,
+    context.loginScope ?? '',
+    context.organizationId ?? '',
+  ].join('|');
+}
 
 export type WorkbenchViewportMode = 'embedded' | 'fixed';
 
@@ -192,6 +219,8 @@ export const WorkbenchLayout = ({
   const [avatarIndex, setAvatarIndex] = useState(
     () => readProfileAvatarIndex(AVATAR_COLOR_TEMPLATES.length),
   );
+  const [sessionScopeKey, setSessionScopeKey] = useState(resolveWorkbenchSessionScopeKey);
+  const sessionScopeKeyRef = useRef(sessionScopeKey);
 
   const closeTokenPlanOverlay = useCallback(() => {
     setIsTokenPlanOverlayOpen(false);
@@ -224,6 +253,15 @@ export const WorkbenchLayout = ({
     const syncProfile = () => {
       setUsername(resolveAppSdkDisplayName() ?? tCommon('mockUserName'));
       setAvatarIndex(readProfileAvatarIndex(AVATAR_COLOR_TEMPLATES.length));
+      const nextScopeKey = resolveWorkbenchSessionScopeKey();
+      if (sessionScopeKeyRef.current !== nextScopeKey) {
+        sessionScopeKeyRef.current = nextScopeKey;
+        // Server-derived model caches belong to the previous login scope;
+        // discard them (including any in-flight snapshot) before remounting.
+        creativeModelCatalogService.reset();
+        resetAgentLlmModelsCache();
+        setSessionScopeKey(nextScopeKey);
+      }
     };
     const handleSwitchTab = (e: Event) => {
       const customEvent = e as CustomEvent<{ tab?: unknown }>;
@@ -328,6 +366,7 @@ export const WorkbenchLayout = ({
 
       {/* Main Content Area */}
         <div
+          key={sessionScopeKey}
           className="flex-1 w-0 flex flex-col relative overflow-hidden bg-[var(--ag-color-background,#F4F7FC)] dark:bg-[#151517]"
           data-page-id={isTokenPlanOpen ? AGENTS_PAGE_IDS.membershipCatalog : activePageId}
         >

@@ -21,6 +21,11 @@ import {
   localizeCreativeModelDefinition,
 } from './staticCreativeModelCatalog';
 import { translateCreativeModelCatalogText } from '../i18n/registry';
+import {
+  readAccountScopedItem,
+  removeAccountScopedItem,
+  writeAccountScopedItem,
+} from '@sdkwork/agents-pc-core/session';
 
 const REMOTE_LAYER_STORAGE_KEY = 'sdkwork_creative_model_catalog_remote_v4';
 const SELECTED_MODELS_STORAGE_KEY = 'sdkwork_creative_selected_models_v1';
@@ -50,7 +55,7 @@ function isCreativeModelModality(value: string): value is CreativeModelModality 
 
 function readJsonStorage<T>(key: string): T | null {
   try {
-    const raw = window.localStorage.getItem(key);
+    const raw = readAccountScopedItem(key);
     if (!raw) return null;
     return JSON.parse(raw) as T;
   } catch {
@@ -60,7 +65,7 @@ function readJsonStorage<T>(key: string): T | null {
 
 function writeJsonStorage(key: string, value: unknown): void {
   try {
-    window.localStorage.setItem(key, JSON.stringify(value));
+    writeAccountScopedItem(key, JSON.stringify(value));
   } catch {
     // Storage may be unavailable (private mode, quota); the catalog still
     // works from memory with the static baseline.
@@ -225,6 +230,8 @@ export class CreativeModelCatalogService {
 
   private syncInFlight: Promise<CreativeModelCatalogSyncStats> | null = null;
   private lastSyncStartedAt = 0;
+  /** Bumped on `reset()` so an in-flight sync from the previous scope is discarded. */
+  private scopeEpoch = 0;
 
   private mergedCache = new Map<CreativeModelModality, CreativeModelDefinition[]>();
   private visibleCache = new Map<CreativeModelModality, CreativeModelDefinition[]>();
@@ -487,10 +494,14 @@ export class CreativeModelCatalogService {
     this.lastSyncStartedAt = now;
     this.syncState = { ...this.syncState, status: 'syncing', lastError: null };
     this.notify();
-    this.syncInFlight = this.runSync().finally(() => {
-      this.syncInFlight = null;
+    const epoch = this.scopeEpoch;
+    const inFlight = this.runSync(epoch).finally(() => {
+      if (this.syncInFlight === inFlight) {
+        this.syncInFlight = null;
+      }
     });
-    return this.syncInFlight;
+    this.syncInFlight = inFlight;
+    return inFlight;
   }
 
   private emptyStats(): CreativeModelCatalogSyncStats {
@@ -505,7 +516,7 @@ export class CreativeModelCatalogService {
     };
   }
 
-  private async runSync(): Promise<CreativeModelCatalogSyncStats> {
+  private async runSync(epoch: number): Promise<CreativeModelCatalogSyncStats> {
     const stats: CreativeModelCatalogSyncStats = {
       modality: 'all',
       addedModelIds: [],
@@ -524,6 +535,7 @@ export class CreativeModelCatalogService {
     for (const modality of REMOTE_SYNC_MODALITIES) {
       try {
         const snapshot = await this.fetchRemoteModality(modality);
+        if (epoch !== this.scopeEpoch) return this.emptyStats();
         const applied = this.applyRemoteSnapshot(modality, snapshot);
         nextEntries[modality] = applied.entries;
         stats.addedModelIds.push(...applied.addedModelIds);
@@ -531,6 +543,7 @@ export class CreativeModelCatalogService {
         stats.removedModelIds.push(...applied.removedModelIds);
         stats.deprecatedModelIds.push(...applied.deprecatedModelIds);
       } catch (error) {
+        if (epoch !== this.scopeEpoch) return this.emptyStats();
         failedModalities += 1;
         failures.push(`${modality}: ${error instanceof Error ? error.message : String(error)}`);
         const previous = this.remoteLayer.entries[modality];
@@ -540,12 +553,16 @@ export class CreativeModelCatalogService {
     // The runtime video profiles are an enhancement over each model's known
     // baseline: a profile fetch failure keeps the static/fallback parameters
     // instead of blanking the video list.
+    let videoProfiles = new Map<string, CatalogVideoProfile[]>();
     try {
-      this.videoProfilesByKey = await this.fetchVideoProfiles();
+      videoProfiles = await this.fetchVideoProfiles();
     } catch (error) {
-      this.videoProfilesByKey = new Map();
       failures.push(`video_profiles: ${error instanceof Error ? error.message : String(error)}`);
     }
+    // A scope reset invalidates every in-flight response: never let a previous
+    // account's/tenant's catalog snapshot land in the new scope's store.
+    if (epoch !== this.scopeEpoch) return this.emptyStats();
+    this.videoProfilesByKey = videoProfiles;
     if (failedModalities === REMOTE_SYNC_MODALITIES.length && REMOTE_SYNC_MODALITIES.length > 0) {
       this.syncState = {
         ...this.syncState,
@@ -721,11 +738,18 @@ export class CreativeModelCatalogService {
     return { entries, addedModelIds, updatedModelIds, removedModelIds, deprecatedModelIds };
   }
 
-  /** Clear the remote layer and persisted selections (settings/test reset). */
+  /** Clear the remote layer and persisted selections (settings/scope/test reset). */
   reset(): void {
+    // Invalidate any sync still in flight for the previous scope before
+    // clearing state; its continuation checks the epoch and discards itself.
+    this.scopeEpoch += 1;
+    this.syncInFlight = null;
+    this.lastSyncStartedAt = 0;
     this.remoteLayer = { version: REMOTE_LAYER_VERSION, syncedAt: '', entries: {} };
     this.videoProfilesByKey = new Map();
     this.selectedIds = {};
+    removeAccountScopedItem(REMOTE_LAYER_STORAGE_KEY);
+    removeAccountScopedItem(SELECTED_MODELS_STORAGE_KEY);
     try {
       window.localStorage.removeItem(REMOTE_LAYER_STORAGE_KEY);
       window.localStorage.removeItem(SELECTED_MODELS_STORAGE_KEY);

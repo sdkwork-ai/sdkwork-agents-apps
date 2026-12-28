@@ -58,6 +58,8 @@ export const ACCOUNT_SCOPED_KEY_PREFIXES = [
   'creative_record_settings',
   'creative_agent_llm_model',
   'creative_agent_turns',
+  'sdkwork_creative_model_catalog_remote_',
+  'sdkwork_creative_selected_models_',
   'profile_',
 ] as const;
 
