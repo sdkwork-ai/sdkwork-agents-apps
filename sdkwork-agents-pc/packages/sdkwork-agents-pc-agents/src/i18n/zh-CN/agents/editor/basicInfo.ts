@@ -24,6 +24,13 @@ export const agentsPcEditorBasicInfoZhCn = {
   "agents.editor.basicInfo.role.org_operations": "组织运营",
   "agents.editor.basicInfo.role.platform_system_admin": "平台系统管理员",
   "agents.editor.basicInfo.role.platform_super_admin": "平台超级管理员",
+  "agents.editor.basicInfo.role.org_seat_admin": "组织席位管理员",
+  "agents.editor.basicInfo.role.org_team_seat_admin": "组织团队席位管理员",
+  "agents.editor.basicInfo.role.platform_developer": "系统开发者",
+  "agents.editor.basicInfo.role.open_platform_developer": "开放平台开发者",
+  "agents.editor.basicInfo.role.platform_ops": "系统运维",
+  "agents.editor.basicInfo.role.platform_finance": "财务运营",
+  "agents.editor.basicInfo.role.platform_content_operator": "内容运营",
   "agents.editor.basicInfo.role.skills_admin_operator": "技能运营管理员",
   "agents.editor.basicInfo.role.skills_marketplace_user": "技能市场用户",
 } as const;

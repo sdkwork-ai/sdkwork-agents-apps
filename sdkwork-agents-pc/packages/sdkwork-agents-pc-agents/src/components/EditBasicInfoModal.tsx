@@ -45,6 +45,13 @@ const ASSIGNABLE_ROLE_LABEL_KEYS: Record<string, string> = {
   org_operations: 'agents.editor.basicInfo.role.org_operations',
   platform_system_admin: 'agents.editor.basicInfo.role.platform_system_admin',
   platform_super_admin: 'agents.editor.basicInfo.role.platform_super_admin',
+  org_seat_admin: 'agents.editor.basicInfo.role.org_seat_admin',
+  org_team_seat_admin: 'agents.editor.basicInfo.role.org_team_seat_admin',
+  platform_developer: 'agents.editor.basicInfo.role.platform_developer',
+  open_platform_developer: 'agents.editor.basicInfo.role.open_platform_developer',
+  platform_ops: 'agents.editor.basicInfo.role.platform_ops',
+  platform_finance: 'agents.editor.basicInfo.role.platform_finance',
+  platform_content_operator: 'agents.editor.basicInfo.role.platform_content_operator',
   skills_admin_operator: 'agents.editor.basicInfo.role.skills_admin_operator',
   skills_marketplace_user: 'agents.editor.basicInfo.role.skills_marketplace_user',
 };

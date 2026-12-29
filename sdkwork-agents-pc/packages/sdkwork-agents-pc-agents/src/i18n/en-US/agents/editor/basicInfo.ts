@@ -24,6 +24,13 @@ export const agentsPcEditorBasicInfoEnUs = {
   "agents.editor.basicInfo.role.org_operations": "Organization operations",
   "agents.editor.basicInfo.role.platform_system_admin": "Platform system administrator",
   "agents.editor.basicInfo.role.platform_super_admin": "Platform super administrator",
+  "agents.editor.basicInfo.role.org_seat_admin": "Organization seat administrator",
+  "agents.editor.basicInfo.role.org_team_seat_admin": "Organization team seat administrator",
+  "agents.editor.basicInfo.role.platform_developer": "System developer",
+  "agents.editor.basicInfo.role.open_platform_developer": "Open platform developer",
+  "agents.editor.basicInfo.role.platform_ops": "System operations",
+  "agents.editor.basicInfo.role.platform_finance": "Finance operator",
+  "agents.editor.basicInfo.role.platform_content_operator": "Content operator",
   "agents.editor.basicInfo.role.skills_admin_operator": "Skills operations administrator",
   "agents.editor.basicInfo.role.skills_marketplace_user": "Skills marketplace user",
 } as const;
