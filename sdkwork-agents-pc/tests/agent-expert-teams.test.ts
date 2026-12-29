@@ -28,6 +28,7 @@ function team(overrides: Partial<ExpertTeamRecord> = {}): ExpertTeamRecord {
     teamId: 'team.product-launch',
     name: '产品发布专家团',
     description: '把一个产品想法推进到可发布的版本。',
+    avatarUri: null,
     tags: ['product', 'launch'],
     goal: '发布一个通过验收的产品版本。',
     constraints: '不改变既有定价策略。',
