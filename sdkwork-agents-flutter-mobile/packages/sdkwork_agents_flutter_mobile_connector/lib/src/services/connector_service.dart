@@ -169,7 +169,7 @@ class _AgentsMcpSource implements AgentsConnectorCatalogSource {
 
   @override
   Future<List<AgentsConnectorCategory>> listCategories() async {
-    final response = await client.mcp.listCategories(
+    final response = await client.mcp.categoriesList(
       null,
       agentsConnectorCategoryPageSize,
     );
@@ -199,7 +199,7 @@ class _AgentsMcpSource implements AgentsConnectorCatalogSource {
     String? query,
     String? categoryCode,
   }) async {
-    final response = await client.mcp.listCatalogEntries(
+    final response = await client.mcp.catalogEntriesList(
       null,
       pageSize,
       cursor,
@@ -225,7 +225,7 @@ class _AgentsMcpSource implements AgentsConnectorCatalogSource {
 
   @override
   Future<AgentsConnectorDetail> retrieveEntry(String entryKey) async {
-    final response = await client.mcp.getCatalogEntry(entryKey);
+    final response = await client.mcp.catalogEntriesRetrieve(entryKey);
     final record = sdkworkAgentsResourceItem(response?.data) ??
         sdkworkAgentsAsMap(response?.data);
     final detail = record == null ? null : mapAgentsConnectorDetail(record);

@@ -38,8 +38,8 @@ import 'settings_store.dart';
 /// * expert                     -> the Agents app SDK (`ai.experts.*`)
 /// * skill                      -> the skills app SDK (`skills.*`)
 /// * connector                  -> the mcp app SDK (`mcp.*`)
-/// * inspiration / creative / membership -> explicit unsupported adapters
-///   until the Flutter SDK family exposes those transports (data honesty)
+/// * inspiration / membership -> explicit unsupported adapters until the
+///   Flutter SDK family exposes those transports (data honesty)
 /// * profile identity           -> the authenticated application session
 /// * settings store             -> shared_preferences
 class AgentsMobileServices {
